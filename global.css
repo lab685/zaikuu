@@ -1,3 +1,28 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;   
+@tailwind utilities;
+
+/* Custom utilities for React Native */
+.shadow-sm {
+  shadow-color: #000;
+  shadow-offset: 0 1px;
+  shadow-opacity: 0.05;
+  shadow-radius: 2px;
+  elevation: 1;
+}
+
+.shadow-md {
+  shadow-color: #000;
+  shadow-offset: 0 4px;
+  shadow-opacity: 0.1;
+  shadow-radius: 6px;
+  elevation: 3;
+}
+
+.shadow-lg {
+  shadow-color: #000;
+  shadow-offset: 0 10px;
+  shadow-opacity: 0.15;
+  shadow-radius: 15px;
+  elevation: 5;
+}

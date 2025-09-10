@@ -1,26 +1,49 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Vendor-Student Marketplace Color Scheme
+ * Orangish theme with light and dark mode support
  */
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+const tintColorLight = "#FF6B35"; // Vibrant orange
+const tintColorDark = "#FF8A65"; // Lighter orange for dark mode
+const primaryOrange = "#FF6B35";
+const secondaryOrange = "#FF8A65";
+const accentOrange = "#FFB74D";
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
+    text: "#1A1A1A",
+    background: "#FFFFFF",
     tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
+    icon: "#666666",
+    tabIconDefault: "#999999",
     tabIconSelected: tintColorLight,
+    primary: primaryOrange,
+    secondary: secondaryOrange,
+    accent: accentOrange,
+    card: "#F8F9FA",
+    border: "#E5E5E5",
+    success: "#4CAF50",
+    warning: "#FFC107",
+    error: "#F44336",
+    surface: "#FFFFFF",
+    onSurface: "#1A1A1A",
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
+    text: "#FFFFFF",
+    background: "#121212",
     tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
+    icon: "#CCCCCC",
+    tabIconDefault: "#888888",
     tabIconSelected: tintColorDark,
+    primary: secondaryOrange,
+    secondary: accentOrange,
+    accent: "#FFCC80",
+    card: "#1E1E1E",
+    border: "#333333",
+    success: "#66BB6A",
+    warning: "#FFD54F",
+    error: "#EF5350",
+    surface: "#1E1E1E",
+    onSurface: "#FFFFFF",
   },
 };

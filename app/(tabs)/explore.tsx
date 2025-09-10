@@ -1,130 +1,249 @@
-import { Image } from "expo-image";
-import { Platform, StyleSheet } from "react-native";
-
-import { Collapsible } from "@/components/Collapsible";
-import { ExternalLink } from "@/components/ExternalLink";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { IconSymbol } from "@/components/ui/IconSymbol";
+import { AnimatedIcons } from "@/components/ui/AnimatedIcon";
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import React, { useState } from "react";
+import { ScrollView, TouchableOpacity, View } from "react-native";
+import * as Animatable from "react-native-animatable";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function TabTwoScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: "#D0D0D0", dark: "#353636" }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }
-    >
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Explore</ThemedText>
-      </ThemedView>
-      <ThemedText>
-        This app includes example code to help you get started.
-      </ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{" "}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText>{" "}
-          and{" "}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in{" "}
-          <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{" "}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the
-          web version, press <ThemedText type="defaultSemiBold">w</ThemedText>{" "}
-          in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the{" "}
-          <ThemedText type="defaultSemiBold">@2x</ThemedText> and{" "}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to
-          provide files for different screen densities
-        </ThemedText>
-        <Image
-          source={require("@/assets/images/react-logo.png")}
-          style={{ alignSelf: "center" }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Custom fonts">
-        <ThemedText>
-          Open <ThemedText type="defaultSemiBold">app/_layout.tsx</ThemedText>{" "}
-          to see how to load{" "}
-          <ThemedText style={{ fontFamily: "SpaceMono" }}>
-            custom fonts such as this one.
-          </ThemedText>
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/versions/latest/sdk/font">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{" "}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook
-          lets you inspect what the user&apos;s current color scheme is, and so
-          you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{" "}
-          <ThemedText type="defaultSemiBold">
-            components/HelloWave.tsx
-          </ThemedText>{" "}
-          component uses the powerful{" "}
-          <ThemedText type="defaultSemiBold">
-            react-native-reanimated
-          </ThemedText>{" "}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The{" "}
-              <ThemedText type="defaultSemiBold">
-                components/ParallaxScrollView.tsx
-              </ThemedText>{" "}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
+interface VendorCategory {
+  id: string;
+  name: string;
+  icon: string;
+  count: number;
+  description: string;
 }
 
-const styles = StyleSheet.create({
-  headerImage: {
-    color: "#808080",
-    bottom: -90,
-    left: -35,
-    position: "absolute",
+const vendorCategories: VendorCategory[] = [
+  {
+    id: "1",
+    name: "Food Stalls",
+    icon: "house.fill",
+    count: 25,
+    description: "Local food vendors serving fresh meals",
   },
-  titleContainer: {
-    flexDirection: "row",
-    gap: 8,
+  {
+    id: "2",
+    name: "Snack Corners",
+    icon: "paperplane.fill",
+    count: 18,
+    description: "Quick bites and evening snacks",
   },
-});
+  {
+    id: "3",
+    name: "Juice Bars",
+    icon: "chevron.left.forwardslash.chevron.right",
+    count: 12,
+    description: "Fresh fruit juices and smoothies",
+  },
+  {
+    id: "4",
+    name: "Tea Stalls",
+    icon: "chevron.right",
+    count: 15,
+    description: "Authentic chai and hot beverages",
+  },
+];
+
+export default function ExploreScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  return (
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <Animatable.View animation="fadeInDown" className="px-4 pt-6 pb-4">
+            <ThemedText type="title" className="mb-2">
+              Explore Vendors
+            </ThemedText>
+            <ThemedText className="opacity-70">
+              Discover local vendors around your campus
+            </ThemedText>
+          </Animatable.View>
+
+          {/* Stats Section */}
+          <Animatable.View
+            animation="slideInUp"
+            delay={200}
+            className="px-4 mb-6"
+          >
+            <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
+              <View className="flex-row justify-between items-center">
+                <View className="items-center flex-1">
+                  <ThemedText type="title" style={{ color: colors.primary }}>
+                    70+
+                  </ThemedText>
+                  <ThemedText className="text-sm opacity-70">
+                    Vendors
+                  </ThemedText>
+                </View>
+                <View className="items-center flex-1">
+                  <ThemedText type="title" style={{ color: colors.primary }}>
+                    500+
+                  </ThemedText>
+                  <ThemedText className="text-sm opacity-70">
+                    Products
+                  </ThemedText>
+                </View>
+                <View className="items-center flex-1">
+                  <ThemedText type="title" style={{ color: colors.primary }}>
+                    4.8★
+                  </ThemedText>
+                  <ThemedText className="text-sm opacity-70">Rating</ThemedText>
+                </View>
+              </View>
+            </ThemedView>
+          </Animatable.View>
+
+          {/* Categories */}
+          <View className="px-4">
+            <ThemedText type="subtitle" className="mb-4">
+              Vendor Categories
+            </ThemedText>
+
+            {vendorCategories.map((category, index) => (
+              <Animatable.View
+                key={category.id}
+                animation="fadeInUp"
+                delay={index * 100 + 300}
+              >
+                <TouchableOpacity
+                  onPress={() =>
+                    setSelectedCategory(
+                      selectedCategory === category.id ? null : category.id,
+                    )
+                  }
+                  className="mb-4"
+                  activeOpacity={0.8}
+                >
+                  <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                    <View className="flex-row items-center justify-between">
+                      <View
+                        className="flex-row items-center flex-1"
+                        style={{ gap: 16 }}
+                      >
+                        <View className="bg-primary-100 dark:bg-primary-900/30 p-3 rounded-xl">
+                          <AnimatedIcons.Bounce
+                            name={category.icon as any}
+                            size={24}
+                            color={colors.primary}
+                          />
+                        </View>
+
+                        <View className="flex-1">
+                          <ThemedText type="defaultSemiBold" className="mb-1">
+                            {category.name}
+                          </ThemedText>
+                          <ThemedText className="text-sm opacity-70 mb-1">
+                            {category.description}
+                          </ThemedText>
+                          <ThemedText
+                            className="text-xs font-medium"
+                            style={{ color: colors.primary }}
+                          >
+                            {category.count} vendors
+                          </ThemedText>
+                        </View>
+                      </View>
+
+                      <AnimatedIcons.ZoomIn
+                        name="chevron.right"
+                        size={20}
+                        color={colors.icon}
+                        style={{
+                          transform: [
+                            {
+                              rotate:
+                                selectedCategory === category.id
+                                  ? "90deg"
+                                  : "0deg",
+                            },
+                          ],
+                        }}
+                      />
+                    </View>
+
+                    {selectedCategory === category.id && (
+                      <Animatable.View
+                        animation="slideInDown"
+                        className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700"
+                      >
+                        <ThemedText className="text-sm opacity-70">
+                          Explore {category.count} vendors in this category.
+                          Find the best {category.name.toLowerCase()} near your
+                          location.
+                        </ThemedText>
+
+                        <TouchableOpacity
+                          className="bg-primary-500 px-4 py-2 rounded-lg mt-3 self-start"
+                          activeOpacity={0.8}
+                        >
+                          <ThemedText className="text-white font-medium">
+                            View All
+                          </ThemedText>
+                        </TouchableOpacity>
+                      </Animatable.View>
+                    )}
+                  </ThemedView>
+                </TouchableOpacity>
+              </Animatable.View>
+            ))}
+          </View>
+
+          {/* Popular Vendors Section */}
+          <View className="px-4 mt-6">
+            <ThemedText type="subtitle" className="mb-4">
+              Popular This Week
+            </ThemedText>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 16 }}
+            >
+              {[1, 2, 3, 4].map((item, index) => (
+                <Animatable.View
+                  key={item}
+                  animation="fadeInRight"
+                  delay={index * 100 + 600}
+                >
+                  <TouchableOpacity className="w-40" activeOpacity={0.8}>
+                    <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                      <View className="bg-primary-100 dark:bg-primary-900/30 w-12 h-12 rounded-xl items-center justify-center mb-3">
+                        <AnimatedIcons.Pulse
+                          name="house.fill"
+                          size={24}
+                          color={colors.primary}
+                        />
+                      </View>
+
+                      <ThemedText type="defaultSemiBold" className="mb-1">
+                        Vendor {item}
+                      </ThemedText>
+                      <ThemedText className="text-xs opacity-70 mb-2">
+                        Fast Food • 4.{item + 3}★
+                      </ThemedText>
+                      <ThemedText
+                        className="text-xs font-medium"
+                        style={{ color: colors.primary }}
+                      >
+                        {20 + item * 5} items
+                      </ThemedText>
+                    </ThemedView>
+                  </TouchableOpacity>
+                </Animatable.View>
+              ))}
+            </ScrollView>
+          </View>
+
+          <View className="h-6" />
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
+  );
+}
