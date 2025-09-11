@@ -1,37 +1,12 @@
+import { AnimatedTabIcon } from "@/components/AnimatedBottomTabIcon";
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
-import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
 
-function AnimatedTabIcon({
-  name,
-  focused,
-  color,
-}: {
-  name: keyof typeof Ionicons.glyphMap;
-  focused: boolean;
-  color: string;
-}) {
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        { scale: withSpring(focused ? 1.2 : 1) },
-      ],
-      opacity: withSpring(focused ? 1 : 0.7),
-    };
-  }, [focused]);
-
-  return (
-    <Animated.View style={animatedStyle}>
-      <Ionicons name={name} size={26} color={color} />
-    </Animated.View>
-  );
-}
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();

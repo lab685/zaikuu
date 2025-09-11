@@ -1,5 +1,3 @@
-// app/auth/verify-code.tsx
-
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -25,63 +23,68 @@ const OTPInput = ({
   code,
   setCode,
   colors,
+  handleVerify,
 }: {
   length?: number;
   code: string[];
   setCode: React.Dispatch<React.SetStateAction<string[]>>;
   colors: any;
+  handleVerify: () => void;
 }) => {
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const inputRef = useRef<TextInput | null>(null);
   const colorScheme = useColorScheme();
-  const handleChange = (text: string, index: number) => {
-    if (text.length > 1) text = text.charAt(text.length - 1);
-    const newCode = [...code];
-    newCode[index] = text;
+
+  const handleChange = (text: string) => {
+    const digits = text.replace(/\D/g, "").slice(0, length).split("");
+    const newCode = Array(length).fill("");
+    for (let i = 0; i < digits.length; i++) {
+      newCode[i] = digits[i];
+    }
     setCode(newCode);
 
-    if (text && index < length - 1) inputs.current[index + 1]?.focus();
-  };
-
-  const handleKeyPress = (key: string, index: number) => {
-    if (key === "Backspace" && !code[index] && index > 0) {
-      const newCode = [...code];
-      newCode[index - 1] = "";
-      setCode(newCode);
-      inputs.current[index - 1]?.focus();
+    if (digits.length === length) {
+      Keyboard.dismiss();
+      handleVerify();
     }
   };
 
   return (
-    <View className="flex-row justify-center gap-4">
-      {Array(length)
-        .fill(0)
-        .map((_, index) => (
-          <TextInput
-            key={index}
-            ref={(el) => {
-              inputs.current[index] = el;
-            }}
-            value={code[index]}
-            onChangeText={(text) => handleChange(text, index)}
-            onKeyPress={({ nativeEvent }) =>
-              handleKeyPress(nativeEvent.key, index)
-            }
-            keyboardType="numeric"
-            maxLength={1}
-            placeholder="•"
-            placeholderTextColor={
-              colorScheme === "dark" ? "#888888" : "#999999"
-            }
-            className="w-14 h-14 text-center text-2xl rounded-xl"
-            style={{
-              backgroundColor: colors.card,
-              color: colors.text,
-              borderWidth: 1,
-              borderColor: _ ? colors.primary : colors.border,
-            }}
-            returnKeyType={index === 3 ? "done" : "next"}
-          />
-        ))}
+    <View className="w-full items-center mt-6">
+      <TextInput
+        ref={inputRef}
+        value={code.join("")}
+        onChangeText={handleChange}
+        keyboardType="number-pad"
+        maxLength={length}
+        placeholder="••••"
+        placeholderTextColor={colorScheme === "dark" ? "#666" : "#bbb"}
+        className="w-64 h-14 text-2xl font-semibold rounded-2xl shadow-md"
+        style={{
+          backgroundColor: colors.card,
+          color: colors.text,
+          borderWidth: 2,
+          borderColor:
+            code.join("").length === length ? colors.primary : "transparent",
+          letterSpacing: 12,
+          elevation: 3,
+          textAlign: "center",
+          textAlignVertical: "center",
+        }}
+        selection={{
+          start: code.join("").length,
+          end: code.join("").length,
+        }}
+      />
+      <ThemedText
+        className="mt-2 text-center"
+        style={{
+          color: colors.text,
+          fontSize: 14,
+          opacity: 0.7,
+        }}
+      >
+        Enter the 4-digit code sent to your phone
+      </ThemedText>
     </View>
   );
 };
@@ -177,7 +180,12 @@ export default function VerifyCodeScreen() {
               className="flex-1 rounded-t-3xl px-6 pt-8 items-center"
               style={{ backgroundColor: colors.surface }}
             >
-              <OTPInput code={code} setCode={setCode} colors={colors} />
+              <OTPInput
+                code={code}
+                setCode={setCode}
+                colors={colors}
+                handleVerify={handleVerify}
+              />
 
               {/* Verify Button */}
               <TouchableOpacity

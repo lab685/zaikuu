@@ -7,18 +7,18 @@ import { Entypo, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React from "react";
+import React, { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
-  KeyboardAvoidingView,
+  Linking,
   Platform,
-  ScrollView,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import * as Animatable from "react-native-animatable";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
@@ -51,7 +51,21 @@ export default function RegisterScreen() {
     resolver: zodResolver(registerSchema),
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  const inputRefs = useRef<{ [key: string]: TextInput | null }>({});
+
   const onSubmit = async (data: RegisterFormData) => {
+    if (!acceptedTerms) {
+      Alert.alert(
+        "Error",
+        "You must accept Terms and Conditions and Privacy Policy."
+      );
+      return;
+    }
+
     const success = await registerUser(
       data.name,
       data.email,
@@ -70,25 +84,30 @@ export default function RegisterScreen() {
     }
   };
 
-  // --- Input Field Component ---
   const RenderInput = ({
     controlName,
     placeholder,
     icon,
     keyboardType = "default",
     secureTextEntry = false,
+    isPasswordField = false,
+    toggleVisibility,
+    visible,
   }: {
     controlName: keyof RegisterFormData;
     placeholder: string;
     icon: React.ReactNode;
     keyboardType?: any;
     secureTextEntry?: boolean;
+    isPasswordField?: boolean;
+    toggleVisibility?: () => void;
+    visible?: boolean;
   }) => (
     <Controller
       control={control}
       name={controlName}
       render={({ field: { value, onChange } }) => (
-        <Animatable.View animation="fadeInUp" delay={400} className="mb-4">
+        <View className="mb-4">
           <ThemedText
             className="mb-2 font-medium"
             style={{ color: colors.text }}
@@ -105,195 +124,244 @@ export default function RegisterScreen() {
           >
             {icon}
             <TextInput
+              ref={(ref) => {
+                inputRefs.current[controlName] = ref;
+              }}
               value={value}
               onChangeText={onChange}
               placeholder={placeholder}
               placeholderTextColor={colors.icon}
               className="flex-1 text-base"
               keyboardType={keyboardType}
-              secureTextEntry={secureTextEntry}
+              secureTextEntry={secureTextEntry && !visible}
               style={{ color: colors.text }}
             />
+            {isPasswordField && (
+              <TouchableOpacity onPress={toggleVisibility}>
+                <Ionicons
+                  name={visible ? "eye-off" : "eye"}
+                  size={20}
+                  color={colors.icon}
+                />
+              </TouchableOpacity>
+            )}
           </View>
           {errors[controlName] && (
             <ThemedText className="mt-1" style={{ color: colors.error }}>
               {errors[controlName]?.message}
             </ThemedText>
           )}
-        </Animatable.View>
+        </View>
       )}
     />
   );
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      <LinearGradient
+        colors={
+          colorScheme === "dark"
+            ? [colors.primary, colors.secondary, colors.accent]
+            : ["#FF6B35", "#FF8A65", "#FFB74D"]
+        }
         className="flex-1"
       >
-        <LinearGradient
-          colors={
-            colorScheme === "dark"
-              ? [colors.primary, colors.secondary, colors.accent]
-              : ["#FF6B35", "#FF8A65", "#FFB74D"]
-          }
-          className="flex-1"
-        >
-          <ThemedView className="flex-1 bg-transparent">
-            {/* Header */}
-            <Animatable.View
-              animation="slideInDown"
-              className="pt-16 pb-6 px-6 items-center"
-            >
-              <TouchableOpacity
-                onPress={() => router.back()}
-                className="absolute left-6 top-8 p-3 rounded-full"
-                style={{
-                  backgroundColor:
-                    colorScheme === "dark"
-                      ? "rgba(255,255,255,0.1)"
-                      : "rgba(255,255,255,0.2)",
-                }}
-              >
-                <Ionicons name="chevron-back" size={24} color={colors.icon} />
-              </TouchableOpacity>
-
-              <View
-                className="p-6 rounded-full mb-4"
-                style={{
-                  backgroundColor:
-                    colorScheme === "dark"
-                      ? "rgba(255,255,255,0.1)"
-                      : "rgba(255,255,255,0.2)",
-                }}
-              >
-                <Entypo name="home" size={48} color={colors.icon} />
-              </View>
-
-              <ThemedText
-                type="title"
-                className="text-center mb-2"
-                style={{ color: colors.text }}
-              >
-                Join Zaikuu
-              </ThemedText>
-              <ThemedText
-                className="text-center"
-                style={{ color: colors.onSurface + "CC" }}
-              >
-                Create your account to get started
-              </ThemedText>
-            </Animatable.View>
-
-            {/* Registration Form */}
-            <Animatable.View
-              animation="slideInUp"
-              delay={300}
-              className="flex-1 rounded-t-3xl px-6 pt-6"
+        <ThemedView className="flex-1 bg-transparent">
+          {/* Header */}
+          <Animatable.View
+            animation="slideInDown"
+            className="pt-16 pb-6 px-6 items-center"
+          >
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="absolute left-6 top-8 p-3 rounded-full"
               style={{
                 backgroundColor:
-                  colorScheme === "dark" ? colors.card : colors.surface,
+                  colorScheme === "dark"
+                    ? "rgba(255,255,255,0.1)"
+                    : "rgba(255,255,255,0.2)",
               }}
             >
-              <ScrollView showsVerticalScrollIndicator={false}>
-                <ThemedText
-                  type="subtitle"
-                  className="mb-6 text-center"
-                  style={{ color: colors.text }}
+              <Ionicons name="chevron-back" size={24} color={colors.icon} />
+            </TouchableOpacity>
+
+            <View
+              className="p-6 rounded-full mb-4"
+              style={{
+                backgroundColor:
+                  colorScheme === "dark"
+                    ? "rgba(255,255,255,0.1)"
+                    : "rgba(255,255,255,0.2)",
+              }}
+            >
+              <Entypo name="home" size={48} color={colors.icon} />
+            </View>
+
+            <ThemedText
+              type="title"
+              className="text-center mb-2"
+              style={{ color: colors.text }}
+            >
+              Join Zaikuu
+            </ThemedText>
+            <ThemedText
+              className="text-center"
+              style={{ color: colors.onSurface + "CC" }}
+            >
+              Create your account to get started
+            </ThemedText>
+          </Animatable.View>
+
+          {/* Registration Form */}
+          <Animatable.View
+            animation="slideInUp"
+            delay={300}
+            className="flex-1 rounded-t-3xl px-6 pt-6"
+            style={{
+              backgroundColor:
+                colorScheme === "dark" ? colors.card : colors.surface,
+            }}
+          >
+            <KeyboardAwareScrollView
+              contentContainerStyle={{ paddingBottom: 40 }}
+              extraScrollHeight={Platform.OS === "ios" ? 100 : 120}
+              enableOnAndroid={true}
+              keyboardShouldPersistTaps="handled"
+            >
+              <ThemedText
+                type="subtitle"
+                className="mb-6 text-center"
+                style={{ color: colors.text }}
+              >
+                Create Account
+              </ThemedText>
+
+              <RenderInput
+                controlName="name"
+                placeholder="Full Name"
+                icon={<Ionicons name="person" size={20} color={colors.icon} />}
+              />
+              <RenderInput
+                controlName="email"
+                placeholder="Email"
+                icon={
+                  <MaterialIcons name="email" size={20} color={colors.icon} />
+                }
+                keyboardType="email-address"
+              />
+              <RenderInput
+                controlName="phone"
+                placeholder="Phone Number"
+                icon={<Ionicons name="call" size={20} color={colors.icon} />}
+                keyboardType="phone-pad"
+              />
+              <RenderInput
+                controlName="password"
+                placeholder="Password"
+                icon={
+                  <Ionicons name="lock-closed" size={20} color={colors.icon} />
+                }
+                secureTextEntry
+                isPasswordField
+                visible={showPassword}
+                toggleVisibility={() => setShowPassword(!showPassword)}
+              />
+              <RenderInput
+                controlName="confirmPassword"
+                placeholder="Confirm Password"
+                icon={
+                  <Ionicons name="lock-closed" size={20} color={colors.icon} />
+                }
+                secureTextEntry
+                isPasswordField
+                visible={showConfirmPassword}
+                toggleVisibility={() =>
+                  setShowConfirmPassword(!showConfirmPassword)
+                }
+              />
+
+              {/* Terms */}
+              <View className="flex-row items-start mb-6">
+                <TouchableOpacity
+                  onPress={() => setAcceptedTerms(!acceptedTerms)}
+                  className="mr-3 mt-1"
                 >
-                  Create Account
-                </ThemedText>
-
-                <RenderInput
-                  controlName="name"
-                  placeholder="Full Name"
-                  icon={
-                    <Ionicons name="person" size={20} color={colors.icon} />
-                  }
-                />
-                <RenderInput
-                  controlName="email"
-                  placeholder="Email"
-                  icon={
-                    <MaterialIcons name="email" size={20} color={colors.icon} />
-                  }
-                  keyboardType="email-address"
-                />
-                <RenderInput
-                  controlName="phone"
-                  placeholder="Phone Number"
-                  icon={<Ionicons name="call" size={20} color={colors.icon} />}
-                  keyboardType="phone-pad"
-                />
-                <RenderInput
-                  controlName="password"
-                  placeholder="Password"
-                  icon={
-                    <Ionicons
-                      name="lock-closed"
-                      size={20}
-                      color={colors.icon}
-                    />
-                  }
-                  secureTextEntry
-                />
-                <RenderInput
-                  controlName="confirmPassword"
-                  placeholder="Confirm Password"
-                  icon={
-                    <Ionicons
-                      name="lock-closed"
-                      size={20}
-                      color={colors.icon}
-                    />
-                  }
-                  secureTextEntry
-                />
-
-                {/* Register Button */}
-                <Animatable.View animation="fadeInUp" delay={900}>
-                  <TouchableOpacity
-                    onPress={handleSubmit(onSubmit)}
-                    disabled={isSubmitting}
-                    className="py-4 rounded-2xl mb-4"
-                    style={{ backgroundColor: colors.primary }}
-                    activeOpacity={0.8}
+                  <Ionicons
+                    name={acceptedTerms ? "checkbox" : "square-outline"}
+                    size={22}
+                    color={colors.primary}
+                  />
+                </TouchableOpacity>
+                <ThemedText style={{ color: colors.text, flex: 1 }}>
+                  I have read{" "}
+                  <ThemedText
+                    style={{
+                      color: colors.primary,
+                      textDecorationLine: "underline",
+                    }}
+                    onPress={() => Linking.openURL("https://example.com/terms")}
                   >
-                    <ThemedText
-                      className="text-center font-semibold text-lg"
-                      style={{ color: colors.onSurface }}
-                    >
-                      {isSubmitting ? "Creating Account..." : "Create Account"}
-                    </ThemedText>
-                  </TouchableOpacity>
-                </Animatable.View>
+                    Terms and Conditions
+                  </ThemedText>{" "}
+                  and{" "}
+                  <ThemedText
+                    style={{
+                      color: colors.primary,
+                      textDecorationLine: "underline",
+                    }}
+                    onPress={() =>
+                      Linking.openURL("https://example.com/privacy")
+                    }
+                  >
+                    Privacy Policy
+                  </ThemedText>{" "}
+                  and accept them.
+                </ThemedText>
+              </View>
 
-                {/* Login Link */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={1000}
-                  className="flex-row justify-center pb-6"
+              {/* Register Button */}
+              <Animatable.View animation="fadeInUp" delay={900}>
+                <TouchableOpacity
+                  onPress={handleSubmit(onSubmit)}
+                  disabled={isSubmitting}
+                  className="py-4 rounded-2xl mb-4"
+                  style={{ backgroundColor: colors.primary }}
+                  activeOpacity={0.8}
                 >
                   <ThemedText
-                    className="opacity-70"
-                    style={{ color: colors.onSurface + "99" }}
+                    className="text-center font-semibold text-lg"
+                    style={{ color: colors.onSurface }}
                   >
-                    Already have an account?{" "}
+                    {isSubmitting ? "Creating Account..." : "Create Account"}
                   </ThemedText>
-                  <TouchableOpacity onPress={() => router.push("/auth/login")}>
-                    <ThemedText
-                      className="font-semibold"
-                      style={{ color: colors.primary }}
-                    >
-                      Sign In
-                    </ThemedText>
-                  </TouchableOpacity>
-                </Animatable.View>
-              </ScrollView>
-            </Animatable.View>
-          </ThemedView>
-        </LinearGradient>
-      </KeyboardAvoidingView>
+                </TouchableOpacity>
+              </Animatable.View>
+
+              {/* Login Link */}
+              <Animatable.View
+                animation="fadeInUp"
+                delay={1000}
+                className="flex-row justify-center pb-6"
+              >
+                <ThemedText
+                  className="opacity-70"
+                  style={{ color: colors.onSurface + "99" }}
+                >
+                  Already have an account?{" "}
+                </ThemedText>
+                <TouchableOpacity onPress={() => router.push("/auth/login")}>
+                  <ThemedText
+                    className="font-semibold"
+                    style={{ color: colors.primary }}
+                  >
+                    Sign In
+                  </ThemedText>
+                </TouchableOpacity>
+              </Animatable.View>
+            </KeyboardAwareScrollView>
+          </Animatable.View>
+        </ThemedView>
+      </LinearGradient>
     </SafeAreaView>
   );
 }
