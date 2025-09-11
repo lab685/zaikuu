@@ -223,10 +223,12 @@ export default function RegisterScreen() {
             }}
           >
             <KeyboardAwareScrollView
-              contentContainerStyle={{ paddingBottom: 40 }}
-              extraScrollHeight={Platform.OS === "ios" ? 100 : 120}
-              enableOnAndroid={true}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
               keyboardShouldPersistTaps="handled"
+              enableOnAndroid={true}
+              extraScrollHeight={Platform.OS === "ios" ? 20 : 0}
+              contentContainerStyle={{ flexGrow: 1 }}
             >
               <ThemedText
                 type="subtitle"
