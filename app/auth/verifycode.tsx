@@ -67,13 +67,12 @@ const OTPInput = ({
             code.join("").length === length ? colors.primary : "transparent",
           letterSpacing: 16,
           elevation: 4,
-          textAlign: "center", 
+          textAlign: "center",
           textAlignVertical: "center",
         }}
-        onFocus={() => {
-          if (!code.join("")) {
-            inputRef.current?.setSelection(0, 0);
-          }
+        selection={{
+          start: code.join("").length,
+          end: code.join("").length,
         }}
       />
       <ThemedText
