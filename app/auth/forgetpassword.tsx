@@ -1,5 +1,3 @@
-// app/auth/forgot-password.tsx
-
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";

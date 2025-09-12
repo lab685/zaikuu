@@ -3,6 +3,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -11,17 +12,16 @@ import { Controller, useForm } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Platform,
+  ScrollView,
   TextInput,
   TouchableOpacity,
   View,
-  KeyboardAvoidingView,
 } from "react-native";
 import * as Animatable from "react-native-animatable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
-
-import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -32,13 +32,12 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
-
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
-  //  React Hook Form
+  // React Hook Form
   const {
     control,
     handleSubmit,
@@ -59,7 +58,7 @@ export default function LoginScreen() {
     } else {
       Alert.alert(
         "Error",
-        "Invalid email or password. Try:\nEmail: john@example.com\nPassword: password123",
+        "Invalid email or password. Try:\nEmail: john@example.com\nPassword: password123"
       );
     }
   };
@@ -122,80 +121,88 @@ export default function LoginScreen() {
             <Animatable.View
               animation="slideInUp"
               delay={300}
-              className="flex-1 rounded-t-3xl px-6 pt-8"
+              className="flex-1 rounded-t-3xl"
               style={{ backgroundColor: colors.surface }}
             >
-              <ThemedText
-                type="subtitle"
-                className="mb-6 text-center"
-                style={{ color: colors.onSurface }}
-              >
-                Sign In
-              </ThemedText>
-
-              {/* Email Input */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={500}
-                className="mb-4"
+              <ScrollView
+                contentContainerStyle={{
+                  paddingHorizontal: 24,
+                  paddingTop: 32,
+                  paddingBottom: 40,
+                }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
               >
                 <ThemedText
-                  className="mb-2 font-medium"
+                  type="subtitle"
+                  className="mb-6 text-center"
                   style={{ color: colors.onSurface }}
                 >
-                  Email
+                  Sign In
                 </ThemedText>
-                <View
-                  className="rounded-2xl px-4 py-4 flex-row items-center"
-                  style={{ backgroundColor: colors.card, gap: 12 }}
+
+                {/* Email Input */}
+                <Animatable.View
+                  animation="fadeInUp"
+                  delay={500}
+                  className="mb-4"
                 >
-                  <Ionicons name="mail" size={20} color={colors.icon} />
-                  <Controller
-                    control={control}
-                    name="email"
-                    render={({ field: { onChange, value } }) => (
-                      <TextInput
-                        value={value}
-                        onChangeText={onChange}
-                        placeholder="Enter your email"
-                        placeholderTextColor={colors.icon}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        className="flex-1 text-base"
-                        style={{ color: colors.text }}
-                      />
-                    )}
-                  />
-                </View>
-                {errors.email && (
-                  <ThemedText className="text-red-500 mt-1 text-sm">
-                    {errors.email.message}
+                  <ThemedText
+                    className="mb-2 font-medium"
+                    style={{ color: colors.onSurface }}
+                  >
+                    Email
                   </ThemedText>
-                )}
-              </Animatable.View>
+                  <View
+                    className="rounded-2xl px-4 py-4 flex-row items-center"
+                    style={{ backgroundColor: colors.card, gap: 12 }}
+                  >
+                    <Ionicons name="mail" size={20} color={colors.icon} />
+                    <Controller
+                      control={control}
+                      name="email"
+                      render={({ field: { onChange, value } }) => (
+                        <TextInput
+                          value={value}
+                          onChangeText={onChange}
+                          placeholder="Enter your email"
+                          placeholderTextColor={colors.icon}
+                          keyboardType="email-address"
+                          autoCapitalize="none"
+                          className="flex-1 text-base"
+                          style={{ color: colors.text }}
+                        />
+                      )}
+                    />
+                  </View>
+                  {errors.email && (
+                    <ThemedText className="text-red-500 mt-1 text-sm">
+                      {errors.email.message}
+                    </ThemedText>
+                  )}
+                </Animatable.View>
 
-              {/* Password Input */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={600}
-                className="mb-6"
-              >
-                <ThemedText
-                  className="mb-2 font-medium"
-                  style={{ color: colors.onSurface }}
+                {/* Password Input */}
+                <Animatable.View
+                  animation="fadeInUp"
+                  delay={600}
+                  className="mb-6"
                 >
-                  Password
-                </ThemedText>
-                <View
-                  className="rounded-2xl px-4 py-4 flex-row items-center"
-                  style={{ backgroundColor: colors.card, gap: 12 }}
-                >
-                  <FontAwesome5 name="lock" size={20} color={colors.icon} />
-                  <Controller
-                    control={control}
-                    name="password"
-                    render={({ field: { onChange, value } }) => {
-                      return (
+                  <ThemedText
+                    className="mb-2 font-medium"
+                    style={{ color: colors.onSurface }}
+                  >
+                    Password
+                  </ThemedText>
+                  <View
+                    className="rounded-2xl px-4 py-4 flex-row items-center"
+                    style={{ backgroundColor: colors.card, gap: 12 }}
+                  >
+                    <FontAwesome5 name="lock" size={20} color={colors.icon} />
+                    <Controller
+                      control={control}
+                      name="password"
+                      render={({ field: { onChange, value } }) => (
                         <View className="flex-1 flex-row items-center">
                           <TextInput
                             value={value}
@@ -216,75 +223,77 @@ export default function LoginScreen() {
                             />
                           </TouchableOpacity>
                         </View>
-                      );
-                    }}
-                  />
-                </View>
-                {errors.password && (
-                  <ThemedText className="text-red-500 mt-1 text-sm">
-                    {errors.password.message}
-                  </ThemedText>
-                )}
-              </Animatable.View>
-
-              {/* Login Button */}
-              <Animatable.View animation="fadeInUp" delay={700}>
-                <TouchableOpacity
-                  onPress={handleSubmit(onSubmit)}
-                  disabled={isLoading}
-                  className="py-4 rounded-2xl mb-4"
-                  style={{
-                    backgroundColor: colors.primary,
-                    opacity: isLoading ? 0.8 : 1,
-                  }}
-                  activeOpacity={0.9}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <ThemedText className="text-white font-semibold text-center text-lg">
-                      Sign In
+                      )}
+                    />
+                  </View>
+                  {errors.password && (
+                    <ThemedText className="text-red-500 mt-1 text-sm">
+                      {errors.password.message}
                     </ThemedText>
                   )}
-                </TouchableOpacity>
-              </Animatable.View>
+                </Animatable.View>
 
-              {/* Forgot Password */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={800}
-                className="items-center mb-6"
-              >
-                <TouchableOpacity
-                  onPress={() => router.push("/auth/forgetpassword")}
-                >
-                  <ThemedText style={{ color: colors.primary }}>
-                    Forgot Password?
-                  </ThemedText>
-                </TouchableOpacity>
-              </Animatable.View>
-
-              {/* Register Link */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={900}
-                className="flex-row justify-center"
-              >
-                <ThemedText
-                  className="opacity-70"
-                  style={{ color: colors.onSurface + "AA" }}
-                >
-                  Don&apos;t have an account?{" "}
-                </ThemedText>
-                <TouchableOpacity onPress={() => router.push("/auth/register")}>
-                  <ThemedText
-                    style={{ color: colors.primary }}
-                    className="font-semibold"
+                {/* Login Button */}
+                <Animatable.View animation="fadeInUp" delay={700}>
+                  <TouchableOpacity
+                    onPress={handleSubmit(onSubmit)}
+                    disabled={isLoading}
+                    className="py-4 rounded-2xl mb-4"
+                    style={{
+                      backgroundColor: colors.primary,
+                      opacity: isLoading ? 0.8 : 1,
+                    }}
+                    activeOpacity={0.9}
                   >
-                    Sign Up
+                    {isLoading ? (
+                      <ActivityIndicator color="white" />
+                    ) : (
+                      <ThemedText className="text-white font-semibold text-center text-lg">
+                        Sign In
+                      </ThemedText>
+                    )}
+                  </TouchableOpacity>
+                </Animatable.View>
+
+                {/* Forgot Password */}
+                <Animatable.View
+                  animation="fadeInUp"
+                  delay={800}
+                  className="items-center mb-6"
+                >
+                  <TouchableOpacity
+                    onPress={() => router.push("/auth/forgetpassword")}
+                  >
+                    <ThemedText style={{ color: colors.primary }}>
+                      Forgot Password?
+                    </ThemedText>
+                  </TouchableOpacity>
+                </Animatable.View>
+
+                {/* Register Link */}
+                <Animatable.View
+                  animation="fadeInUp"
+                  delay={900}
+                  className="flex-row justify-center"
+                >
+                  <ThemedText
+                    className="opacity-70"
+                    style={{ color: colors.onSurface + "AA" }}
+                  >
+                    Don&apos;t have an account?{" "}
                   </ThemedText>
-                </TouchableOpacity>
-              </Animatable.View>
+                  <TouchableOpacity
+                    onPress={() => router.push("/auth/register")}
+                  >
+                    <ThemedText
+                      style={{ color: colors.primary }}
+                      className="font-semibold"
+                    >
+                      Sign Up
+                    </ThemedText>
+                  </TouchableOpacity>
+                </Animatable.View>
+              </ScrollView>
             </Animatable.View>
           </ThemedView>
         </LinearGradient>
