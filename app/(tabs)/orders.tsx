@@ -7,6 +7,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
 import { ScrollView, TouchableOpacity, View } from "react-native";
 import * as Animatable from "react-native-animatable";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Order {
   id: string;
@@ -85,191 +86,195 @@ function OrdersScreen() {
   };
 
   return (
-    <ThemedView className="flex-1">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <Animatable.View animation="fadeInDown" className="px-4 pt-6 pb-4">
-          <ThemedText type="title" className="mb-2">
-            Your Orders
-          </ThemedText>
-          <ThemedText className="opacity-70">
-            Track your food orders in real-time
-          </ThemedText>
-        </Animatable.View>
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <Animatable.View animation="fadeInDown" className="px-4 pt-6 pb-4">
+            <ThemedText type="title" className="mb-2">
+              Your Orders
+            </ThemedText>
+            <ThemedText className="opacity-70">
+              Track your food orders in real-time
+            </ThemedText>
+          </Animatable.View>
 
-        {/* Active Orders */}
-        <View className="px-4 mb-6">
-          <ThemedText type="subtitle" className="mb-4">
-            Active Orders
-          </ThemedText>
+          {/* Active Orders */}
+          <View className="px-4 mb-6">
+            <ThemedText type="subtitle" className="mb-4">
+              Active Orders
+            </ThemedText>
 
-          {mockOrders
-            .filter((order) =>
-              ["pending", "preparing", "ready"].includes(order.status),
-            )
-            .map((order, index) => (
-              <Animatable.View
-                key={order.id}
-                animation="slideInUp"
-                delay={index * 100}
-                className="mb-4"
-              >
-                <TouchableOpacity activeOpacity={0.8}>
-                  <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
-                    <View className="flex-row justify-between items-start mb-3">
-                      <View className="flex-1">
-                        <ThemedText type="defaultSemiBold" className="mb-1">
-                          Order #{order.id}
-                        </ThemedText>
-                        <ThemedText className="text-sm opacity-70">
-                          {order.vendor} • {order.orderTime}
-                        </ThemedText>
-                      </View>
-
-                      <View
-                        className="px-3 py-1 rounded-full"
-                        style={{
-                          backgroundColor: getStatusColor(order.status) + "20",
-                        }}
-                      >
-                        <ThemedText
-                          className="text-xs font-medium"
-                          style={{ color: getStatusColor(order.status) }}
-                        >
-                          {getStatusText(order.status)}
-                        </ThemedText>
-                      </View>
-                    </View>
-
-                    <View className="mb-3">
-                      {order.items.map((item, idx) => (
-                        <ThemedText key={idx} className="text-sm opacity-80">
-                          • {item}
-                        </ThemedText>
-                      ))}
-                    </View>
-
-                    <View className="flex-row justify-between items-center">
-                      <ThemedText
-                        type="defaultSemiBold"
-                        style={{ color: colors.primary }}
-                      >
-                        ₹{order.total}
-                      </ThemedText>
-
-                      {order.estimatedTime && (
-                        <View className="flex-row items-center">
-                          <AnimatedIcons.Pulse
-                            name="house.fill"
-                            size={16}
-                            color={colors.primary}
-                          />
-                          <ThemedText
-                            className="text-sm ml-1"
-                            style={{ color: colors.primary }}
-                          >
-                            {order.estimatedTime}
+            {mockOrders
+              .filter((order) =>
+                ["pending", "preparing", "ready"].includes(order.status)
+              )
+              .map((order, index) => (
+                <Animatable.View
+                  key={order.id}
+                  animation="slideInUp"
+                  delay={index * 100}
+                  className="mb-4"
+                >
+                  <TouchableOpacity activeOpacity={0.8}>
+                    <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                      <View className="flex-row justify-between items-start mb-3">
+                        <View className="flex-1">
+                          <ThemedText type="defaultSemiBold" className="mb-1">
+                            Order #{order.id}
+                          </ThemedText>
+                          <ThemedText className="text-sm opacity-70">
+                            {order.vendor} • {order.orderTime}
                           </ThemedText>
                         </View>
-                      )}
-                    </View>
 
-                    {order.status === "ready" && (
-                      <TouchableOpacity
-                        className="bg-primary-500 py-3 rounded-xl mt-3"
-                        activeOpacity={0.8}
-                      >
-                        <ThemedText className="text-white font-semibold text-center">
-                          Mark as Collected
-                        </ThemedText>
-                      </TouchableOpacity>
-                    )}
-                  </ThemedView>
-                </TouchableOpacity>
-              </Animatable.View>
-            ))}
-        </View>
-
-        {/* Order History */}
-        <View className="px-4">
-          <ThemedText type="subtitle" className="mb-4">
-            Order History
-          </ThemedText>
-
-          {mockOrders
-            .filter((order) =>
-              ["delivered", "cancelled"].includes(order.status),
-            )
-            .map((order, index) => (
-              <Animatable.View
-                key={order.id}
-                animation="fadeInUp"
-                delay={index * 100 + 300}
-                className="mb-4"
-              >
-                <TouchableOpacity activeOpacity={0.8}>
-                  <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 opacity-80">
-                    <View className="flex-row justify-between items-start mb-3">
-                      <View className="flex-1">
-                        <ThemedText type="defaultSemiBold" className="mb-1">
-                          Order #{order.id}
-                        </ThemedText>
-                        <ThemedText className="text-sm opacity-70">
-                          {order.vendor} • {order.orderTime}
-                        </ThemedText>
-                      </View>
-
-                      <View
-                        className="px-3 py-1 rounded-full"
-                        style={{
-                          backgroundColor: getStatusColor(order.status) + "20",
-                        }}
-                      >
-                        <ThemedText
-                          className="text-xs font-medium"
-                          style={{ color: getStatusColor(order.status) }}
-                        >
-                          {getStatusText(order.status)}
-                        </ThemedText>
-                      </View>
-                    </View>
-
-                    <View className="mb-3">
-                      {order.items.map((item, idx) => (
-                        <ThemedText key={idx} className="text-sm opacity-60">
-                          • {item}
-                        </ThemedText>
-                      ))}
-                    </View>
-
-                    <View className="flex-row justify-between items-center">
-                      <ThemedText type="defaultSemiBold">
-                        ₹{order.total}
-                      </ThemedText>
-
-                      {order.status === "delivered" && (
-                        <TouchableOpacity
-                          className="border border-primary-500 px-4 py-2 rounded-lg"
-                          activeOpacity={0.8}
+                        <View
+                          className="px-3 py-1 rounded-full"
+                          style={{
+                            backgroundColor:
+                              getStatusColor(order.status) + "20",
+                          }}
                         >
                           <ThemedText
-                            className="font-medium text-sm"
-                            style={{ color: colors.primary }}
+                            className="text-xs font-medium"
+                            style={{ color: getStatusColor(order.status) }}
                           >
-                            Reorder
+                            {getStatusText(order.status)}
+                          </ThemedText>
+                        </View>
+                      </View>
+
+                      <View className="mb-3">
+                        {order.items.map((item, idx) => (
+                          <ThemedText key={idx} className="text-sm opacity-80">
+                            • {item}
+                          </ThemedText>
+                        ))}
+                      </View>
+
+                      <View className="flex-row justify-between items-center">
+                        <ThemedText
+                          type="defaultSemiBold"
+                          style={{ color: colors.primary }}
+                        >
+                          ₹{order.total}
+                        </ThemedText>
+
+                        {order.estimatedTime && (
+                          <View className="flex-row items-center">
+                            <AnimatedIcons.Pulse
+                              name="house.fill"
+                              size={16}
+                              color={colors.primary}
+                            />
+                            <ThemedText
+                              className="text-sm ml-1"
+                              style={{ color: colors.primary }}
+                            >
+                              {order.estimatedTime}
+                            </ThemedText>
+                          </View>
+                        )}
+                      </View>
+
+                      {order.status === "ready" && (
+                        <TouchableOpacity
+                          className="bg-primary-500 py-3 rounded-xl mt-3"
+                          activeOpacity={0.8}
+                        >
+                          <ThemedText className="text-white font-semibold text-center">
+                            Mark as Collected
                           </ThemedText>
                         </TouchableOpacity>
                       )}
-                    </View>
-                  </ThemedView>
-                </TouchableOpacity>
-              </Animatable.View>
-            ))}
-        </View>
+                    </ThemedView>
+                  </TouchableOpacity>
+                </Animatable.View>
+              ))}
+          </View>
 
-        <View className="h-6" />
-      </ScrollView>
-    </ThemedView>
+          {/* Order History */}
+          <View className="px-4">
+            <ThemedText type="subtitle" className="mb-4">
+              Order History
+            </ThemedText>
+
+            {mockOrders
+              .filter((order) =>
+                ["delivered", "cancelled"].includes(order.status)
+              )
+              .map((order, index) => (
+                <Animatable.View
+                  key={order.id}
+                  animation="fadeInUp"
+                  delay={index * 100 + 300}
+                  className="mb-4"
+                >
+                  <TouchableOpacity activeOpacity={0.8}>
+                    <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 opacity-80">
+                      <View className="flex-row justify-between items-start mb-3">
+                        <View className="flex-1">
+                          <ThemedText type="defaultSemiBold" className="mb-1">
+                            Order #{order.id}
+                          </ThemedText>
+                          <ThemedText className="text-sm opacity-70">
+                            {order.vendor} • {order.orderTime}
+                          </ThemedText>
+                        </View>
+
+                        <View
+                          className="px-3 py-1 rounded-full"
+                          style={{
+                            backgroundColor:
+                              getStatusColor(order.status) + "20",
+                          }}
+                        >
+                          <ThemedText
+                            className="text-xs font-medium"
+                            style={{ color: getStatusColor(order.status) }}
+                          >
+                            {getStatusText(order.status)}
+                          </ThemedText>
+                        </View>
+                      </View>
+
+                      <View className="mb-3">
+                        {order.items.map((item, idx) => (
+                          <ThemedText key={idx} className="text-sm opacity-60">
+                            • {item}
+                          </ThemedText>
+                        ))}
+                      </View>
+
+                      <View className="flex-row justify-between items-center">
+                        <ThemedText type="defaultSemiBold">
+                          ₹{order.total}
+                        </ThemedText>
+
+                        {order.status === "delivered" && (
+                          <TouchableOpacity
+                            className="border border-primary-500 px-4 py-2 rounded-lg"
+                            activeOpacity={0.8}
+                          >
+                            <ThemedText
+                              className="font-medium text-sm"
+                              style={{ color: colors.primary }}
+                            >
+                              Reorder
+                            </ThemedText>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </ThemedView>
+                  </TouchableOpacity>
+                </Animatable.View>
+              ))}
+          </View>
+
+          <View className="h-6" />
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 
