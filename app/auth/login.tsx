@@ -1,4 +1,4 @@
-import { GoogleAuth } from "@/components/Auth";
+// import { GoogleAuth } from "@/components/Auth";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { AnimatedIcons } from "@/components/ui/AnimatedIcon";
@@ -173,7 +173,7 @@ export default function LoginScreen() {
                 </TouchableOpacity>
               </Animatable.View>
 
-              <GoogleAuth />
+              {/* <GoogleAuth /> */}
 
               {/* Forgot Password */}
               <Animatable.View
