@@ -7,6 +7,7 @@ import type {
   CreateOrderRequest,
   OrderSearchFilters,
   OrderStatus,
+  OrderWithDetails,
   TimePeriod,
   UpdateOrderStatusRequest,
 } from "@/api/orders/interfaces";
@@ -317,5 +318,118 @@ export function useGenerateReport() {
         customDateFrom,
         customDateTo
       ),
+  });
+}
+
+// Additional hooks for order history management
+export function useOrderSearch(
+  sellerId: string,
+  searchQuery: string,
+  filters?: OrderSearchFilters
+) {
+  return useQuery({
+    queryKey: ["orders", "search", sellerId, searchQuery, filters],
+    queryFn: () => {
+      const searchFilters: OrderSearchFilters = {
+        ...filters,
+        seller_id: sellerId,
+      };
+      return ordersClient.getOrders(searchFilters);
+    },
+    enabled: !!sellerId,
+    staleTime: 30000, // 30 seconds
+  });
+}
+
+export function useOrderPatterns(
+  sellerId: string,
+  period: TimePeriod = "month"
+) {
+  return useQuery({
+    queryKey: ["analytics", "patterns", sellerId, period],
+    queryFn: async () => {
+      const analytics = await ordersClient.getVendorAnalytics(sellerId, period);
+
+      // Calculate patterns and insights
+      const patterns = {
+        peakHours: analytics.sales.peak_hours
+          .sort((a, b) => b.orders - a.orders)
+          .slice(0, 3),
+        peakDays: analytics.sales.peak_days
+          .sort((a, b) => b.orders - a.orders)
+          .slice(0, 3),
+        topCategories: analytics.products.category_performance
+          .sort((a, b) => b.total_revenue - a.total_revenue)
+          .slice(0, 5),
+        customerInsights: {
+          repeatRate: analytics.performance.repeat_customer_rate,
+          satisfaction: analytics.performance.customer_satisfaction,
+          completionRate: analytics.performance.completion_rate,
+        },
+        revenueGrowth:
+          analytics.products.category_performance.reduce(
+            (sum, cat) => sum + cat.growth_rate,
+            0
+          ) / analytics.products.category_performance.length,
+      };
+
+      return patterns;
+    },
+    enabled: !!sellerId,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+export function useOrderExport() {
+  return useMutation({
+    mutationFn: async ({
+      orders,
+      format = "csv",
+    }: {
+      orders: OrderWithDetails[];
+      format?: "csv" | "json";
+    }) => {
+      if (format === "csv") {
+        // Convert orders to CSV format
+        const headers = [
+          "Order ID",
+          "Date",
+          "Customer",
+          "Email",
+          "Items",
+          "Total Amount",
+          "Status",
+          "Payment Method",
+        ];
+
+        const rows = orders.map((order) => [
+          order.id,
+          new Date(order.created_at).toLocaleDateString(),
+          `${order.buyer?.first_name} ${order.buyer?.last_name}`,
+          order.buyer?.email || "",
+          order.items?.length || 0,
+          order.total_amount.toFixed(2),
+          order.order_status,
+          "Card", // Would come from payment data
+        ]);
+
+        const csvContent = [headers, ...rows]
+          .map((row) => row.map((field) => `"${field}"`).join(","))
+          .join("\n");
+
+        return {
+          content: csvContent,
+          filename: `orders_export_${new Date().toISOString().split("T")[0]}.csv`,
+          mimeType: "text/csv",
+        };
+      } else {
+        // JSON format
+        return {
+          content: JSON.stringify(orders, null, 2),
+          filename: `orders_export_${new Date().toISOString().split("T")[0]}.json`,
+          mimeType: "application/json",
+        };
+      }
+    },
   });
 }

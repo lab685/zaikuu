@@ -579,8 +579,8 @@ export class OrdersClient {
       if (!productStats.has(key)) {
         productStats.set(key, {
           product_id: item.product_id,
-          product_name: item.products?.name || "Unknown",
-          category: item.products?.category || "Unknown",
+          product_name: (item.products as any)?.name || "Unknown",
+          category: (item.products as any)?.category || "Unknown",
           total_orders: 0,
           total_revenue: 0,
           units_sold: 0,
@@ -600,7 +600,7 @@ export class OrdersClient {
     // Get category performance
     const categoryStats = new Map();
     bestSelling?.forEach((item) => {
-      const category = item.products?.category || "Unknown";
+      const category = (item.products as any)?.category || "Unknown";
       if (!categoryStats.has(category)) {
         categoryStats.set(category, {
           category,
