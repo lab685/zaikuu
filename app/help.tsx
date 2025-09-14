@@ -161,12 +161,7 @@ export default function HelpScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() =>
-                  showSuccessToast(
-                    "Coming Soon",
-                    "In-app chat support will be available soon!"
-                  )
-                }
+                onPress={() => router.push("/support/chat")}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
                 accessibilityRole="button"
                 accessibilityLabel="Start support chat"

@@ -1,3 +1,4 @@
+import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { HeroSection } from "@/components/HeroSection";
 import { Product, ProductCard } from "@/components/ProductCard";
 import { RoleBasedNavigationTest } from "@/components/RoleBasedNavigationTest";
@@ -221,6 +222,7 @@ export default function HomeScreen() {
           </ThemedView>
         </ScrollView>
       </ThemedView>
+      <ChatFloatingButton />
     </SafeAreaView>
   );
 }

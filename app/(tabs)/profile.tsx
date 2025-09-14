@@ -88,6 +88,15 @@ export default function ProfileScreen() {
     },
     {
       id: "6",
+      title: "Messages",
+      subtitle: "Chat with vendors and support",
+      icon: "message.fill",
+      action: () =>
+        isAuthenticated ? router.push("/chat") : handleAuthAction("messages"),
+      requiresAuth: true,
+    },
+    {
+      id: "7",
       title: "Settings",
       subtitle: "Account settings and preferences",
       icon: "gearshape.fill",
@@ -98,7 +107,7 @@ export default function ProfileScreen() {
       requiresAuth: true,
     },
     {
-      id: "7",
+      id: "8",
       title: "Help & Support",
       subtitle: "Get help and contact support",
       icon: "questionmark.circle.fill",
@@ -106,7 +115,7 @@ export default function ProfileScreen() {
       requiresAuth: false,
     },
     {
-      id: "8",
+      id: "9",
       title: "About",
       subtitle: "Learn more about Zaikuu",
       icon: "info.circle.fill",

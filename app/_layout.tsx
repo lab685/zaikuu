@@ -62,6 +62,8 @@ function RootLayoutContent() {
           <Stack.Screen name="(vendor-tabs)" />
           <Stack.Screen name="product" />
           <Stack.Screen name="auth" />
+          <Stack.Screen name="chat" />
+          <Stack.Screen name="support" />
           <Stack.Screen name="+not-found" />
         </Stack>
         <Toast config={toastConfig} />

@@ -32,6 +32,12 @@ export default function VendorProfile() {
       route: "/vendor/promotions",
     },
     {
+      title: "Messages",
+      description: "Chat with customers and support team",
+      icon: "chatbubbles-outline" as const,
+      route: "/chat",
+    },
+    {
       title: "Analytics & Earnings",
       description: "View transparent earnings breakdown and sales analytics",
       icon: "analytics-outline" as const,

@@ -1,4 +1,5 @@
 import { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
+import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -11,6 +12,7 @@ import {
 } from "@/hooks/useOrders";
 import { supabase } from "@/utils/supabase";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -23,7 +25,6 @@ import {
   View,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import * as Haptics from "expo-haptics";
 
 export default function VendorDashboard() {
   const { user } = useAuth();
@@ -73,7 +74,7 @@ export default function VendorDashboard() {
           event: "INSERT",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user.id}`,
+          filter: `seller_id=eq.${user?.id}`,
         },
         (payload) => {
           console.log("New order received:", payload);
@@ -97,7 +98,7 @@ export default function VendorDashboard() {
           event: "UPDATE",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user.id}`,
+          filter: `seller_id=eq.${user?.id}`,
         },
         (payload) => {
           console.log("Order updated:", payload);
@@ -113,7 +114,7 @@ export default function VendorDashboard() {
       supabase.removeChannel(channel);
     };
   }, [
-    user.id,
+    user?.id,
     notificationsEnabled,
     refetchOrders,
     refetchStats,
@@ -223,7 +224,7 @@ export default function VendorDashboard() {
         {/* Stats Overview */}
         <View className="px-4 mb-6">
           <ThemedText className="text-lg font-semibold mb-3">
-            Today's Overview
+            Today&apos;s Overview
           </ThemedText>
 
           {statsLoading ? (
@@ -343,6 +344,7 @@ export default function VendorDashboard() {
           </View>
         </View>
       </ScrollView>
+      <ChatFloatingButton />
     </ThemedView>
   );
 }

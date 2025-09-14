@@ -176,7 +176,7 @@ export default function OrderDetailScreen() {
           Order Not Found
         </ThemedText>
         <ThemedText className="text-center text-gray-600 dark:text-gray-400 mb-6">
-          The order you're looking for doesn't exist or has been removed.
+          The order you're looking for doesn&apos;t exist or has been removed.
         </ThemedText>
         <TouchableOpacity
           onPress={() => router.back()}
@@ -378,8 +378,25 @@ export default function OrderDetailScreen() {
       </ScrollView>
 
       {/* Action Buttons */}
-      {availableActions.length > 0 && (
-        <View className="p-4 border-t" style={{ borderColor: colors.border }}>
+      <View className="p-4 border-t" style={{ borderColor: colors.border }}>
+        {/* Chat Button */}
+        <TouchableOpacity
+          onPress={() => router.push(`/chat/${order.id}`)}
+          className="flex-row items-center justify-center py-3 px-4 rounded-lg mb-3"
+          style={{
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderWidth: 1,
+          }}
+        >
+          <Ionicons name="chatbubble-outline" size={20} color={colors.tint} />
+          <Text className="ml-2 font-medium" style={{ color: colors.tint }}>
+            Chat with {user?.user_type === "student" ? "Vendor" : "Customer"}
+          </Text>
+        </TouchableOpacity>
+
+        {/* Status Action Buttons */}
+        {availableActions.length > 0 && (
           <View className="flex-row gap-3">
             {availableActions.map((action) => (
               <TouchableOpacity
@@ -402,8 +419,8 @@ export default function OrderDetailScreen() {
               </TouchableOpacity>
             ))}
           </View>
-        </View>
-      )}
+        )}
+      </View>
     </ThemedView>
   );
 }
