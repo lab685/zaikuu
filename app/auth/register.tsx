@@ -3,7 +3,13 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Entypo, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { supabase } from "@/utils/supabase";
+import {
+  Entypo,
+  FontAwesome5,
+  Ionicons,
+  MaterialIcons,
+} from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -41,7 +47,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { register: registerUser } = useAuth();
+  const { register: registerUser, signInWithGoogle } = useAuth();
 
   const {
     control,
@@ -81,6 +87,47 @@ export default function RegisterScreen() {
         "Error",
         "Email already exists. Please use a different email."
       );
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!acceptedTerms) {
+      Alert.alert(
+        "Error",
+        "You must accept Terms and Conditions and Privacy Policy."
+      );
+      return;
+    }
+
+    try {
+      const result = await signInWithGoogle();
+
+      if (result.success && result.user) {
+        // Check if user exists in our system
+        const { data: existingUser } = await supabase
+          .from("users")
+          .select("*")
+          .eq("email", result.user.email)
+          .single();
+
+        if (existingUser) {
+          // User exists, complete sign-in
+          Alert.alert("Success", "Welcome back!", [
+            { text: "OK", onPress: () => router.replace("/(tabs)") },
+          ]);
+        } else {
+          // New user, redirect to role selection
+          router.push({
+            pathname: "/auth/role-selection",
+            params: { googleUser: JSON.stringify(result.user) },
+          });
+        }
+      } else {
+        Alert.alert("Error", result.error || "Google sign-in failed");
+      }
+    } catch (error) {
+      console.error("Google sign-in error:", error);
+      Alert.alert("Error", "An unexpected error occurred. Please try again.");
     }
   };
 
@@ -335,6 +382,52 @@ export default function RegisterScreen() {
                     style={{ color: colors.onSurface }}
                   >
                     {isSubmitting ? "Creating Account..." : "Create Account"}
+                  </ThemedText>
+                </TouchableOpacity>
+              </Animatable.View>
+
+              {/* Divider */}
+              <Animatable.View
+                animation="fadeInUp"
+                delay={950}
+                className="flex-row items-center mb-4"
+              >
+                <View
+                  className="flex-1 h-px"
+                  style={{ backgroundColor: colors.border }}
+                />
+                <ThemedText
+                  className="mx-4 text-sm"
+                  style={{ color: colors.onSurface + "AA" }}
+                >
+                  OR
+                </ThemedText>
+                <View
+                  className="flex-1 h-px"
+                  style={{ backgroundColor: colors.border }}
+                />
+              </Animatable.View>
+
+              {/* Google Sign-In Button */}
+              <Animatable.View animation="fadeInUp" delay={1000}>
+                <TouchableOpacity
+                  onPress={handleGoogleSignIn}
+                  disabled={isSubmitting}
+                  className="py-4 rounded-2xl mb-4 flex-row items-center justify-center"
+                  style={{
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    opacity: isSubmitting ? 0.8 : 1,
+                  }}
+                  activeOpacity={0.9}
+                >
+                  <FontAwesome5 name="google" size={20} color="#4285F4" />
+                  <ThemedText
+                    className="ml-3 font-semibold text-lg"
+                    style={{ color: colors.onSurface }}
+                  >
+                    Continue with Google
                   </ThemedText>
                 </TouchableOpacity>
               </Animatable.View>
