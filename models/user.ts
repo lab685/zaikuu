@@ -1,7 +1,7 @@
 // ==================================================================
 // USER, ADDRESS & AUTH TYPES
 // ==================================================================
-import { UserStatus, UserType } from "./common";
+import { AddressType, UserStatus, UserType } from "./common";
 import { Product } from "./product";
 import { Store } from "./store";
 

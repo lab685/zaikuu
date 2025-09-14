@@ -7,6 +7,7 @@ export interface Store {
   user_id: string;
   name: string;
   description?: string;
+  category: string;
   address: string;
   latitude?: number;
   longitude?: number;
@@ -31,6 +32,7 @@ export interface SocialLink {
 export interface CreateStoreRequest {
   name: string;
   description?: string;
+  category: string;
   address: string;
   latitude?: number;
   longitude?: number;
@@ -43,6 +45,7 @@ export interface CreateStoreRequest {
 export interface UpdateStoreRequest {
   name?: string;
   description?: string;
+  category?: string;
   address?: string;
   latitude?: number;
   longitude?: number;
@@ -50,6 +53,7 @@ export interface UpdateStoreRequest {
   opening_time?: string;
   closing_time?: string;
   active_days?: string[];
+  store_images?: string[];
   is_active?: boolean;
 }
 

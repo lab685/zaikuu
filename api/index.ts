@@ -25,3 +25,7 @@ export * from "./orders/interfaces";
 // Chat
 export { chatClient } from "./chat/client";
 export * from "./chat/interfaces";
+
+// Deals
+export { dealsClient } from "./deals/client";
+export * from "./deals/interfaces";

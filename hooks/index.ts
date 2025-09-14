@@ -19,3 +19,6 @@ export * from "./useOrders";
 
 // Chat hooks
 export * from "./useChat";
+
+// Deals hooks
+export * from "./useDeals";
