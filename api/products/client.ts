@@ -454,6 +454,71 @@ export class ProductsClient {
       ...filters,
     });
   }
+
+  /**
+   * Bulk update product availability
+   */
+  async bulkUpdateAvailability(
+    productIds: string[],
+    isAvailable: boolean
+  ): Promise<void> {
+    const { error } = await supabase
+      .from("products")
+      .update({ is_available: isAvailable })
+      .in("id", productIds);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Bulk delete products (soft delete)
+   */
+  async bulkDeleteProducts(productIds: string[]): Promise<void> {
+    const { error } = await supabase
+      .from("products")
+      .update({ is_active: false })
+      .in("id", productIds);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Bulk update product promotion status
+   */
+  async bulkUpdatePromotion(
+    productIds: string[],
+    isPromoted: boolean
+  ): Promise<void> {
+    const { error } = await supabase
+      .from("products")
+      .update({ is_promoted: isPromoted })
+      .in("id", productIds);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Update product category for multiple products
+   */
+  async bulkUpdateCategory(
+    productIds: string[],
+    category: string
+  ): Promise<void> {
+    const { error } = await supabase
+      .from("products")
+      .update({ category })
+      .in("id", productIds);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
 }
 
 export const productsClient = new ProductsClient();

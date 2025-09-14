@@ -178,3 +178,66 @@ export function useSearchProducts(
     enabled: !!query,
   });
 }
+
+export function useBulkUpdateAvailability() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      productIds,
+      isAvailable,
+    }: {
+      productIds: string[];
+      isAvailable: boolean;
+    }) => productsClient.bulkUpdateAvailability(productIds, isAvailable),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+export function useBulkDeleteProducts() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (productIds: string[]) =>
+      productsClient.bulkDeleteProducts(productIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+export function useBulkUpdatePromotion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      productIds,
+      isPromoted,
+    }: {
+      productIds: string[];
+      isPromoted: boolean;
+    }) => productsClient.bulkUpdatePromotion(productIds, isPromoted),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+export function useBulkUpdateCategory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      productIds,
+      category,
+    }: {
+      productIds: string[];
+      category: string;
+    }) => productsClient.bulkUpdateCategory(productIds, category),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
