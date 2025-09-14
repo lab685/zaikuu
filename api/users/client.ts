@@ -2,6 +2,7 @@
 // USERS API CLIENT
 // ==================================================================
 
+import { UserStatus } from "@/models/common";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,
@@ -12,6 +13,7 @@ import type {
   UploadProfileImageRequest,
   UserFavorite,
   UserProfile,
+  UserRoleValidationRequest,
   UserStats,
 } from "./interfaces";
 
@@ -60,34 +62,105 @@ export class UsersClient {
   async uploadProfileImage(
     request: UploadProfileImageRequest
   ): Promise<string> {
-    const fileExt = request.file.type?.split("/")[1] || "jpg";
-    const fileName = `${request.userId}/profile.${fileExt}`;
+    try {
+      // Generate unique filename with timestamp
+      const timestamp = Date.now();
+      const fileExt = request.file.type?.split("/")[1] || "jpg";
+      const fileName = `${request.userId}/profile_${timestamp}.${fileExt}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("user-profiles")
-      .upload(fileName, request.file, {
-        upsert: true,
-      });
+      // Upload to Supabase storage
+      const { error: uploadError } = await supabase.storage
+        .from("user-profiles")
+        .upload(fileName, request.file, {
+          upsert: true,
+          cacheControl: "3600",
+        });
 
-    if (uploadError) {
-      throw new Error(uploadError.message);
+      if (uploadError) {
+        throw new Error(`Upload failed: ${uploadError.message}`);
+      }
+
+      // Get public URL
+      const { data } = supabase.storage
+        .from("user-profiles")
+        .getPublicUrl(fileName);
+
+      if (!data.publicUrl) {
+        throw new Error("Failed to get public URL for uploaded image");
+      }
+
+      // Update user profile with image URL
+      const { error: updateError } = await supabase
+        .from("users")
+        .update({
+          profile_image: data.publicUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", request.userId);
+
+      if (updateError) {
+        throw new Error(`Profile update failed: ${updateError.message}`);
+      }
+
+      return data.publicUrl;
+    } catch (error) {
+      console.error("Profile image upload error:", error);
+      throw error;
     }
+  }
 
-    const { data } = supabase.storage
-      .from("user-profiles")
-      .getPublicUrl(fileName);
+  /**
+   * Delete profile image
+   */
+  async deleteProfileImage(userId: string): Promise<void> {
+    try {
+      // Get current profile image
+      const { data: user, error: getUserError } = await supabase
+        .from("users")
+        .select("profile_image")
+        .eq("id", userId)
+        .single();
 
-    // Update user profile with image URL
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({ profile_image: data.publicUrl })
-      .eq("id", request.userId);
+      if (getUserError) {
+        throw new Error(getUserError.message);
+      }
 
-    if (updateError) {
-      throw new Error(updateError.message);
+      if (user.profile_image) {
+        // Extract filename from URL
+        const url = new URL(user.profile_image);
+        const fileName = url.pathname.split("/").pop();
+
+        if (fileName) {
+          // Delete from storage
+          const { error: deleteError } = await supabase.storage
+            .from("user-profiles")
+            .remove([`${userId}/${fileName}`]);
+
+          if (deleteError) {
+            console.warn(
+              "Failed to delete image from storage:",
+              deleteError.message
+            );
+          }
+        }
+      }
+
+      // Update user profile to remove image URL
+      const { error: updateError } = await supabase
+        .from("users")
+        .update({
+          profile_image: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", userId);
+
+      if (updateError) {
+        throw new Error(updateError.message);
+      }
+    } catch (error) {
+      console.error("Profile image deletion error:", error);
+      throw error;
     }
-
-    return data.publicUrl;
   }
 
   /**
@@ -313,6 +386,89 @@ export class UsersClient {
       favorite_stores: favoriteStores?.length || 0,
       favorite_products: favoriteProducts?.length || 0,
     };
+  }
+
+  /**
+   * Validate user role and associated data
+   */
+  async validateUserRole(request: UserRoleValidationRequest): Promise<boolean> {
+    try {
+      // Basic validation based on user type
+      if (request.user_type === "vendor") {
+        if (!request.vendor_business_name) {
+          return false;
+        }
+      }
+
+      if (request.user_type === "student") {
+        // Student validation can be added here if needed
+        // For now, students don't require additional validation
+      }
+
+      return true;
+    } catch (error) {
+      console.error("User role validation error:", error);
+      return false;
+    }
+  }
+
+  /**
+   * Update user status
+   */
+  async updateUserStatus(
+    userId: string,
+    status: UserStatus
+  ): Promise<UserProfile> {
+    const { data, error } = await supabase
+      .from("users")
+      .update({
+        status,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  /**
+   * Verify user email
+   */
+  async verifyUserEmail(userId: string): Promise<void> {
+    const { error } = await supabase
+      .from("users")
+      .update({
+        is_email_verified: true,
+        email_verified_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Verify user phone
+   */
+  async verifyUserPhone(userId: string): Promise<void> {
+    const { error } = await supabase
+      .from("users")
+      .update({
+        phone_verified_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
 

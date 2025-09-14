@@ -17,10 +17,16 @@ interface AuthContextType {
     name: string,
     email: string,
     phone: string,
-    password: string
+    password: string,
+    userType?: UserType,
+    collegeDomain?: string
   ) => Promise<boolean>;
   signInWithGoogle: () => Promise<GoogleAuthResult>;
-  completeGoogleAuth: (googleUser: any, userType: UserType) => Promise<boolean>;
+  completeGoogleAuth: (
+    googleUser: any,
+    userType: UserType,
+    collegeDomain?: string
+  ) => Promise<boolean>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -159,7 +165,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     name: string,
     email: string,
     phone: string,
-    password: string
+    password: string,
+    userType: UserType = UserType.STUDENT,
+    collegeDomain?: string
   ): Promise<boolean> => {
     setIsLoading(true);
 
@@ -182,16 +190,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const lastName = lastNameParts.join(" ") || "";
 
         const userProfile: CreateUserRequest = {
-          user_type: "student", // Default to student, can be changed later
+          user_type: userType,
           first_name: firstName,
           last_name: lastName,
           email,
           phone_no: phone,
+          college_domain: collegeDomain, // Optional field - no domain restrictions
         };
 
-        const { error: profileError } = await supabase
-          .from("users")
-          .insert([{ ...userProfile, id: data.user.id }]);
+        const { error: profileError } = await supabase.from("users").insert([
+          {
+            ...userProfile,
+            id: data.user.id,
+            status: UserStatus.ACTIVE,
+            is_email_verified: false,
+            last_login_at: new Date().toISOString(),
+          },
+        ]);
 
         if (profileError) {
           console.error("Profile creation error:", profileError);
@@ -230,7 +245,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const completeGoogleAuth = async (
     googleUser: any,
-    userType: UserType
+    userType: UserType,
+    collegeDomain?: string
   ): Promise<boolean> => {
     setIsLoading(true);
 
@@ -243,7 +259,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .single();
 
       if (existingUser) {
-        // User exists, sign them in
+        // User exists, sign them in and update Google tokens
         const { data, error } = await supabase.auth.signInWithIdToken({
           provider: "google",
           token: googleUser.idToken,
@@ -254,6 +270,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsLoading(false);
           return false;
         }
+
+        // Update Google tokens and last login
+        await supabase
+          .from("users")
+          .update({
+            google_access_token: googleUser.accessToken,
+            last_login_at: new Date().toISOString(),
+          })
+          .eq("id", existingUser.id);
 
         setIsLoading(false);
         return true;
@@ -271,7 +296,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data.user) {
-          // Create user profile
+          // Create user profile with enhanced Google OAuth fields
           const userProfile: CreateUserRequest = {
             user_type: userType,
             first_name:
@@ -281,13 +306,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               googleUser.name.split(" ").slice(1).join(" ") ||
               "",
             email: googleUser.email,
+            college_domain: collegeDomain, // Optional field
             profile_image: googleUser.picture,
             google_id: googleUser.id,
+            google_access_token: googleUser.accessToken,
+            google_refresh_token: googleUser.refreshToken,
           };
 
-          const { error: profileError } = await supabase
-            .from("users")
-            .insert([{ ...userProfile, id: data.user.id }]);
+          const { error: profileError } = await supabase.from("users").insert([
+            {
+              ...userProfile,
+              id: data.user.id,
+              status: UserStatus.ACTIVE,
+              is_email_verified: true, // Google accounts are pre-verified
+              email_verified_at: new Date().toISOString(),
+              last_login_at: new Date().toISOString(),
+            },
+          ]);
 
           if (profileError) {
             console.error("Profile creation error:", profileError);

@@ -177,3 +177,56 @@ export function useUserStats(userId: string) {
     enabled: !!userId,
   });
 }
+
+export function useDeleteProfileImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => usersClient.deleteProfileImage(userId),
+    onSuccess: (_, userId) => {
+      queryClient.invalidateQueries({ queryKey: ["users", userId] });
+    },
+  });
+}
+
+export function useValidateUserRole() {
+  return useMutation({
+    mutationFn: (request: UserRoleValidationRequest) =>
+      usersClient.validateUserRole(request),
+  });
+}
+
+export function useUpdateUserStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, status }: { userId: string; status: UserStatus }) =>
+      usersClient.updateUserStatus(userId, status),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["users", data.id], data);
+      queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+    },
+  });
+}
+
+export function useVerifyUserEmail() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => usersClient.verifyUserEmail(userId),
+    onSuccess: (_, userId) => {
+      queryClient.invalidateQueries({ queryKey: ["users", userId] });
+    },
+  });
+}
+
+export function useVerifyUserPhone() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => usersClient.verifyUserPhone(userId),
+    onSuccess: (_, userId) => {
+      queryClient.invalidateQueries({ queryKey: ["users", userId] });
+    },
+  });
+}

@@ -1,7 +1,7 @@
 // ==================================================================
 // USER, ADDRESS & AUTH TYPES
 // ==================================================================
-import { UserType } from "./common";
+import { UserStatus, UserType } from "./common";
 import { Product } from "./product";
 import { Store } from "./store";
 
@@ -9,15 +9,31 @@ import { Store } from "./store";
 export interface User {
   id: string;
   user_type: UserType;
+  status: UserStatus;
   first_name: string;
   last_name: string;
   email: string;
   phone_no?: string;
-  college_domain: string;
+  college_domain?: string; // Made optional to remove domain restrictions
   is_email_verified: boolean;
   profile_image?: string;
-  is_active: boolean;
-  google_id?: string; // For Google OAuth
+
+  // Google OAuth fields
+  google_id?: string;
+  google_access_token?: string;
+  google_refresh_token?: string;
+
+  // Role-based properties
+  student_id?: string; // For student-specific identification
+  vendor_business_name?: string; // For vendor business name
+  vendor_license_number?: string; // For vendor business license
+
+  // Metadata
+  last_login_at?: string;
+  email_verified_at?: string;
+  phone_verified_at?: string;
+
+  // Timestamps
   created_at: string;
   updated_at: string;
 }
@@ -25,7 +41,7 @@ export interface User {
 export interface Address {
   id: string;
   user_id: string;
-  address_type: string;
+  address_type: AddressType;
   address_name: string;
   street_address: string;
   city: string;
@@ -70,25 +86,46 @@ export interface CreateUserRequest {
   last_name: string;
   email: string;
   phone_no?: string;
+  college_domain?: string; // Optional - no domain restrictions
   profile_image?: string;
+
+  // Google OAuth fields
   google_id?: string;
+  google_access_token?: string;
+  google_refresh_token?: string;
+
+  // Role-based fields
+  student_id?: string;
+  vendor_business_name?: string;
+  vendor_license_number?: string;
 }
 
 export interface GoogleAuthRequest {
   id_token: string;
   access_token: string;
+  refresh_token?: string;
   user_type: UserType;
+  college_domain?: string; // Optional
 }
 
 export interface UpdateUserRequest {
   first_name?: string;
   last_name?: string;
   phone_no?: string;
+  college_domain?: string;
   profile_image?: string;
+  student_id?: string;
+  vendor_business_name?: string;
+  vendor_license_number?: string;
+}
+
+export interface ProfileImageUploadRequest {
+  file: File | Blob;
+  userId: string;
 }
 
 export interface CreateAddressRequest {
-  address_type: string;
+  address_type: AddressType;
   address_name: string;
   street_address: string;
   city: string;
@@ -101,7 +138,7 @@ export interface CreateAddressRequest {
 }
 
 export interface UpdateAddressRequest {
-  address_type?: string;
+  address_type?: AddressType;
   address_name?: string;
   street_address?: string;
   city?: string;

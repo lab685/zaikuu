@@ -2,9 +2,12 @@
 // AUTH API CLIENT
 // ==================================================================
 
+import type { UserProfile } from "@/api/users/interfaces";
+import { UserType } from "@/models/common";
 import { supabase } from "@/utils/supabase";
 import type {
   AuthResponse,
+  CreateUserProfileRequest,
   GoogleAuthRequest,
   LoginRequest,
   RefreshTokenRequest,
@@ -44,24 +47,77 @@ export class AuthClient {
       throw new Error(profileError.message);
     }
 
-    return {
-      user: profile || {
+    // If profile doesn't exist, create it with Google OAuth data
+    if (!profile) {
+      const newProfile = {
         id: data.user.id,
         email: data.user.email!,
-        user_type: "student",
-        first_name: data.user.user_metadata?.first_name || "",
-        last_name: data.user.user_metadata?.last_name || "",
+        user_type: request.user_type,
+        status: "active",
+        first_name:
+          data.user.user_metadata?.first_name ||
+          data.user.user_metadata?.name?.split(" ")[0] ||
+          "",
+        last_name:
+          data.user.user_metadata?.last_name ||
+          data.user.user_metadata?.name?.split(" ").slice(1).join(" ") ||
+          "",
         phone_no: data.user.user_metadata?.phone_number,
-        college_domain: "",
+        college_domain: request.college_domain,
         profile_image: data.user.user_metadata?.avatar_url,
         is_email_verified: data.user.email_confirmed_at !== null,
-      },
-      session: {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at!,
-      },
-    };
+        google_id:
+          data.user.user_metadata?.sub || data.user.user_metadata?.provider_id,
+        google_access_token: request.access_token,
+        google_refresh_token: request.refresh_token,
+        last_login_at: new Date().toISOString(),
+        email_verified_at: data.user.email_confirmed_at,
+      };
+
+      const { data: createdProfile, error: createError } = await supabase
+        .from("users")
+        .insert(newProfile)
+        .select()
+        .single();
+
+      if (createError) {
+        throw new Error(createError.message);
+      }
+
+      return {
+        user: createdProfile,
+        session: {
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+          expires_at: data.session.expires_at!,
+        },
+      };
+    } else {
+      // Update last login and Google tokens
+      const { data: updatedProfile, error: updateError } = await supabase
+        .from("users")
+        .update({
+          google_access_token: request.access_token,
+          google_refresh_token: request.refresh_token,
+          last_login_at: new Date().toISOString(),
+        })
+        .eq("id", data.user.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        throw new Error(updateError.message);
+      }
+
+      return {
+        user: updatedProfile,
+        session: {
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+          expires_at: data.session.expires_at!,
+        },
+      };
+    }
   }
 
   /**
@@ -126,7 +182,7 @@ export class AuthClient {
       throw new Error("Registration failed");
     }
 
-    // Create user profile in database
+    // Create user profile in database with enhanced fields
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .insert({
@@ -136,8 +192,10 @@ export class AuthClient {
         last_name: request.last_name,
         phone_no: request.phone_no,
         user_type: request.user_type,
-        college_domain: request.college_domain,
+        college_domain: request.college_domain, // Optional field
+        status: "active",
         is_email_verified: false,
+        last_login_at: new Date().toISOString(),
       })
       .select()
       .single();
@@ -165,12 +223,67 @@ export class AuthClient {
       .update({
         user_type: request.user_type,
         college_domain: request.college_domain,
+        student_id: request.student_id,
+        vendor_business_name: request.vendor_business_name,
+        vendor_license_number: request.vendor_license_number,
       })
       .eq("id", (await supabase.auth.getUser()).data.user?.id);
 
     if (error) {
       throw new Error(error.message);
     }
+  }
+
+  /**
+   * Create user profile with enhanced fields
+   */
+  async createUserProfile(
+    request: CreateUserProfileRequest
+  ): Promise<UserProfile> {
+    const { data, error } = await supabase
+      .from("users")
+      .insert({
+        ...request,
+        status: "active",
+        is_email_verified: false,
+        last_login_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  /**
+   * Validate user role and associated data
+   */
+  async validateUserRole(userId: string, userType: UserType): Promise<boolean> {
+    const { data, error } = await supabase
+      .from("users")
+      .select(
+        "user_type, student_id, vendor_business_name, vendor_license_number"
+      )
+      .eq("id", userId)
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (data.user_type !== userType) {
+      return false;
+    }
+
+    // Additional validation based on user type
+    if (userType === "vendor" && !data.vendor_business_name) {
+      return false;
+    }
+
+    return true;
   }
 
   /**

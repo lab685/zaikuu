@@ -11,6 +11,7 @@ import type {
   RoleSelectionRequest,
   UpdatePasswordRequest,
 } from "@/api/auth/interfaces";
+import { UserType } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useGoogleAuth() {
@@ -100,5 +101,30 @@ export function useCurrentUser() {
     queryKey: ["auth", "user"],
     queryFn: () => authClient.getCurrentUser(),
     staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+export function useCreateUserProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: CreateUserProfileRequest) =>
+      authClient.createUserProfile(request),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth", "user"], data);
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
+export function useValidateUserRole() {
+  return useMutation({
+    mutationFn: ({
+      userId,
+      userType,
+    }: {
+      userId: string;
+      userType: UserType;
+    }) => authClient.validateUserRole(userId, userType),
   });
 }
