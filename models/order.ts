@@ -21,6 +21,7 @@ export interface Order {
   order_status: OrderStatus;
   rejection_reason?: string;
   estimated_delivery_time?: string;
+  items_count: number;
   actual_delivery_time?: string;
   created_at: string;
   updated_at: string;

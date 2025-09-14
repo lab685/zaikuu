@@ -46,7 +46,7 @@ export default function ProfileScreen() {
       title: "Order History",
       subtitle: "View your past orders",
       icon: "chevron.left.forwardslash.chevron.right",
-      action: () => router.push("/(tabs)/orders"),
+      action: () => router.push("/orders/history"),
       requiresAuth: true,
     },
     {
