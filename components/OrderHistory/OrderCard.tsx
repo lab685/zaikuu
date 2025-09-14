@@ -31,11 +31,7 @@ export type OrdersStackParamList = {
 };
 type NavigationProp = NativeStackNavigationProp<OrdersStackParamList, "main">;
 
-const OrderCard: React.FC<OrderCardProps> = ({
-  order,
-  index,
-  setSelectedOrder,
-}) => {
+const OrderCard: React.FC<OrderCardProps> = ({ order, index }) => {
   const statusInfo = statusConfig[order.order_status];
   const canReorder = order.order_status === OrderStatus.Delivered;
   const needsSupport = [OrderStatus.Rejected, OrderStatus.Cancelled].includes(
@@ -45,15 +41,17 @@ const OrderCard: React.FC<OrderCardProps> = ({
   const navigation = useNavigation<NavigationProp>();
 
   // Theme colors
-  const cardBg = useThemeColor({}, "card");
   const textColor = useThemeColor({}, "text");
   const mutedColor = useThemeColor({}, "icon");
   const primaryColor = useThemeColor({}, "primary");
   const secondaryBg = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
+    { light: "#F3F4F6", dark: "#121212" },
     "background"
   );
-
+  const borderColor = useThemeColor(
+    { light: "#E5E5E5", dark: "#2D2D2D" },
+    "background"
+  );
   // Date helpers
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -115,7 +113,10 @@ const OrderCard: React.FC<OrderCardProps> = ({
         onPress={handleOrderPress}
         activeOpacity={0.85}
         className="rounded-2xl shadow-md overflow-hidden"
-        style={{ backgroundColor: cardBg }}
+        style={{
+          borderWidth: 1,
+          borderColor,
+        }}
       >
         <LinearGradient
           colors={[secondaryBg, secondaryBg]}
