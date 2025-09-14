@@ -191,8 +191,9 @@ export function useDeleteProfileImage() {
 
 export function useValidateUserRole() {
   return useMutation({
-    mutationFn: (request: UserRoleValidationRequest) =>
-      usersClient.validateUserRole(request),
+    mutationFn: (
+      request: import("@/api/users/interfaces").UserRoleValidationRequest
+    ) => usersClient.validateUserRole(request),
   });
 }
 
@@ -200,8 +201,13 @@ export function useUpdateUserStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, status }: { userId: string; status: UserStatus }) =>
-      usersClient.updateUserStatus(userId, status),
+    mutationFn: ({
+      userId,
+      status,
+    }: {
+      userId: string;
+      status: import("@/models/common").UserStatus;
+    }) => usersClient.updateUserStatus(userId, status),
     onSuccess: (data) => {
       queryClient.setQueryData(["users", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["users", data.id] });

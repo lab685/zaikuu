@@ -1,10 +1,11 @@
+import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { AnimatedIcons } from "@/components/ui/AnimatedIcon";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useUserStats } from "@/hooks/useUsers";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React from "react";
@@ -25,6 +26,8 @@ export default function ProfileScreen() {
   const colors = Colors[colorScheme ?? "light"];
   const { user, isAuthenticated, logout } = useAuth();
 
+  const { data: userStats } = useUserStats(user?.id || "");
+
   const handleAuthAction = (actionName: string) => {
     showInfoToast("Login Required", `Please log in to access ${actionName}`);
     setTimeout(() => router.push("/auth/login"), 1000);
@@ -33,56 +36,86 @@ export default function ProfileScreen() {
   const menuOptions: MenuOption[] = [
     {
       id: "1",
-      title: "My Account",
-      subtitle: "Manage your profile and preferences",
-      icon: "house.fill",
-      action: () => handleAuthAction("your account"),
+      title: "Edit Profile",
+      subtitle: "Update your personal information",
+      icon: "person.fill",
+      action: () =>
+        isAuthenticated
+          ? router.push("/profile/edit")
+          : handleAuthAction("profile editing"),
       requiresAuth: true,
     },
     {
       id: "2",
-      title: "Order History",
-      subtitle: "View your past orders",
-      icon: "chevron.left.forwardslash.chevron.right",
-      action: () => router.push("/(tabs)/orders"),
+      title: "Delivery Addresses",
+      subtitle: "Manage your delivery locations",
+      icon: "location.fill",
+      action: () =>
+        isAuthenticated
+          ? router.push("/profile/addresses")
+          : handleAuthAction("address management"),
       requiresAuth: true,
     },
     {
       id: "3",
-      title: "Favorites",
-      subtitle: "Your favorite vendors and items",
-      icon: "paperplane.fill",
-      action: () => handleAuthAction("favorites"),
+      title: "Order History",
+      subtitle: "View your past orders",
+      icon: "clock.fill",
+      action: () => router.push("/(tabs)/orders"),
       requiresAuth: true,
     },
     {
       id: "4",
-      title: "Notifications",
-      subtitle: "Manage notification preferences",
-      icon: "chevron.right",
-      action: () => handleAuthAction("notifications"),
+      title: "Favorites",
+      subtitle: "Your favorite vendors and items",
+      icon: "heart.fill",
+      action: () =>
+        isAuthenticated
+          ? router.push("/profile/favorites")
+          : handleAuthAction("favorites"),
       requiresAuth: true,
     },
     {
       id: "5",
-      title: "Help & Support",
-      subtitle: "Get help and contact support",
-      icon: "house.fill",
-      action: () => router.push("/support"),
-      requiresAuth: false,
+      title: "Notifications",
+      subtitle: "Manage notification preferences",
+      icon: "bell.fill",
+      action: () =>
+        isAuthenticated
+          ? router.push("/profile/notifications")
+          : handleAuthAction("notifications"),
+      requiresAuth: true,
     },
     {
       id: "6",
+      title: "Settings",
+      subtitle: "Account settings and preferences",
+      icon: "gearshape.fill",
+      action: () =>
+        isAuthenticated
+          ? router.push("/profile/settings")
+          : handleAuthAction("settings"),
+      requiresAuth: true,
+    },
+    {
+      id: "7",
+      title: "Help & Support",
+      subtitle: "Get help and contact support",
+      icon: "questionmark.circle.fill",
+      action: () => router.push("/help"),
+      requiresAuth: false,
+    },
+    {
+      id: "8",
       title: "About",
       subtitle: "Learn more about Zaikuu",
-      icon: "paperplane.fill",
+      icon: "info.circle.fill",
       action: () => router.push("/about"),
       requiresAuth: false,
     },
   ];
 
   const handleLogout = async () => {
-    // For now, just logout directly. In a real app, you might want to show a confirmation toast
     await logout();
     showSuccessToast("Success", "Logged out successfully!");
   };
@@ -110,25 +143,73 @@ export default function ProfileScreen() {
           <View className="px-4 mb-6">
             <ThemedView className="rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
               <View className="items-center">
-                <View className="bg-primary-100 dark:bg-primary-900/30 w-20 h-20 rounded-full items-center justify-center mb-4">
-                  <AnimatedIcons.Pulse
-                    name="house.fill"
-                    size={32}
-                    color={colors.primary}
-                  />
-                </View>
-
                 {isAuthenticated && user ? (
                   <>
+                    {/* Profile Image */}
+                    {user.profile_image ? (
+                      <Image
+                        source={{ uri: user.profile_image }}
+                        className="w-20 h-20 rounded-full mb-4"
+                      />
+                    ) : (
+                      <View
+                        className="w-20 h-20 rounded-full items-center justify-center mb-4"
+                        style={{ backgroundColor: colors.primary + "20" }}
+                      >
+                        <ThemedText
+                          className="text-2xl font-bold"
+                          style={{ color: colors.primary }}
+                        >
+                          {user.first_name.charAt(0).toUpperCase()}
+                        </ThemedText>
+                      </View>
+                    )}
+
                     <ThemedText type="subtitle" className="mb-2">
-                      Welcome, {user.name}!
+                      Welcome, {user.first_name}!
                     </ThemedText>
                     <ThemedText className="text-center opacity-70 mb-2">
                       {user.email}
                     </ThemedText>
-                    <ThemedText className="text-center opacity-70 mb-4">
-                      {user.phone}
+                    {user.phone_no && (
+                      <ThemedText className="text-center opacity-70 mb-2">
+                        {user.phone_no}
+                      </ThemedText>
+                    )}
+                    <ThemedText className="text-center opacity-60 text-sm mb-4 capitalize">
+                      {user.user_type} Account
                     </ThemedText>
+
+                    {/* User Stats */}
+                    {userStats && (
+                      <View className="flex-row justify-between w-full mb-4 px-4">
+                        <View className="items-center">
+                          <ThemedText type="defaultSemiBold">
+                            {userStats.total_orders}
+                          </ThemedText>
+                          <ThemedText className="text-xs opacity-60">
+                            Orders
+                          </ThemedText>
+                        </View>
+                        <View className="items-center">
+                          <ThemedText type="defaultSemiBold">
+                            ${userStats.total_spent.toFixed(2)}
+                          </ThemedText>
+                          <ThemedText className="text-xs opacity-60">
+                            Spent
+                          </ThemedText>
+                        </View>
+                        <View className="items-center">
+                          <ThemedText type="defaultSemiBold">
+                            {userStats.favorite_stores +
+                              userStats.favorite_products}
+                          </ThemedText>
+                          <ThemedText className="text-xs opacity-60">
+                            Favorites
+                          </ThemedText>
+                        </View>
+                      </View>
+                    )}
 
                     <TouchableOpacity
                       onPress={handleLogout}
@@ -136,12 +217,26 @@ export default function ProfileScreen() {
                       activeOpacity={0.8}
                     >
                       <ThemedText className="text-white font-semibold">
-                        Logout
+                        Sign Out
                       </ThemedText>
                     </TouchableOpacity>
                   </>
                 ) : (
                   <>
+                    <View
+                      className="w-20 h-20 rounded-full items-center justify-center mb-4"
+                      style={{ backgroundColor: colors.primary + "20" }}
+                    >
+
+                    {/* TODO : fix this everywhere  */}
+                    {/* TODO: make notificatins screen  */}
+                      <StaticBottomTabIcon
+                        name="person.fill"
+                        size={32}
+                        color={colors.primary}
+                      />
+                    </View>
+
                     <ThemedText type="subtitle" className="mb-2">
                       Welcome to Zaikuu!
                     </ThemedText>
@@ -152,10 +247,11 @@ export default function ProfileScreen() {
 
                     <TouchableOpacity
                       onPress={() => router.push("/auth/login")}
-                      className="bg-primary-500 px-8 py-3 rounded-2xl"
+                      className="px-8 py-3 rounded-2xl"
+                      style={{ backgroundColor: colors.primary }}
                       activeOpacity={0.8}
                     >
-                      <ThemedText className="text-white font-semibent">
+                      <ThemedText className="text-white font-semibold">
                         Sign In / Register
                       </ThemedText>
                     </TouchableOpacity>
@@ -167,13 +263,16 @@ export default function ProfileScreen() {
 
           {/* Menu Options */}
           <View className="px-4">
-            {menuOptions.map((option, index) => (
+            {menuOptions.map((option) => (
               <View key={option.id} className="mb-3">
                 <TouchableOpacity onPress={option.action} activeOpacity={0.8}>
                   <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
                     <View className="flex-row items-center" style={{ gap: 16 }}>
-                      <View className="bg-primary-100 dark:bg-primary-900/30 p-3 rounded-xl">
-                        <AnimatedIcons.FadeIn
+                      <View
+                        className="p-3 rounded-xl"
+                        style={{ backgroundColor: colors.primary + "20" }}
+                      >
+                        <StaticBottomTabIcon
                           name={option.icon as any}
                           size={20}
                           color={colors.primary}
@@ -183,7 +282,7 @@ export default function ProfileScreen() {
                       <View className="flex-1">
                         <ThemedText type="defaultSemiBold" className="mb-1">
                           {option.title}
-                          {option.requiresAuth && (
+                          {option.requiresAuth && !isAuthenticated && (
                             <ThemedText className="text-xs opacity-50">
                               {" "}
                               (Login Required)
@@ -197,10 +296,10 @@ export default function ProfileScreen() {
                         )}
                       </View>
 
-                      <AnimatedIcons.FadeIn
+                      <StaticBottomTabIcon
                         name="chevron.right"
                         size={20}
-                        color={colors.icon}
+                        color={colors.text + "60"}
                       />
                     </View>
                   </ThemedView>
