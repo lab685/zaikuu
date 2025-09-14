@@ -7,6 +7,7 @@ import type {
   CreateOrderRequest,
   OrderSearchFilters,
   OrderStatus,
+  TimePeriod,
   UpdateOrderStatusRequest,
 } from "@/api/orders/interfaces";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -174,5 +175,147 @@ export function useOrderStatusSubscription(
     staleTime: Infinity,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+// Analytics hooks
+export function useVendorAnalytics(
+  sellerId: string,
+  period: TimePeriod = "month",
+  customDateFrom?: string,
+  customDateTo?: string
+) {
+  return useQuery({
+    queryKey: [
+      "analytics",
+      "vendor",
+      sellerId,
+      period,
+      { customDateFrom, customDateTo },
+    ],
+    queryFn: () =>
+      ordersClient.getVendorAnalytics(
+        sellerId,
+        period,
+        customDateFrom,
+        customDateTo
+      ),
+    enabled: !!sellerId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+export function useEarningsBreakdown(
+  sellerId: string,
+  period: TimePeriod = "month",
+  dateFrom?: string,
+  dateTo?: string
+) {
+  return useQuery({
+    queryKey: ["analytics", "earnings", sellerId, period, { dateFrom, dateTo }],
+    queryFn: () => {
+      const range = ordersClient.getDateRangeForPeriod(
+        period,
+        dateFrom,
+        dateTo
+      );
+      return ordersClient.getEarningsBreakdown(
+        sellerId,
+        period,
+        range.from,
+        range.to
+      );
+    },
+    enabled: !!sellerId,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useSalesAnalytics(
+  sellerId: string,
+  period: TimePeriod = "month",
+  dateFrom?: string,
+  dateTo?: string
+) {
+  return useQuery({
+    queryKey: ["analytics", "sales", sellerId, period, { dateFrom, dateTo }],
+    queryFn: () => {
+      const range = ordersClient.getDateRangeForPeriod(
+        period,
+        dateFrom,
+        dateTo
+      );
+      return ordersClient.getSalesAnalytics(
+        sellerId,
+        period,
+        range.from,
+        range.to
+      );
+    },
+    enabled: !!sellerId,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useProductAnalytics(
+  sellerId: string,
+  dateFrom?: string,
+  dateTo?: string
+) {
+  return useQuery({
+    queryKey: ["analytics", "products", sellerId, { dateFrom, dateTo }],
+    queryFn: () => {
+      const now = new Date();
+      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const from = dateFrom || monthAgo.toISOString();
+      const to = dateTo || now.toISOString();
+      return ordersClient.getProductAnalytics(sellerId, from, to);
+    },
+    enabled: !!sellerId,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+export function usePerformanceMetrics(
+  sellerId: string,
+  dateFrom?: string,
+  dateTo?: string
+) {
+  return useQuery({
+    queryKey: ["analytics", "performance", sellerId, { dateFrom, dateTo }],
+    queryFn: () => {
+      const now = new Date();
+      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const from = dateFrom || monthAgo.toISOString();
+      const to = dateTo || now.toISOString();
+      return ordersClient.getPerformanceMetrics(sellerId, from, to);
+    },
+    enabled: !!sellerId,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useGenerateReport() {
+  return useMutation({
+    mutationFn: ({
+      sellerId,
+      reportType,
+      period,
+      customDateFrom,
+      customDateTo,
+    }: {
+      sellerId: string;
+      reportType: "earnings" | "sales" | "products" | "performance";
+      period: TimePeriod;
+      customDateFrom?: string;
+      customDateTo?: string;
+    }) =>
+      ordersClient.generateExportableReport(
+        sellerId,
+        reportType,
+        period,
+        customDateFrom,
+        customDateTo
+      ),
   });
 }

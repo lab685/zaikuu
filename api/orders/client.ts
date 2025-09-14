@@ -5,12 +5,25 @@
 import { supabase } from "@/utils/supabase";
 import type {
   CreateOrderRequest,
+  DailySales,
   DashboardStats,
+  DayStats,
+  EarningsBreakdown,
+  ExportableReport,
+  HourlyStats,
+  MonthlySales,
   OrderSearchFilters,
   OrderStats,
   OrderStatus,
   OrderWithDetails,
+  PerformanceMetrics,
+  ProductAnalytics,
+  ReportSummary,
+  SalesAnalytics,
+  TimePeriod,
   UpdateOrderStatusRequest,
+  VendorAnalytics,
+  WeeklySales,
 } from "./interfaces";
 
 export class OrdersClient {
@@ -426,6 +439,479 @@ export class OrdersClient {
         callback
       )
       .subscribe();
+  }
+
+  /**
+   * Get comprehensive vendor analytics
+   */
+  async getVendorAnalytics(
+    sellerId: string,
+    period: TimePeriod = "month",
+    customDateFrom?: string,
+    customDateTo?: string
+  ): Promise<VendorAnalytics> {
+    const dateRange = this.getDateRangeForPeriod(
+      period,
+      customDateFrom,
+      customDateTo
+    );
+
+    const [earnings, sales, products, performance] = await Promise.all([
+      this.getEarningsBreakdown(sellerId, period, dateRange.from, dateRange.to),
+      this.getSalesAnalytics(sellerId, period, dateRange.from, dateRange.to),
+      this.getProductAnalytics(sellerId, dateRange.from, dateRange.to),
+      this.getPerformanceMetrics(sellerId, dateRange.from, dateRange.to),
+    ]);
+
+    return {
+      earnings,
+      sales,
+      products,
+      performance,
+    };
+  }
+
+  /**
+   * Get earnings breakdown with transparent commission calculation
+   */
+  async getEarningsBreakdown(
+    sellerId: string,
+    period: TimePeriod,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<EarningsBreakdown> {
+    const { data: orders, error } = await supabase
+      .from("orders")
+      .select("total_amount, order_status, created_at")
+      .eq("seller_id", sellerId)
+      .eq("order_status", "delivered")
+      .gte("created_at", dateFrom)
+      .lte("created_at", dateTo);
+
+    if (error) throw new Error(error.message);
+
+    const totalOrders = orders?.length || 0;
+    const grossRevenue =
+      orders?.reduce((sum, order) => sum + Number(order.total_amount), 0) || 0;
+    const commissionRate = 0.1; // 10% platform fee
+    const platformFee = grossRevenue * commissionRate;
+    const netEarnings = grossRevenue - platformFee;
+    const averageOrderValue = totalOrders > 0 ? grossRevenue / totalOrders : 0;
+
+    return {
+      period,
+      gross_revenue: grossRevenue,
+      platform_fee: platformFee,
+      net_earnings: netEarnings,
+      commission_rate: commissionRate,
+      total_orders: totalOrders,
+      average_order_value: averageOrderValue,
+    };
+  }
+
+  /**
+   * Get sales analytics with time-based breakdowns
+   */
+  async getSalesAnalytics(
+    sellerId: string,
+    period: TimePeriod,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<SalesAnalytics> {
+    const { data: orders, error } = await supabase
+      .from("orders")
+      .select("total_amount, created_at, order_status")
+      .eq("seller_id", sellerId)
+      .eq("order_status", "delivered")
+      .gte("created_at", dateFrom)
+      .lte("created_at", dateTo)
+      .order("created_at", { ascending: true });
+
+    if (error) throw new Error(error.message);
+
+    const dailySales = this.groupSalesByDay(orders || []);
+    const weeklySales = this.groupSalesByWeek(orders || []);
+    const monthlySales = this.groupSalesByMonth(orders || []);
+    const peakHours = this.calculatePeakHours(orders || []);
+    const peakDays = this.calculatePeakDays(orders || []);
+
+    return {
+      period,
+      daily_sales: dailySales,
+      weekly_sales: weeklySales,
+      monthly_sales: monthlySales,
+      peak_hours: peakHours,
+      peak_days: peakDays,
+    };
+  }
+
+  /**
+   * Get product analytics including best sellers and category performance
+   */
+  async getProductAnalytics(
+    sellerId: string,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<ProductAnalytics> {
+    // Get best selling products
+    const { data: bestSelling, error: bestSellingError } = await supabase
+      .from("order_items")
+      .select(
+        `
+        product_id,
+        quantity,
+        unit_price,
+        products!inner(name, category),
+        orders!inner(seller_id, order_status, created_at)
+      `
+      )
+      .eq("orders.seller_id", sellerId)
+      .eq("orders.order_status", "delivered")
+      .gte("orders.created_at", dateFrom)
+      .lte("orders.created_at", dateTo);
+
+    if (bestSellingError) throw new Error(bestSellingError.message);
+
+    // Process best selling products
+    const productStats = new Map();
+    bestSelling?.forEach((item) => {
+      const key = item.product_id;
+      if (!productStats.has(key)) {
+        productStats.set(key, {
+          product_id: item.product_id,
+          product_name: item.products?.name || "Unknown",
+          category: item.products?.category || "Unknown",
+          total_orders: 0,
+          total_revenue: 0,
+          units_sold: 0,
+          average_rating: 0,
+        });
+      }
+      const stats = productStats.get(key);
+      stats.total_orders += 1;
+      stats.total_revenue += Number(item.unit_price) * item.quantity;
+      stats.units_sold += item.quantity;
+    });
+
+    const bestSellingProducts = Array.from(productStats.values())
+      .sort((a, b) => b.total_revenue - a.total_revenue)
+      .slice(0, 10);
+
+    // Get category performance
+    const categoryStats = new Map();
+    bestSelling?.forEach((item) => {
+      const category = item.products?.category || "Unknown";
+      if (!categoryStats.has(category)) {
+        categoryStats.set(category, {
+          category,
+          total_orders: 0,
+          total_revenue: 0,
+          average_order_value: 0,
+          growth_rate: 0,
+        });
+      }
+      const stats = categoryStats.get(category);
+      stats.total_orders += 1;
+      stats.total_revenue += Number(item.unit_price) * item.quantity;
+    });
+
+    const categoryPerformance = Array.from(categoryStats.values()).map(
+      (cat) => ({
+        ...cat,
+        average_order_value:
+          cat.total_orders > 0 ? cat.total_revenue / cat.total_orders : 0,
+      })
+    );
+
+    // Get low performing products (products with no recent orders)
+    const { data: allProducts, error: productsError } = await supabase
+      .from("products")
+      .select("id, name, category, created_at")
+      .eq("user_id", sellerId)
+      .eq("is_active", true);
+
+    if (productsError) throw new Error(productsError.message);
+
+    const lowPerforming =
+      allProducts
+        ?.filter((product) => !productStats.has(product.id))
+        .map((product) => ({
+          product_id: product.id,
+          product_name: product.name,
+          category: product.category,
+          total_orders: 0,
+          last_order_date: undefined,
+          days_since_last_order: Math.floor(
+            (Date.now() - new Date(product.created_at).getTime()) /
+              (1000 * 60 * 60 * 24)
+          ),
+        })) || [];
+
+    return {
+      best_selling: bestSellingProducts,
+      category_performance: categoryPerformance,
+      low_performing: lowPerforming.slice(0, 10),
+      trending_products: [], // TODO: Implement trending calculation
+    };
+  }
+
+  /**
+   * Get performance metrics
+   */
+  async getPerformanceMetrics(
+    sellerId: string,
+    dateFrom: string,
+    dateTo: string
+  ): Promise<PerformanceMetrics> {
+    const { data: orders, error } = await supabase
+      .from("orders")
+      .select("order_status, created_at, updated_at, buyer_id")
+      .eq("seller_id", sellerId)
+      .gte("created_at", dateFrom)
+      .lte("created_at", dateTo);
+
+    if (error) throw new Error(error.message);
+
+    const totalOrders = orders?.length || 0;
+    const completedOrders =
+      orders?.filter((o) => o.order_status === "delivered").length || 0;
+    const completionRate =
+      totalOrders > 0 ? (completedOrders / totalOrders) * 100 : 0;
+
+    // Calculate average preparation time (simplified)
+    const avgPrepTime = 25; // minutes - would need more detailed tracking
+
+    // Calculate repeat customer rate
+    const uniqueCustomers = new Set(orders?.map((o) => o.buyer_id)).size;
+    const repeatCustomerRate =
+      totalOrders > 0
+        ? ((totalOrders - uniqueCustomers) / totalOrders) * 100
+        : 0;
+
+    return {
+      completion_rate: completionRate,
+      average_preparation_time: avgPrepTime,
+      customer_satisfaction: 4.2, // Would come from reviews
+      repeat_customer_rate: repeatCustomerRate,
+      order_accuracy: 95, // Would need tracking system
+    };
+  }
+
+  /**
+   * Generate exportable report
+   */
+  async generateExportableReport(
+    sellerId: string,
+    reportType: "earnings" | "sales" | "products" | "performance",
+    period: TimePeriod,
+    customDateFrom?: string,
+    customDateTo?: string
+  ): Promise<ExportableReport> {
+    const analytics = await this.getVendorAnalytics(
+      sellerId,
+      period,
+      customDateFrom,
+      customDateTo
+    );
+
+    let data: any;
+    switch (reportType) {
+      case "earnings":
+        data = analytics.earnings;
+        break;
+      case "sales":
+        data = analytics.sales;
+        break;
+      case "products":
+        data = analytics.products;
+        break;
+      case "performance":
+        data = analytics.performance;
+        break;
+    }
+
+    const summary: ReportSummary = {
+      total_revenue: analytics.earnings.gross_revenue,
+      total_orders: analytics.earnings.total_orders,
+      average_order_value: analytics.earnings.average_order_value,
+      top_product: analytics.products.best_selling[0]?.product_name || "N/A",
+      best_day: analytics.sales.daily_sales.reduce(
+        (best, day) => (day.revenue > best.revenue ? day : best),
+        analytics.sales.daily_sales[0] || { date: "N/A", revenue: 0 }
+      ).date,
+      growth_rate: 0, // Would need historical comparison
+    };
+
+    return {
+      report_type: reportType,
+      period,
+      generated_at: new Date().toISOString(),
+      data,
+      summary,
+    };
+  }
+
+  // Helper methods for data processing
+  getDateRangeForPeriod(
+    period: TimePeriod,
+    customFrom?: string,
+    customTo?: string
+  ) {
+    const now = new Date();
+    let from: string, to: string;
+
+    if (period === "custom" && customFrom && customTo) {
+      return { from: customFrom, to: customTo };
+    }
+
+    switch (period) {
+      case "today":
+        from = now.toISOString().split("T")[0] + "T00:00:00.000Z";
+        to = now.toISOString().split("T")[0] + "T23:59:59.999Z";
+        break;
+      case "week":
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        from = weekAgo.toISOString();
+        to = now.toISOString();
+        break;
+      case "month":
+        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        from = monthAgo.toISOString();
+        to = now.toISOString();
+        break;
+      case "quarter":
+        const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+        from = quarterAgo.toISOString();
+        to = now.toISOString();
+        break;
+      case "year":
+        const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        from = yearAgo.toISOString();
+        to = now.toISOString();
+        break;
+      default:
+        from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        to = now.toISOString();
+    }
+
+    return { from, to };
+  }
+
+  groupSalesByDay(orders: any[]): DailySales[] {
+    const dailyMap = new Map();
+
+    orders.forEach((order) => {
+      const date = order.created_at.split("T")[0];
+      if (!dailyMap.has(date)) {
+        dailyMap.set(date, { date, orders: 0, revenue: 0 });
+      }
+      const day = dailyMap.get(date);
+      day.orders += 1;
+      day.revenue += Number(order.total_amount);
+    });
+
+    return Array.from(dailyMap.values()).sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
+  }
+
+  groupSalesByWeek(orders: any[]): WeeklySales[] {
+    // Simplified weekly grouping
+    const weeklyMap = new Map();
+
+    orders.forEach((order) => {
+      const date = new Date(order.created_at);
+      const weekStart = new Date(
+        date.getTime() - date.getDay() * 24 * 60 * 60 * 1000
+      );
+      const weekEnd = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000);
+      const weekKey = weekStart.toISOString().split("T")[0];
+
+      if (!weeklyMap.has(weekKey)) {
+        weeklyMap.set(weekKey, {
+          week_start: weekStart.toISOString().split("T")[0],
+          week_end: weekEnd.toISOString().split("T")[0],
+          orders: 0,
+          revenue: 0,
+        });
+      }
+      const week = weeklyMap.get(weekKey);
+      week.orders += 1;
+      week.revenue += Number(order.total_amount);
+    });
+
+    return Array.from(weeklyMap.values());
+  }
+
+  groupSalesByMonth(orders: any[]): MonthlySales[] {
+    const monthlyMap = new Map();
+
+    orders.forEach((order) => {
+      const date = new Date(order.created_at);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+      if (!monthlyMap.has(monthKey)) {
+        monthlyMap.set(monthKey, {
+          month: monthKey,
+          year: date.getFullYear(),
+          orders: 0,
+          revenue: 0,
+        });
+      }
+      const month = monthlyMap.get(monthKey);
+      month.orders += 1;
+      month.revenue += Number(order.total_amount);
+    });
+
+    return Array.from(monthlyMap.values());
+  }
+
+  calculatePeakHours(orders: any[]): HourlyStats[] {
+    const hourlyMap = new Map();
+
+    for (let hour = 0; hour < 24; hour++) {
+      hourlyMap.set(hour, { hour, orders: 0, revenue: 0 });
+    }
+
+    orders.forEach((order) => {
+      const hour = new Date(order.created_at).getHours();
+      const stats = hourlyMap.get(hour);
+      stats.orders += 1;
+      stats.revenue += Number(order.total_amount);
+    });
+
+    return Array.from(hourlyMap.values());
+  }
+
+  calculatePeakDays(orders: any[]): DayStats[] {
+    const dayNames = [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ];
+    const dailyMap = new Map();
+
+    for (let day = 0; day < 7; day++) {
+      dailyMap.set(day, {
+        day_of_week: day,
+        day_name: dayNames[day],
+        orders: 0,
+        revenue: 0,
+      });
+    }
+
+    orders.forEach((order) => {
+      const dayOfWeek = new Date(order.created_at).getDay();
+      const stats = dailyMap.get(dayOfWeek);
+      stats.orders += 1;
+      stats.revenue += Number(order.total_amount);
+    });
+
+    return Array.from(dailyMap.values());
   }
 }
 

@@ -137,3 +137,138 @@ export interface DashboardStats {
   month: OrderStats;
   recent_orders: OrderWithDetails[];
 }
+
+export interface VendorAnalytics {
+  earnings: EarningsBreakdown;
+  sales: SalesAnalytics;
+  products: ProductAnalytics;
+  performance: PerformanceMetrics;
+}
+
+export interface EarningsBreakdown {
+  period: TimePeriod;
+  gross_revenue: number;
+  platform_fee: number;
+  net_earnings: number;
+  commission_rate: number;
+  total_orders: number;
+  average_order_value: number;
+}
+
+export interface SalesAnalytics {
+  period: TimePeriod;
+  daily_sales: DailySales[];
+  weekly_sales: WeeklySales[];
+  monthly_sales: MonthlySales[];
+  peak_hours: HourlyStats[];
+  peak_days: DayStats[];
+}
+
+export interface ProductAnalytics {
+  best_selling: BestSellingProduct[];
+  category_performance: CategoryPerformance[];
+  low_performing: LowPerformingProduct[];
+  trending_products: TrendingProductStats[];
+}
+
+export interface PerformanceMetrics {
+  completion_rate: number;
+  average_preparation_time: number;
+  customer_satisfaction: number;
+  repeat_customer_rate: number;
+  order_accuracy: number;
+}
+
+export interface BestSellingProduct {
+  product_id: string;
+  product_name: string;
+  category: string;
+  total_orders: number;
+  total_revenue: number;
+  units_sold: number;
+  average_rating: number;
+}
+
+export interface CategoryPerformance {
+  category: string;
+  total_orders: number;
+  total_revenue: number;
+  average_order_value: number;
+  growth_rate: number;
+}
+
+export interface LowPerformingProduct {
+  product_id: string;
+  product_name: string;
+  category: string;
+  total_orders: number;
+  last_order_date?: string;
+  days_since_last_order: number;
+}
+
+export interface TrendingProductStats {
+  product_id: string;
+  product_name: string;
+  category: string;
+  growth_rate: number;
+  recent_orders: number;
+  trending_score: number;
+}
+
+export interface DailySales {
+  date: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface WeeklySales {
+  week_start: string;
+  week_end: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface MonthlySales {
+  month: string;
+  year: number;
+  orders: number;
+  revenue: number;
+}
+
+export interface HourlyStats {
+  hour: number;
+  orders: number;
+  revenue: number;
+}
+
+export interface DayStats {
+  day_of_week: number;
+  day_name: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface ExportableReport {
+  report_type: "earnings" | "sales" | "products" | "performance";
+  period: TimePeriod;
+  generated_at: string;
+  data: any;
+  summary: ReportSummary;
+}
+
+export interface ReportSummary {
+  total_revenue: number;
+  total_orders: number;
+  average_order_value: number;
+  top_product: string;
+  best_day: string;
+  growth_rate: number;
+}
+
+export type TimePeriod =
+  | "today"
+  | "week"
+  | "month"
+  | "quarter"
+  | "year"
+  | "custom";
