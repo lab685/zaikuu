@@ -279,4 +279,5 @@ function OrdersScreen() {
 }
 
 // Export the component wrapped with authentication
-export default withAuth(OrdersScreen);
+// export default withAuth(OrdersScreen);
+export default OrdersScreen;

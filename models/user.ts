@@ -2,8 +2,8 @@
 // USER, ADDRESS & AUTH TYPES
 // ==================================================================
 import { UserType } from "./common";
-import { Store } from "./store";
 import { Product } from "./product";
+import { Store } from "./store";
 
 // Database Models
 export interface User {
@@ -17,6 +17,7 @@ export interface User {
   is_email_verified: boolean;
   profile_image?: string;
   is_active: boolean;
+  google_id?: string; // For Google OAuth
   created_at: string;
   updated_at: string;
 }
@@ -70,6 +71,13 @@ export interface CreateUserRequest {
   email: string;
   phone_no?: string;
   profile_image?: string;
+  google_id?: string;
+}
+
+export interface GoogleAuthRequest {
+  id_token: string;
+  access_token: string;
+  user_type: UserType;
 }
 
 export interface UpdateUserRequest {
