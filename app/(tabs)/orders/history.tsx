@@ -145,11 +145,7 @@ const OrderHistoryScreen = () => {
         <FlatList
           data={filteredOrders}
           renderItem={({ item, index }) => (
-            <OrderCard
-              order={item}
-              index={index}
-              setSelectedOrder={setSelectedOrder}
-            />
+            <OrderCard order={item} index={index} />
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}

@@ -21,7 +21,6 @@ import { NativeStackNavigationProp } from "react-native-screens/lib/typescript/n
 interface OrderCardProps {
   order: Order;
   index: number;
-  setSelectedOrder: (order: Order | null) => void;
 }
 // src/navigation/OrdersStack.tsx (or same file)
 export type OrdersStackParamList = {
