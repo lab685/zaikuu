@@ -13,11 +13,11 @@ import "react-native-reanimated";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useReactQueryDevTools } from "@dev-plugins/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useReactQueryDevTools } from "@dev-plugins/react-query";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -56,7 +56,10 @@ function RootLayoutContent() {
             headerShown: false,
           }}
         >
+          <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(vendor-tabs)" />
+          <Stack.Screen name="vendor" />
           <Stack.Screen name="product" />
           <Stack.Screen name="auth" />
           <Stack.Screen name="+not-found" />

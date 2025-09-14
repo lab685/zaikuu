@@ -1,6 +1,8 @@
 // import { GoogleAuth } from "@/components/Auth";
+import { TestCredentials } from "@/components/TestCredentials";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { VendorLoginVerification } from "@/components/VendorLoginVerification";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -60,7 +62,7 @@ export default function LoginScreen() {
     } else {
       Alert.alert(
         "Error",
-        "Invalid email or password. Try:\nEmail: john@example.com\nPassword: password123"
+        "Invalid email or password. Try:\n\nStudent: john@example.com / password123\nVendor: vendor@example.com / vendor123"
       );
     }
   };
@@ -179,6 +181,12 @@ export default function LoginScreen() {
                 >
                   Sign In
                 </ThemedText>
+
+                {/* Test Credentials */}
+                <TestCredentials />
+
+                {/* Vendor Login Verification */}
+                <VendorLoginVerification />
 
                 {/* Email Input */}
                 <Animatable.View

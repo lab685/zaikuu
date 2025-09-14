@@ -4,6 +4,7 @@
 
 import { authClient } from "@/api/auth/client";
 import type {
+  CreateUserProfileRequest,
   GoogleAuthRequest,
   LoginRequest,
   RegisterRequest,

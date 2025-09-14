@@ -1,5 +1,7 @@
 import { HeroSection } from "@/components/HeroSection";
 import { Product, ProductCard } from "@/components/ProductCard";
+import { RoleBasedNavigationTest } from "@/components/RoleBasedNavigationTest";
+import { RoleSwitcherTest } from "@/components/RoleSwitcherTest";
 import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -111,13 +113,13 @@ export default function HomeScreen() {
         (product) =>
           product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           product.vendor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.category.toLowerCase().includes(searchQuery.toLowerCase()),
+          product.category.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
     if (selectedCategory !== "All") {
       filtered = filtered.filter(
-        (product) => product.category === selectedCategory,
+        (product) => product.category === selectedCategory
       );
     }
 
@@ -163,6 +165,12 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
+          {/* Role-based Navigation Test */}
+          <View className="px-4 pt-4">
+            <RoleBasedNavigationTest />
+            <RoleSwitcherTest />
+          </View>
+
           {/* Hero Section */}
           <View className="pt-4">
             <HeroSection onExplorePress={handleExplorePress} />

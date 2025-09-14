@@ -1,4 +1,4 @@
-import { UserType } from "@/models/common";
+import { UserStatus, UserType } from "@/models/common";
 import { CreateUserRequest, User } from "@/models/user";
 import { GoogleAuthResult, GoogleAuthService } from "@/utils/googleAuth";
 import { supabase } from "@/utils/supabase";
@@ -33,14 +33,27 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Mock user type for testing
+interface MockUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  userType: UserType;
+  vendorBusinessName?: string;
+  vendorLicenseNumber?: string;
+}
+
 // Mock users for testing (keeping for backward compatibility)
-const mockUsers = [
+const mockUsers: MockUser[] = [
   {
     id: "1",
     name: "John Doe",
     email: "john@example.com",
     phone: "+1234567890",
     password: "password123",
+    userType: UserType.STUDENT,
   },
   {
     id: "2",
@@ -48,6 +61,17 @@ const mockUsers = [
     email: "jane@example.com",
     phone: "+0987654321",
     password: "password123",
+    userType: UserType.STUDENT,
+  },
+  {
+    id: "3",
+    name: "Raj Patel",
+    email: "vendor@example.com",
+    phone: "+1122334455",
+    password: "vendor123",
+    userType: UserType.VENDOR,
+    vendorBusinessName: "Raj's Food Corner",
+    vendorLicenseNumber: "VL2024001",
   },
 ];
 
@@ -139,14 +163,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (foundUser) {
       const userData: AuthUser = {
         id: foundUser.id,
-        user_type: "student",
+        user_type: foundUser.userType,
+        status: UserStatus.ACTIVE,
         first_name: foundUser.name.split(" ")[0] || "",
         last_name: foundUser.name.split(" ").slice(1).join(" ") || "",
         email: foundUser.email,
         phone_no: foundUser.phone,
-        college_domain: "example.edu",
+        college_domain:
+          foundUser.userType === UserType.STUDENT ? "example.edu" : undefined,
         is_email_verified: true,
-        is_active: true,
+        vendor_business_name: foundUser.vendorBusinessName,
+        vendor_license_number: foundUser.vendorLicenseNumber,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
