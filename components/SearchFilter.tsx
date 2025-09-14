@@ -2,7 +2,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { useState } from "react";
 import { ScrollView, TextInput, TouchableOpacity, View } from "react-native";
-import * as Animatable from "react-native-animatable";
+// Animation library removed for performance optimization
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 import { AnimatedIcons } from "./ui/AnimatedIcon";

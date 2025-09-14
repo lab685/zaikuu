@@ -144,15 +144,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(authUser);
         await AsyncStorage.setItem("user", JSON.stringify(authUser));
 
-        // Initialize notification service for the authenticated user
-        try {
-          await notificationService.initialize(authUser.id);
-        } catch (notificationError) {
-          console.error(
-            "Failed to initialize notification service:",
-            notificationError
-          );
-        }
+        // TODO: Initialize notification service for the authenticated user
+        // This will be implemented when notification service is available
       }
     } catch (error) {
       console.error("Error handling Supabase user:", error);
@@ -381,8 +374,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      // Cleanup notification service
-      await notificationService.cleanup();
+      // TODO: Cleanup notification service when available
 
       await supabase.auth.signOut();
       setUser(null);
@@ -392,16 +384,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Still clear local state even if Supabase logout fails
       setUser(null);
       await AsyncStorage.removeItem("user");
-
-      // Ensure notification service is cleaned up even if logout fails
-      try {
-        await notificationService.cleanup();
-      } catch (notificationError) {
-        console.error(
-          "Failed to cleanup notification service:",
-          notificationError
-        );
-      }
     }
   };
 

@@ -10,14 +10,13 @@ import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import * as Animatable from "react-native-animatable";
+// Animation library removed for performance optimization
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 

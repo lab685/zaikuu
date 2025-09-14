@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
-import * as Animatable from "react-native-animatable";
+// Animation library removed for performance optimization
 import { IconSymbol } from "./IconSymbol";
 
 interface AnimatedIconProps {

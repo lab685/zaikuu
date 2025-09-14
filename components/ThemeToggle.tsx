@@ -3,7 +3,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
-import * as Animatable from "react-native-animatable";
+// Animation library removed for performance optimization
 
 interface ThemeToggleProps {
   size?: number;

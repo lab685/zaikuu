@@ -284,7 +284,7 @@ export class ProductsClient {
 
     if (product) {
       const updatedImages = product.product_images.filter(
-        (img) => img !== imageUrl
+        (img: string) => img !== imageUrl
       );
 
       await supabase
@@ -419,8 +419,9 @@ export class ProductsClient {
 
     // Filter delivered orders
     const deliveredItems =
-      orderItems?.filter((item) => item.order?.order_status === "delivered") ||
-      [];
+      orderItems?.filter(
+        (item: any) => item.order?.order_status === "delivered"
+      ) || [];
 
     const totalOrders = deliveredItems.length;
     const totalRevenue = deliveredItems.reduce(

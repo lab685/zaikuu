@@ -1,9 +1,9 @@
 // ==================================================================
 // REVIEW TYPES
 // ==================================================================
-import { User } from "./user";
-import { Product } from "./product";
 import { Order } from "./order";
+import { Product } from "./product";
+import { User } from "./user";
 
 // Database Model
 export interface Review {
@@ -42,7 +42,7 @@ export interface UpdateReviewRequest {
 }
 
 // Response Models
-export interface ReviewResponse extends Review {
+export interface ReviewResponse extends Omit<Review, "buyer"> {
   buyer?: {
     id: string;
     first_name: string;

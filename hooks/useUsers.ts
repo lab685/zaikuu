@@ -189,13 +189,7 @@ export function useDeleteProfileImage() {
   });
 }
 
-export function useValidateUserRole() {
-  return useMutation({
-    mutationFn: (
-      request: import("@/api/users/interfaces").UserRoleValidationRequest
-    ) => usersClient.validateUserRole(request),
-  });
-}
+// useValidateUserRole is exported from useAuth.ts to avoid duplication
 
 export function useUpdateUserStatus() {
   const queryClient = useQueryClient();

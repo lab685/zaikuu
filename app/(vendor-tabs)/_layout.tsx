@@ -9,8 +9,7 @@ import { UserType } from "@/models/common";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform } from "react-native";
-import { View } from "react-native-animatable";
+import { Platform, View } from "react-native";
 
 export default function VendorTabLayout() {
   const colorScheme = useColorScheme();

@@ -1,5 +1,5 @@
 // ==================================================================
-// ORDERS HOOKS
+// ORDERS HOOKS WITH ENHANCED ERROR HANDLING
 // ==================================================================
 
 import { ordersClient } from "@/api/orders/client";
@@ -12,11 +12,12 @@ import type {
   UpdateOrderStatusRequest,
 } from "@/api/orders/interfaces";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useEnhancedMutation({
     mutationFn: ({
       buyerId,
       data,
@@ -24,6 +25,9 @@ export function useCreateOrder() {
       buyerId: string;
       data: CreateOrderRequest;
     }) => ordersClient.createOrder(buyerId, data),
+    successMessage: "Order placed successfully!",
+    errorMessage: "Failed to place order",
+    offlineAction: "CREATE_ORDER",
     onSuccess: (data) => {
       queryClient.setQueryData(["orders", data.id], data);
       queryClient.invalidateQueries({
@@ -38,10 +42,13 @@ export function useCreateOrder() {
 }
 
 export function useOrder(orderId: string) {
-  return useQuery({
+  return useEnhancedQuery({
     queryKey: ["orders", orderId],
     queryFn: () => ordersClient.getOrderById(orderId),
     enabled: !!orderId,
+    errorMessage: "Failed to load order details",
+    offlineKey: `order_${orderId}`,
+    cacheTTL: 30, // Cache for 30 minutes
   });
 }
 
@@ -55,7 +62,7 @@ export function useOrders(filters?: OrderSearchFilters) {
 export function useUpdateOrderStatus() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useEnhancedMutation({
     mutationFn: ({
       orderId,
       data,
@@ -63,6 +70,9 @@ export function useUpdateOrderStatus() {
       orderId: string;
       data: UpdateOrderStatusRequest;
     }) => ordersClient.updateOrderStatus(orderId, data),
+    successMessage: "Order status updated successfully",
+    errorMessage: "Failed to update order status",
+    offlineAction: "UPDATE_ORDER_STATUS",
     onSuccess: (data) => {
       queryClient.setQueryData(["orders", data.id], data);
       queryClient.invalidateQueries({

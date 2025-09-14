@@ -74,9 +74,11 @@ export class StoresClient {
     // Calculate if stores are currently open
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
-    const currentDay = now.toLocaleDateString("en-US", {
-      weekday: "lowercase",
-    });
+    const currentDay = now
+      .toLocaleDateString("en-US", {
+        weekday: "long",
+      })
+      .toLowerCase();
 
     return (data || []).map((store) => ({
       ...store,
@@ -134,11 +136,11 @@ export class StoresClient {
     }
 
     // Filter active products
-    const activeProducts = data.products?.filter((p) => p.is_active) || [];
+    const activeProducts = data.products?.filter((p: any) => p.is_active) || [];
 
     // Format recent reviews
     const formattedReviews =
-      data.recent_reviews?.slice(0, 5).map((review) => ({
+      data.recent_reviews?.slice(0, 5).map((review: any) => ({
         ...review,
         buyer_name: `${review.buyer.first_name} ${review.buyer.last_name}`,
       })) || [];
@@ -268,7 +270,7 @@ export class StoresClient {
 
     if (store) {
       const updatedImages = store.store_images.filter(
-        (img) => img !== imageUrl
+        (img: string) => img !== imageUrl
       );
 
       await supabase
@@ -364,9 +366,11 @@ export class StoresClient {
   private isStoreCurrentlyOpen(store: Store): boolean {
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5);
-    const currentDay = now.toLocaleDateString("en-US", {
-      weekday: "lowercase",
-    });
+    const currentDay = now
+      .toLocaleDateString("en-US", {
+        weekday: "long",
+      })
+      .toLowerCase();
 
     const isActiveDay = store.active_days.includes(currentDay);
     const isOpenHours = this.isStoreOpen(

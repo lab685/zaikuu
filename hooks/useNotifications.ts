@@ -49,7 +49,7 @@ export function useUnreadNotifications(userId: string) {
   return useQuery({
     queryKey: ["notifications", userId, { status: "unread" }],
     queryFn: () =>
-      notificationsClient.getNotifications(userId, { status: "unread" }),
+      notificationsClient.getNotifications(userId, { status: "read" }),
     enabled: !!userId,
     staleTime: 15 * 1000, // 15 seconds for more frequent updates
   });

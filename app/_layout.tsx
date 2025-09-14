@@ -10,10 +10,15 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { ErrorHandler } from "@/utils/errorHandler";
+import { imageOptimizer } from "@/utils/imageOptimizer";
+import { offlineManager } from "@/utils/offlineManager";
+import { MemoryMonitor } from "@/utils/performanceMonitor";
 import { getToastConfig } from "@/utils/toastUtils";
 import { useReactQueryDevTools } from "@dev-plugins/react-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -25,8 +30,60 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
-  const queryClient = new QueryClient();
+
+  // Enhanced QueryClient with better error handling
+  const queryClient = React.useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: (failureCount) => {
+              // Don't retry if offline
+              if (!offlineManager.isDeviceOnline()) {
+                return false;
+              }
+              return failureCount < 3;
+            },
+            retryDelay: (attemptIndex) =>
+              Math.min(1000 * 2 ** attemptIndex, 30000),
+            staleTime: 5 * 60 * 1000, // 5 minutes
+            gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+          },
+          mutations: {
+            retry: (failureCount) => {
+              if (!offlineManager.isDeviceOnline()) {
+                return false;
+              }
+              return failureCount < 2;
+            },
+          },
+        },
+      }),
+    []
+  );
+
   useReactQueryDevTools(queryClient);
+
+  // Initialize performance optimizations
+  React.useEffect(() => {
+    const initializeOptimizations = async () => {
+      try {
+        await Promise.all([
+          offlineManager.initialize(queryClient),
+          imageOptimizer.initialize(),
+        ]);
+
+        // Start memory monitoring in development
+        if (__DEV__) {
+          MemoryMonitor.startMonitoring(30000); // Every 30 seconds
+        }
+      } catch (error) {
+        ErrorHandler.handle(error, "Initialize performance optimizations");
+      }
+    };
+
+    initializeOptimizations();
+  }, [queryClient]);
 
   if (!loaded) {
     // Async font loading only occurs in development.
@@ -34,13 +91,15 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <RootLayoutContent />
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <RootLayoutContent />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

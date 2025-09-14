@@ -1,15 +1,18 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, OrderCardSkeleton, ErrorState, EmptyState } from "@/components/ui/LoadingStates";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBuyerOrders } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { OptimizedImage } from "@/utils/imageOptimizer";
+import { usePerformanceTracking } from "@/utils/performanceMonitor";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 
 interface OrderItem {
   id: string;
@@ -125,10 +128,18 @@ function OrdersScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { user } = useAuth();
+  const { measureOperation } = usePerformanceTracking("OrdersScreen");
 
-  const [orders, setOrders] = useState<Order[]>(mockOrders);
-  const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<"active" | "history">("active");
+
+  // Enhanced data fetching with error handling and offline support
+  const {
+    data: orders = [],
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useBuyerOrders(user?.id || "", undefined);
 
   const getStatusColor = (status: Order["status"]) => {
     switch (status) {
@@ -167,152 +178,226 @@ function OrdersScreen() {
     }
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setRefreshing(false);
-  };
+  // Memoized filtered orders for better performance
+  const { activeOrders, historyOrders } = useMemo(() => {
+    return measureOperation("filterOrders", () => {
+      const active = orders.filter((order) =>
+        ["initiated", "confirmed", "preparing", "out_for_delivery"].includes(
+          order.status
+        )
+      );
 
-  const handleTrackOrder = (orderId: string) => {
-    router.push(`/order-tracking/${orderId}`);
-  };
+      const history = orders.filter((order) =>
+        ["delivered", "cancelled"].includes(order.status)
+      );
 
-  const handleReorder = (order: Order) => {
-    // Add items back to cart and navigate to cart
-    showSuccessToast("Success", "Items added to cart!");
-    router.push("/cart");
-  };
+      return { activeOrders: active, historyOrders: history };
+    });
+  }, [orders, measureOperation]);
 
-  const activeOrders = orders.filter((order) =>
-    ["initiated", "confirmed", "preparing", "out_for_delivery"].includes(
-      order.status
-    )
+  // Optimized callbacks with useCallback
+  const handleRefresh = useCallback(async () => {
+    await measureOperation("refreshOrders", async () => {
+      await refetch();
+    });
+  }, [refetch, measureOperation]);
+
+  const handleTrackOrder = useCallback(
+    (orderId: string) => {
+      measureOperation("navigateToTracking", () => {
+        router.push(`/order-tracking/${orderId}`);
+      });
+    },
+    [measureOperation]
   );
 
-  const historyOrders = orders.filter((order) =>
-    ["delivered", "cancelled"].includes(order.status)
+  const handleReorder = useCallback(
+    (order: Order) => {
+      measureOperation("reorderItems", () => {
+        // Add items back to cart and navigate to cart
+        showSuccessToast("Success", "Items added to cart!");
+        router.push("/cart");
+      });
+    },
+    [measureOperation]
   );
 
-  const renderOrderItem = ({ item: order }: { item: Order }) => (
-    <TouchableOpacity
-      onPress={() => handleTrackOrder(order.id)}
-      className="mb-4"
-      activeOpacity={0.8}
-    >
-      <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
-        {/* Order Header */}
-        <View className="flex-row justify-between items-start mb-3">
-          <View className="flex-1">
-            <ThemedText type="defaultSemiBold" className="mb-1">
-              Order #{order.id}
-            </ThemedText>
-            <View className="flex-row items-center mb-1">
-              <Image
-                source={{ uri: order.vendor_image }}
-                style={{ width: 20, height: 20 }}
-                className="rounded-full mr-2"
-                contentFit="cover"
-              />
-              <ThemedText className="text-sm opacity-70">
-                {order.vendor} • {order.orderTime}
+  // Optimized render function with React.memo equivalent optimization
+  const renderOrderItem = useCallback(
+    ({ item: order }: { item: Order }) => (
+      <TouchableOpacity
+        onPress={() => handleTrackOrder(order.id)}
+        className="mb-4"
+        activeOpacity={0.8}
+      >
+        <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+          {/* Order Header */}
+          <View className="flex-row justify-between items-start mb-3">
+            <View className="flex-1">
+              <ThemedText type="defaultSemiBold" className="mb-1">
+                Order #{order.id}
               </ThemedText>
-            </View>
-          </View>
-
-          <View
-            className="px-3 py-1 rounded-full"
-            style={{
-              backgroundColor: getStatusColor(order.status) + "20",
-            }}
-          >
-            <ThemedText
-              className="text-xs font-medium"
-              style={{ color: getStatusColor(order.status) }}
-            >
-              {getStatusText(order.status)}
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* Order Items */}
-        <View className="mb-3">
-          {order.items.slice(0, 2).map((item, idx) => (
-            <View key={item.id} className="flex-row items-center mb-1">
-              <Image
-                source={{ uri: item.image }}
-                style={{ width: 30, height: 30 }}
-                className="rounded-lg mr-3"
-                contentFit="cover"
-              />
-              <ThemedText className="text-sm opacity-80 flex-1">
-                {item.name} x{item.quantity}
-              </ThemedText>
-              <ThemedText className="text-sm opacity-70">
-                ₹{item.price}
-              </ThemedText>
-            </View>
-          ))}
-          {order.items.length > 2 && (
-            <ThemedText className="text-sm opacity-60 ml-9">
-              +{order.items.length - 2} more items
-            </ThemedText>
-          )}
-        </View>
-
-        {/* Order Footer */}
-        <View className="flex-row justify-between items-center">
-          <ThemedText type="defaultSemiBold" style={{ color: colors.primary }}>
-            ₹{order.total}
-          </ThemedText>
-
-          <View className="flex-row items-center space-x-2">
-            {order.estimatedTime && activeTab === "active" && (
-              <View className="flex-row items-center bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-lg">
-                <Ionicons
-                  name="time-outline"
-                  size={14}
-                  color={colors.primary}
+              <View className="flex-row items-center mb-1">
+                <OptimizedImage
+                  source={{ uri: order.vendor_image }}
+                  style={{ width: 20, height: 20 }}
+                  contentFit="cover"
+                  optimization={{
+                    width: 40,
+                    height: 40,
+                    quality: 0.7,
+                    format: "jpeg",
+                  }}
                 />
-                <ThemedText
-                  className="text-xs ml-1 font-medium"
-                  style={{ color: colors.primary }}
-                >
-                  {order.estimatedTime}
+                <ThemedText className="text-sm opacity-70 ml-2">
+                  {order.vendor} • {order.orderTime}
                 </ThemedText>
               </View>
-            )}
+            </View>
 
-            {order.status === "delivered" && (
-              <TouchableOpacity
-                onPress={() => handleReorder(order)}
-                className="border border-primary-500 px-3 py-1 rounded-lg"
+            <View
+              className="px-3 py-1 rounded-full"
+              style={{
+                backgroundColor: getStatusColor(order.status) + "20",
+              }}
+            >
+              <ThemedText
+                className="text-xs font-medium"
+                style={{ color: getStatusColor(order.status) }}
               >
-                <ThemedText
-                  className="font-medium text-xs"
-                  style={{ color: colors.primary }}
-                >
-                  Reorder
+                {getStatusText(order.status)}
+              </ThemedText>
+            </View>
+          </View>
+
+          {/* Order Items */}
+          <View className="mb-3">
+            {order.items.slice(0, 2).map((item, idx) => (
+              <View key={item.id} className="flex-row items-center mb-1">
+                <OptimizedImage
+                  source={{ uri: item.image }}
+                  style={{ width: 30, height: 30, borderRadius: 8 }}
+                  contentFit="cover"
+                  optimization={{
+                    width: 60,
+                    height: 60,
+                    quality: 0.7,
+                    format: "jpeg",
+                  }}
+                />
+                <ThemedText className="text-sm opacity-80 flex-1 ml-3">
+                  {item.name} x{item.quantity}
                 </ThemedText>
-              </TouchableOpacity>
+                <ThemedText className="text-sm opacity-70">
+                  ₹{item.price}
+                </ThemedText>
+              </View>
+            ))}
+            {order.items.length > 2 && (
+              <ThemedText className="text-sm opacity-60 ml-9">
+                +{order.items.length - 2} more items
+              </ThemedText>
             )}
           </View>
-        </View>
 
-        {/* Track Order Button for Active Orders */}
-        {activeTab === "active" && (
-          <TouchableOpacity
-            onPress={() => handleTrackOrder(order.id)}
-            className="bg-primary-500 py-3 rounded-xl mt-3"
-          >
-            <ThemedText className="text-white font-semibold text-center">
-              Track Order
+          {/* Order Footer */}
+          <View className="flex-row justify-between items-center">
+            <ThemedText
+              type="defaultSemiBold"
+              style={{ color: colors.primary }}
+            >
+              ₹{order.total}
             </ThemedText>
-          </TouchableOpacity>
-        )}
-      </ThemedView>
-    </TouchableOpacity>
+
+            <View className="flex-row items-center space-x-2">
+              {order.estimatedTime && activeTab === "active" && (
+                <View className="flex-row items-center bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-lg">
+                  <Ionicons
+                    name="time-outline"
+                    size={14}
+                    color={colors.primary}
+                  />
+                  <ThemedText
+                    className="text-xs ml-1 font-medium"
+                    style={{ color: colors.primary }}
+                  >
+                    {order.estimatedTime}
+                  </ThemedText>
+                </View>
+              )}
+
+              {order.status === "delivered" && (
+                <TouchableOpacity
+                  onPress={() => handleReorder(order)}
+                  className="border px-3 py-1 rounded-lg"
+                  style={{ borderColor: colors.primary }}
+                >
+                  <ThemedText
+                    className="font-medium text-xs"
+                    style={{ color: colors.primary }}
+                  >
+                    Reorder
+                  </ThemedText>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Track Order Button for Active Orders */}
+          {activeTab === "active" && (
+            <TouchableOpacity
+              onPress={() => handleTrackOrder(order.id)}
+              className="py-3 rounded-xl mt-3"
+              style={{ backgroundColor: colors.primary }}
+            >
+              <ThemedText className="text-white font-semibold text-center">
+                Track Order
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+        </ThemedView>
+      </TouchableOpacity>
+    ),
+    [activeTab, colors, handleTrackOrder, handleReorder]
   );
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1">
+          <View className="px-4 pt-6 pb-4">
+            <ThemedText type="title" className="mb-2">
+              Your Orders
+            </ThemedText>
+            <ThemedText className="opacity-70">
+              Track your food orders in real-time
+            </ThemedText>
+          </View>
+
+          <ListSkeleton
+            itemCount={5}
+            renderItem={() => <OrderCardSkeleton />}
+          />
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1">
+          <ErrorState
+            title="Failed to load orders"
+            message="Please check your connection and try again"
+            onRetry={handleRefresh}
+          />
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
 
   if (!user) {
     return (
@@ -394,38 +479,41 @@ function OrdersScreen() {
           contentContainerStyle={{ padding: 16, paddingTop: 0 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
           }
+          // Performance optimizations
+          removeClippedSubviews={true}
+          maxToRenderPerBatch={10}
+          windowSize={10}
+          initialNumToRender={5}
+          getItemLayout={(data, index) => ({
+            length: 200, // Approximate item height
+            offset: 200 * index,
+            index,
+          })}
           ListEmptyComponent={
-            <View className="flex-1 justify-center items-center py-12">
-              <Ionicons
-                name={
-                  activeTab === "active" ? "receipt-outline" : "time-outline"
-                }
-                size={64}
-                color={colors.text}
-              />
-              <ThemedText type="title" className="mt-4 mb-2 text-center">
-                {activeTab === "active"
-                  ? "No Active Orders"
-                  : "No Order History"}
-              </ThemedText>
-              <ThemedText className="text-center opacity-70 mb-6">
-                {activeTab === "active"
+            <EmptyState
+              title={
+                activeTab === "active" ? "No Active Orders" : "No Order History"
+              }
+              message={
+                activeTab === "active"
                   ? "You don't have any active orders right now"
-                  : "You haven't placed any orders yet"}
-              </ThemedText>
-              {activeTab === "active" && (
-                <TouchableOpacity
-                  onPress={() => router.push("/(tabs)/")}
-                  className="bg-primary-500 px-8 py-3 rounded-2xl"
-                >
-                  <ThemedText className="text-white font-semibold">
-                    Start Shopping
-                  </ThemedText>
-                </TouchableOpacity>
-              )}
-            </View>
+                  : "You haven't placed any orders yet"
+              }
+              icon={activeTab === "active" ? "🛒" : "📋"}
+              actionText={activeTab === "active" ? "Start Shopping" : undefined}
+              onAction={
+                activeTab === "active"
+                  ? () => router.push("/(tabs)/")
+                  : undefined
+              }
+            />
           }
         />
       </ThemedView>
