@@ -22,3 +22,6 @@ export * from "./useChat";
 
 // Deals hooks
 export * from "./useDeals";
+
+// Notification hooks
+export * from "./useNotifications";

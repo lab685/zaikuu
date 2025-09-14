@@ -92,11 +92,16 @@ export default function TabLayout() {
             title: "Profile",
             tabBarIcon: ({ color, focused }) => (
               <StaticBottomTabIcon focused={focused}>
-                <Ionicons
-                  name={focused ? "person" : "person-outline"}
-                  color={color}
-                  size={24}
-                />
+                <View className="relative">
+                  <Ionicons
+                    name={focused ? "person" : "person-outline"}
+                    color={color}
+                    size={24}
+                  />
+                  <View className="absolute -top-2 -right-2">
+                    <NotificationBadge size="small" />
+                  </View>
+                </View>
               </StaticBottomTabIcon>
             ),
           }}

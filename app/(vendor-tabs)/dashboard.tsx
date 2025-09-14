@@ -1,20 +1,25 @@
 import { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
+import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useNotificationPreferences } from "@/hooks/useNotifications";
 import {
   usePendingOrders,
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
+import { NotificationType } from "@/models/common";
+import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
+import { testNotifications } from "@/utils/testNotifications";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -32,7 +37,6 @@ export default function VendorDashboard() {
   const colors = Colors[colorScheme ?? "light"];
 
   const [refreshing, setRefreshing] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   // Hooks for data fetching
   const {
@@ -47,11 +51,18 @@ export default function VendorDashboard() {
     refetch: refetchOrders,
   } = usePendingOrders(user?.id || "");
 
+  const { data: notificationPreferences } = useNotificationPreferences(
+    user?.id || ""
+  );
+
   const updateOrderStatus = useUpdateOrderStatus();
 
   // Play notification with haptic feedback
-  const playNotification = async () => {
-    if (notificationsEnabled) {
+  const playNotification = useCallback(async () => {
+    if (
+      notificationPreferences?.push_notifications &&
+      notificationPreferences?.vibration_enabled
+    ) {
       try {
         await Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success
@@ -60,7 +71,7 @@ export default function VendorDashboard() {
         console.log("Haptic feedback failed:", error);
       }
     }
-  };
+  }, [notificationPreferences]);
 
   // Set up real-time order subscriptions
   useEffect(() => {
@@ -80,11 +91,17 @@ export default function VendorDashboard() {
           console.log("New order received:", payload);
           playNotification();
 
-          Toast.show({
-            type: "info",
-            text1: "New Order!",
-            text2: "You have received a new order",
-            visibilityTime: 5000,
+          // Show in-app notification
+          notificationService.showInAppNotification({
+            id: `order-${payload.new.id}`,
+            type: NotificationType.NEW_ORDER,
+            title: "New Order Received!",
+            body: `Order #${payload.new.id.slice(-6)} - $${payload.new.total_amount}`,
+            timestamp: new Date().toISOString(),
+            data: { order_id: payload.new.id },
+            onPress: () => router.push(`/order/${payload.new.id}`),
+            autoHide: true,
+            duration: 5000,
           });
 
           // Refresh data
@@ -103,6 +120,21 @@ export default function VendorDashboard() {
         (payload) => {
           console.log("Order updated:", payload);
 
+          // Show notification for status changes
+          if (payload.old.order_status !== payload.new.order_status) {
+            notificationService.showInAppNotification({
+              id: `order-update-${payload.new.id}`,
+              type: NotificationType.ORDER_UPDATE,
+              title: "Order Status Updated",
+              body: `Order #${payload.new.id.slice(-6)} is now ${payload.new.order_status.replace("_", " ")}`,
+              timestamp: new Date().toISOString(),
+              data: { order_id: payload.new.id },
+              onPress: () => router.push(`/order/${payload.new.id}`),
+              autoHide: true,
+              duration: 4000,
+            });
+          }
+
           // Refresh data when order status changes
           refetchOrders();
           refetchStats();
@@ -113,13 +145,7 @@ export default function VendorDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [
-    user?.id,
-    notificationsEnabled,
-    refetchOrders,
-    refetchStats,
-    playNotification,
-  ]);
+  }, [user?.id, refetchOrders, refetchStats, playNotification]);
 
   // Handle refresh
   const onRefresh = async () => {
@@ -205,19 +231,26 @@ export default function VendorDashboard() {
                 Welcome back, {user.first_name}!
               </ThemedText>
             </View>
-            <TouchableOpacity
-              onPress={() => setNotificationsEnabled(!notificationsEnabled)}
-              className="p-2 rounded-full"
-              style={{ backgroundColor: colors.surface }}
-            >
-              <Ionicons
-                name={
-                  notificationsEnabled ? "notifications" : "notifications-off"
-                }
-                size={24}
-                color={colors.text}
-              />
-            </TouchableOpacity>
+            <View className="flex-row items-center space-x-3">
+              <TouchableOpacity
+                onPress={() => router.push("/notifications")}
+                className="p-2 rounded-full relative"
+                style={{ backgroundColor: colors.surface }}
+              >
+                <Ionicons name="notifications" size={24} color={colors.text} />
+                <View className="absolute -top-1 -right-1">
+                  <NotificationBadge size="small" />
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push("/profile/notifications")}
+                className="p-2 rounded-full"
+                style={{ backgroundColor: colors.surface }}
+              >
+                <Ionicons name="settings" size={24} color={colors.text} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -339,6 +372,12 @@ export default function VendorDashboard() {
               title="Analytics"
               icon="analytics"
               onPress={() => router.push("/analytics/earnings")}
+              colors={colors}
+            />
+            <QuickActionButton
+              title="Test Notifications"
+              icon="notifications"
+              onPress={() => testNotifications.showTestOrderNotification()}
               colors={colors}
             />
           </View>
