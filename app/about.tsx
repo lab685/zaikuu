@@ -34,10 +34,16 @@ export default function AboutScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back to previous screen"
+          >
             <ThemedText className="text-blue-500">Back</ThemedText>
           </TouchableOpacity>
-          <ThemedText type="subtitle">About ZaiKuu</ThemedText>
+          <ThemedText type="subtitle" accessibilityRole="header">
+            About ZaiKuu
+          </ThemedText>
           <View className="w-12" />
         </View>
 
@@ -64,7 +70,11 @@ export default function AboutScreen() {
           {/* Mission Statement */}
           <View className="px-4 mb-6">
             <ThemedView className="rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
-              <ThemedText type="subtitle" className="mb-3">
+              <ThemedText
+                type="subtitle"
+                className="mb-3"
+                accessibilityRole="header"
+              >
                 Our Mission
               </ThemedText>
               <ThemedText className="text-sm opacity-70 leading-6">
@@ -79,7 +89,12 @@ export default function AboutScreen() {
 
           {/* Features */}
           <View className="px-4 mb-6">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+              
+            >
               What We Offer
             </ThemedText>
 
@@ -136,13 +151,18 @@ export default function AboutScreen() {
 
           {/* Team */}
           <View className="px-4 mb-6">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+              
+            >
               Built for Students, by Students
             </ThemedText>
             <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
               <ThemedText className="text-sm opacity-70 leading-6">
                 ZaiKuu was created by students who understand the challenges of
-                campus life. We know what it's like to want quick, convenient
+                campus life. We know what it&apos;s like to want quick, convenient
                 access to local food and services while supporting the
                 businesses that make our campus communities vibrant.
               </ThemedText>
@@ -151,7 +171,12 @@ export default function AboutScreen() {
 
           {/* Links */}
           <View className="px-4 mb-6">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+              
+            >
               Learn More
             </ThemedText>
 
@@ -159,6 +184,9 @@ export default function AboutScreen() {
               <TouchableOpacity
                 onPress={handleWebsitePress}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="Visit ZaiKuu website"
+                accessibilityHint="Opens the ZaiKuu website in your browser"
               >
                 <ThemedView className="flex-row items-center justify-between">
                   <View className="flex-row items-center">
@@ -174,6 +202,9 @@ export default function AboutScreen() {
               <TouchableOpacity
                 onPress={handlePrivacyPress}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="View Privacy Policy"
+                accessibilityHint="Opens the privacy policy in your browser"
               >
                 <ThemedView className="flex-row items-center justify-between">
                   <View className="flex-row items-center">
@@ -189,6 +220,9 @@ export default function AboutScreen() {
               <TouchableOpacity
                 onPress={handleTermsPress}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="View Terms of Service"
+                accessibilityHint="Opens the terms of service in your browser"
               >
                 <ThemedView className="flex-row items-center justify-between">
                   <View className="flex-row items-center">

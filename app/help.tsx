@@ -83,17 +83,27 @@ export default function HelpScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back to previous screen"
+          >
             <ThemedText className="text-blue-500">Back</ThemedText>
           </TouchableOpacity>
-          <ThemedText type="subtitle">Help & Support</ThemedText>
+          <ThemedText type="subtitle" accessibilityRole="header">
+            Help & Support
+          </ThemedText>
           <View className="w-12" />
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
           {/* Contact Options */}
           <View className="px-4 pt-6">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+            >
               Contact Support
             </ThemedText>
 
@@ -101,6 +111,9 @@ export default function HelpScreen() {
               <TouchableOpacity
                 onPress={handleContactSupport}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="Contact support via email"
+                accessibilityHint="Opens your email app to send a support request"
               >
                 <ThemedView className="flex-row items-center">
                   <View
@@ -124,6 +137,9 @@ export default function HelpScreen() {
               <TouchableOpacity
                 onPress={handleCallSupport}
                 className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="Call support phone number"
+                accessibilityHint="Opens your phone app to call support"
               >
                 <ThemedView className="flex-row items-center">
                   <View
@@ -143,12 +159,47 @@ export default function HelpScreen() {
                   <ThemedText className="opacity-40">›</ThemedText>
                 </ThemedView>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() =>
+                  showSuccessToast(
+                    "Coming Soon",
+                    "In-app chat support will be available soon!"
+                  )
+                }
+                className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                accessibilityRole="button"
+                accessibilityLabel="Start support chat"
+                accessibilityHint="Opens in-app chat with support team"
+              >
+                <ThemedView className="flex-row items-center">
+                  <View
+                    className="w-12 h-12 rounded-full items-center justify-center mr-4"
+                    style={{ backgroundColor: colors.primary + "20" }}
+                  >
+                    <ThemedText className="text-lg">💬</ThemedText>
+                  </View>
+                  <View className="flex-1">
+                    <ThemedText type="defaultSemiBold">
+                      Live Chat Support
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Chat with our support team
+                    </ThemedText>
+                  </View>
+                  <ThemedText className="opacity-40">›</ThemedText>
+                </ThemedView>
+              </TouchableOpacity>
             </View>
           </View>
 
           {/* FAQ Section */}
           <View className="px-4">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+            >
               Frequently Asked Questions
             </ThemedText>
 
@@ -157,8 +208,14 @@ export default function HelpScreen() {
                 <ThemedView
                   key={index}
                   className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
+                  accessibilityRole="text"
+                  accessibilityLabel={`FAQ item ${index + 1}: ${item.question}`}
                 >
-                  <ThemedText type="defaultSemiBold" className="mb-2">
+                  <ThemedText
+                    type="defaultSemiBold"
+                    className="mb-2"
+                    accessibilityRole="header"
+                  >
                     {item.question}
                   </ThemedText>
                   <ThemedText className="text-sm opacity-70 leading-5">
@@ -171,7 +228,11 @@ export default function HelpScreen() {
 
           {/* Additional Resources */}
           <View className="px-4 pt-6 pb-8">
-            <ThemedText type="subtitle" className="mb-4">
+            <ThemedText
+              type="subtitle"
+              className="mb-4"
+              accessibilityRole="header"
+            >
               Additional Resources
             </ThemedText>
 

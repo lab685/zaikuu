@@ -24,13 +24,15 @@ const MAPPING = {
   "person.fill": "person",
   "heart.fill": "favorite",
   "star.fill": "star",
+  "location.fill": "location-on",
+  "clock.fill": "history",
+  "bell.fill": "notifications",
+  "gearshape.fill": "settings",
+  "questionmark.circle.fill": "help",
+  "info.circle.fill": "info",
   search: "search",
   close: "close",
   menu: "menu",
-  notification: "notifications",
-  settings: "settings",
-  help: "help",
-  info: "info",
   email: "email",
   phone: "phone",
   lock: "lock",
@@ -43,7 +45,7 @@ const MAPPING = {
   check: "check",
   "arrow-back": "arrow-back",
   "arrow-forward": "arrow-forward",
-} as IconMapping;
+} as const;
 
 /**
  * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.

@@ -1,7 +1,7 @@
-import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -9,7 +9,7 @@ import { useUserStats } from "@/hooks/useUsers";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React from "react";
-import { ScrollView, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface MenuOption {
@@ -227,10 +227,7 @@ export default function ProfileScreen() {
                       className="w-20 h-20 rounded-full items-center justify-center mb-4"
                       style={{ backgroundColor: colors.primary + "20" }}
                     >
-
-                    {/* TODO : fix this everywhere  */}
-                    {/* TODO: make notificatins screen  */}
-                      <StaticBottomTabIcon
+                      <IconSymbol
                         name="person.fill"
                         size={32}
                         color={colors.primary}
@@ -272,7 +269,7 @@ export default function ProfileScreen() {
                         className="p-3 rounded-xl"
                         style={{ backgroundColor: colors.primary + "20" }}
                       >
-                        <StaticBottomTabIcon
+                        <IconSymbol
                           name={option.icon as any}
                           size={20}
                           color={colors.primary}
@@ -296,7 +293,7 @@ export default function ProfileScreen() {
                         )}
                       </View>
 
-                      <StaticBottomTabIcon
+                      <IconSymbol
                         name="chevron.right"
                         size={20}
                         color={colors.text + "60"}
