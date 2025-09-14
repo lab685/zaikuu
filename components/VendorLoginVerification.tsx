@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import React from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 export function VendorLoginVerification() {
   const { login, user, logout } = useAuth();
@@ -9,20 +10,18 @@ export function VendorLoginVerification() {
     try {
       const success = await login("vendor@example.com", "vendor123");
       if (success) {
-        Alert.alert(
+        showSuccessToast(
           "✅ Vendor Login Test",
-          "Vendor login successful! You should now see the vendor interface.",
-          [{ text: "OK" }]
+          "Vendor login successful! You should now see the vendor interface."
         );
       } else {
-        Alert.alert(
+        showErrorToast(
           "❌ Vendor Login Test",
-          "Vendor login failed. Check the credentials.",
-          [{ text: "OK" }]
+          "Vendor login failed. Check the credentials."
         );
       }
     } catch (error) {
-      Alert.alert("❌ Error", `Login test failed: ${error}`, [{ text: "OK" }]);
+      showErrorToast("❌ Error", `Login test failed: ${error}`);
     }
   };
 
@@ -30,20 +29,18 @@ export function VendorLoginVerification() {
     try {
       const success = await login("john@example.com", "password123");
       if (success) {
-        Alert.alert(
+        showSuccessToast(
           "✅ Student Login Test",
-          "Student login successful! You should now see the student interface.",
-          [{ text: "OK" }]
+          "Student login successful! You should now see the student interface."
         );
       } else {
-        Alert.alert(
+        showErrorToast(
           "❌ Student Login Test",
-          "Student login failed. Check the credentials.",
-          [{ text: "OK" }]
+          "Student login failed. Check the credentials."
         );
       }
     } catch (error) {
-      Alert.alert("❌ Error", `Login test failed: ${error}`, [{ text: "OK" }]);
+      showErrorToast("❌ Error", `Login test failed: ${error}`);
     }
   };
 

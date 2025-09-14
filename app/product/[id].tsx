@@ -3,16 +3,11 @@ import { ThemedView } from "@/components/ThemedView";
 import { AnimatedIcons } from "@/components/ui/AnimatedIcon";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { showInfoToast } from "@/utils/toastUtils";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
-import {
-  Alert,
-  Dimensions,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Dimensions, ScrollView, TouchableOpacity, View } from "react-native";
 import * as Animatable from "react-native-animatable";
 
 const { width, height } = Dimensions.get("window");
@@ -42,17 +37,13 @@ export default function ProductDetailScreen() {
   const colors = Colors[colorScheme ?? "light"];
 
   const handleAddToCart = () => {
-    Alert.alert("Login Required", "Please log in to add items to your cart", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Login", onPress: () => router.push("/auth/login") },
-    ]);
+    showInfoToast("Login Required", "Please log in to add items to your cart");
+    setTimeout(() => router.push("/auth/login"), 1000);
   };
 
   const handleOrderNow = () => {
-    Alert.alert("Login Required", "Please log in to place an order", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Login", onPress: () => router.push("/auth/login") },
-    ]);
+    showInfoToast("Login Required", "Please log in to place an order");
+    setTimeout(() => router.push("/auth/login"), 1000);
   };
 
   return (

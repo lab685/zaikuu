@@ -1,10 +1,10 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { UserType } from "@/models/common";
+import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -27,7 +27,7 @@ export default function RoleSelectionScreen() {
 
   const handleContinue = async () => {
     if (!selectedRole || !parsedGoogleUser) {
-      Alert.alert("Error", "Please select a role to continue");
+      showErrorToast("Role Required", "Please select a role to continue");
       return;
     }
 
@@ -38,14 +38,17 @@ export default function RoleSelectionScreen() {
         // Navigation will be handled by the auth context
         router.replace("/(tabs)");
       } else {
-        Alert.alert(
-          "Error",
+        showErrorToast(
+          "Registration Failed",
           "Failed to complete registration. Please try again."
         );
       }
     } catch (error) {
       console.error("Role selection error:", error);
-      Alert.alert("Error", "An unexpected error occurred. Please try again.");
+      showErrorToast(
+        "Error",
+        "An unexpected error occurred. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }

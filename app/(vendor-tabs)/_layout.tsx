@@ -1,10 +1,11 @@
-import { AnimatedTabIcon } from "@/components/AnimatedBottomTabIcon";
 import { HapticTab } from "@/components/HapticTab";
 import { NavigationGuard } from "@/components/NavigationGuard";
+import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models/common";
+import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
@@ -45,11 +46,13 @@ export default function VendorTabLayout() {
           options={{
             title: "Dashboard",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "analytics" : "analytics-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "analytics" : "analytics-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -58,11 +61,13 @@ export default function VendorTabLayout() {
           options={{
             title: "Menu",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "restaurant" : "restaurant-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "restaurant" : "restaurant-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -71,11 +76,13 @@ export default function VendorTabLayout() {
           options={{
             title: "Orders",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "list" : "list-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "list" : "list-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -84,11 +91,13 @@ export default function VendorTabLayout() {
           options={{
             title: "Profile",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "storefront" : "storefront-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "storefront" : "storefront-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />

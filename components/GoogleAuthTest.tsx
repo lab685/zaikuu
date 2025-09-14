@@ -1,6 +1,7 @@
 import { GoogleAuthService } from "@/utils/googleAuth";
+import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import React, { useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function GoogleAuthTest() {
   const [isLoading, setIsLoading] = useState(false);
@@ -13,13 +14,13 @@ export default function GoogleAuthTest() {
       setResult(authResult);
 
       if (authResult.success) {
-        Alert.alert("Success", "Google authentication successful!");
+        showSuccessToast("Success", "Google authentication successful!");
       } else {
-        Alert.alert("Error", authResult.error || "Authentication failed");
+        showErrorToast("Error", authResult.error || "Authentication failed");
       }
     } catch (error) {
       console.error("Test error:", error);
-      Alert.alert("Error", "Test failed");
+      showErrorToast("Error", "Test failed");
     } finally {
       setIsLoading(false);
     }

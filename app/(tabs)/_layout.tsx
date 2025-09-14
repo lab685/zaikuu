@@ -1,10 +1,11 @@
-import { AnimatedTabIcon } from "@/components/AnimatedBottomTabIcon";
 import { HapticTab } from "@/components/HapticTab";
 import { NavigationGuard } from "@/components/NavigationGuard";
+import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models";
+import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
@@ -45,11 +46,13 @@ export default function TabLayout() {
           options={{
             title: "Home",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "home" : "home-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "home" : "home-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -58,11 +61,13 @@ export default function TabLayout() {
           options={{
             title: "Explore",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "compass" : "compass-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "compass" : "compass-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -71,11 +76,13 @@ export default function TabLayout() {
           options={{
             title: "Orders",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "list" : "list-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "list" : "list-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />
@@ -84,11 +91,13 @@ export default function TabLayout() {
           options={{
             title: "Profile",
             tabBarIcon: ({ color, focused }) => (
-              <AnimatedTabIcon
-                name={focused ? "person" : "person-outline"}
-                color={color}
-                focused={focused}
-              />
+              <StaticBottomTabIcon focused={focused}>
+                <Ionicons
+                  name={focused ? "person" : "person-outline"}
+                  color={color}
+                  size={24}
+                />
+              </StaticBottomTabIcon>
             ),
           }}
         />

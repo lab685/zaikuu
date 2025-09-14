@@ -5,10 +5,10 @@ import { AnimatedIcons } from "@/components/ui/AnimatedIcon";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React from "react";
-import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
-import * as Animatable from "react-native-animatable";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface MenuOption {
@@ -26,10 +26,8 @@ export default function ProfileScreen() {
   const { user, isAuthenticated, logout } = useAuth();
 
   const handleAuthAction = (actionName: string) => {
-    Alert.alert("Login Required", `Please log in to access ${actionName}`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Login", onPress: () => router.push("/auth/login") },
-    ]);
+    showInfoToast("Login Required", `Please log in to access ${actionName}`);
+    setTimeout(() => router.push("/auth/login"), 1000);
   };
 
   const menuOptions: MenuOption[] = [
@@ -84,16 +82,9 @@ export default function ProfileScreen() {
   ];
 
   const handleLogout = async () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        onPress: async () => {
-          await logout();
-          Alert.alert("Success", "Logged out successfully!");
-        },
-      },
-    ]);
+    // For now, just logout directly. In a real app, you might want to show a confirmation toast
+    await logout();
+    showSuccessToast("Success", "Logged out successfully!");
   };
 
   return (
@@ -106,21 +97,17 @@ export default function ProfileScreen() {
 
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* Header */}
-          <Animatable.View animation="fadeInDown" className="px-4 pt-6 pb-6">
+          <View className="px-4 pt-6 pb-6">
             <ThemedText type="title" className="mb-2">
               Profile
             </ThemedText>
             <ThemedText className="opacity-70">
               Manage your account and preferences
             </ThemedText>
-          </Animatable.View>
+          </View>
 
           {/* User Status Card */}
-          <Animatable.View
-            animation="slideInUp"
-            delay={200}
-            className="px-4 mb-6"
-          >
+          <View className="px-4 mb-6">
             <ThemedView className="rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
               <View className="items-center">
                 <View className="bg-primary-100 dark:bg-primary-900/30 w-20 h-20 rounded-full items-center justify-center mb-4">
@@ -176,17 +163,12 @@ export default function ProfileScreen() {
                 )}
               </View>
             </ThemedView>
-          </Animatable.View>
+          </View>
 
           {/* Menu Options */}
           <View className="px-4">
             {menuOptions.map((option, index) => (
-              <Animatable.View
-                key={option.id}
-                animation="fadeInUp"
-                delay={index * 50 + 400}
-                className="mb-3"
-              >
+              <View key={option.id} className="mb-3">
                 <TouchableOpacity onPress={option.action} activeOpacity={0.8}>
                   <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
                     <View className="flex-row items-center" style={{ gap: 16 }}>
@@ -223,23 +205,19 @@ export default function ProfileScreen() {
                     </View>
                   </ThemedView>
                 </TouchableOpacity>
-              </Animatable.View>
+              </View>
             ))}
           </View>
 
           {/* App Info */}
-          <Animatable.View
-            animation="fadeIn"
-            delay={800}
-            className="px-4 py-6 items-center"
-          >
+          <View className="px-4 py-6 items-center">
             <ThemedText className="text-sm opacity-50 text-center mb-2">
               Zaikuu - Connecting Students with Local Vendors
             </ThemedText>
             <ThemedText className="text-xs opacity-40 text-center">
               Version 1.0.0
             </ThemedText>
-          </Animatable.View>
+          </View>
 
           <View className="h-6" />
         </ScrollView>

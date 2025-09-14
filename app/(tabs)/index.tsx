@@ -8,9 +8,10 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlatGrid } from "react-native-super-grid";
 
@@ -134,13 +135,14 @@ export default function HomeScreen() {
   const handleAddToCart = (product: Product) => {
     if (!isAuthenticated) {
       // Show login prompt for non-authenticated users
-      Alert.alert("Login Required", "Please log in to add items to your cart", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Login", onPress: () => router.push("/auth/login") },
-      ]);
+      showInfoToast(
+        "Login Required",
+        "Please log in to add items to your cart"
+      );
+      setTimeout(() => router.push("/auth/login"), 1000);
     } else {
       // Add to cart logic for authenticated users
-      Alert.alert("Success", `${product.name} added to cart!`);
+      showSuccessToast("Success", `${product.name} added to cart!`);
     }
   };
 

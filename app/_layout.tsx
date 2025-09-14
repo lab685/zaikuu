@@ -18,6 +18,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+import { getToastConfig } from "@/utils/toastUtils";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -44,13 +45,13 @@ export default function RootLayout() {
 
 function RootLayoutContent() {
   const colorScheme = useColorScheme();
+  const toastConfig = getToastConfig(colorScheme ?? "light");
 
   return (
     <AuthProvider>
       <NavigationThemeProvider
         value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
       >
-        <Toast />
         <Stack
           screenOptions={{
             headerShown: false,
@@ -64,6 +65,7 @@ function RootLayoutContent() {
           <Stack.Screen name="auth" />
           <Stack.Screen name="+not-found" />
         </Stack>
+        <Toast config={toastConfig} />
         <StatusBar style="auto" />
       </NavigationThemeProvider>
     </AuthProvider>

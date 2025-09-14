@@ -7,6 +7,7 @@ import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { supabase } from "@/utils/supabase";
+import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LinearGradient } from "expo-linear-gradient";
@@ -15,7 +16,6 @@ import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -23,7 +23,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import * as Animatable from "react-native-animatable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
@@ -56,12 +55,11 @@ export default function LoginScreen() {
     setIsLoading(false);
 
     if (success) {
-      Alert.alert("Success", "Login successful!", [
-        { text: "OK", onPress: () => router.back() },
-      ]);
+      showSuccessToast("Success", "Login successful!");
+      router.back();
     } else {
-      Alert.alert(
-        "Error",
+      showErrorToast(
+        "Login Failed",
         "Invalid email or password. Try:\n\nStudent: john@example.com / password123\nVendor: vendor@example.com / vendor123"
       );
     }
@@ -83,9 +81,8 @@ export default function LoginScreen() {
 
         if (existingUser) {
           // User exists, complete sign-in
-          Alert.alert("Success", "Welcome back!", [
-            { text: "OK", onPress: () => router.replace("/(tabs)") },
-          ]);
+          showSuccessToast("Success", "Welcome back!");
+          router.replace("/(tabs)");
         } else {
           // New user, redirect to role selection
           router.push({
@@ -94,11 +91,17 @@ export default function LoginScreen() {
           });
         }
       } else {
-        Alert.alert("Error", result.error || "Google sign-in failed");
+        showErrorToast(
+          "Sign-in Failed",
+          result.error || "Google sign-in failed"
+        );
       }
     } catch (error) {
       console.error("Google sign-in error:", error);
-      Alert.alert("Error", "An unexpected error occurred. Please try again.");
+      showErrorToast(
+        "Error",
+        "An unexpected error occurred. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -121,10 +124,7 @@ export default function LoginScreen() {
         >
           <ThemedView className="flex-1 bg-transparent">
             {/* Header */}
-            <Animatable.View
-              animation="fadeInDown"
-              className="pt-16 pb-8 px-6 items-center"
-            >
+            <View className="pt-16 pb-8 px-6 items-center">
               <TouchableOpacity
                 onPress={() => router.back()}
                 className="absolute left-6 top-8 bg-black/20 dark:bg-white/20 p-3 rounded-full"
@@ -156,12 +156,10 @@ export default function LoginScreen() {
               >
                 Sign in to continue to Zaikuu
               </ThemedText>
-            </Animatable.View>
+            </View>
 
             {/* Login Form */}
-            <Animatable.View
-              animation="slideInUp"
-              delay={300}
+            <View
               className="flex-1 rounded-t-3xl"
               style={{ backgroundColor: colors.surface }}
             >
@@ -189,11 +187,7 @@ export default function LoginScreen() {
                 <VendorLoginVerification />
 
                 {/* Email Input */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={500}
-                  className="mb-4"
-                >
+                <View className="mb-4">
                   <ThemedText
                     className="mb-2 font-medium"
                     style={{ color: colors.onSurface }}
@@ -227,14 +221,10 @@ export default function LoginScreen() {
                       {errors.email.message}
                     </ThemedText>
                   )}
-                </Animatable.View>
+                </View>
 
                 {/* Password Input */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={600}
-                  className="mb-6"
-                >
+                <View className="mb-6">
                   <ThemedText
                     className="mb-2 font-medium"
                     style={{ color: colors.onSurface }}
@@ -278,10 +268,10 @@ export default function LoginScreen() {
                       {errors.password.message}
                     </ThemedText>
                   )}
-                </Animatable.View>
+                </View>
 
                 {/* Login Button */}
-                <Animatable.View animation="fadeInUp" delay={700}>
+                <View>
                   <TouchableOpacity
                     onPress={handleSubmit(onSubmit)}
                     disabled={isLoading}
@@ -300,14 +290,10 @@ export default function LoginScreen() {
                       </ThemedText>
                     )}
                   </TouchableOpacity>
-                </Animatable.View>
+                </View>
 
                 {/* Divider */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={750}
-                  className="flex-row items-center mb-4"
-                >
+                <View className="flex-row items-center mb-4">
                   <View
                     className="flex-1 h-px"
                     style={{ backgroundColor: colors.border }}
@@ -322,10 +308,10 @@ export default function LoginScreen() {
                     className="flex-1 h-px"
                     style={{ backgroundColor: colors.border }}
                   />
-                </Animatable.View>
+                </View>
 
                 {/* Google Sign-In Button */}
-                <Animatable.View animation="fadeInUp" delay={800}>
+                <View>
                   <TouchableOpacity
                     onPress={handleGoogleSignIn}
                     disabled={isLoading}
@@ -346,14 +332,10 @@ export default function LoginScreen() {
                       Continue with Google
                     </ThemedText>
                   </TouchableOpacity>
-                </Animatable.View>
+                </View>
 
                 {/* Forgot Password */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={800}
-                  className="items-center mb-6"
-                >
+                <View className="items-center mb-6">
                   <TouchableOpacity
                     onPress={() => router.push("/auth/forgetpassword")}
                   >
@@ -361,14 +343,10 @@ export default function LoginScreen() {
                       Forgot Password?
                     </ThemedText>
                   </TouchableOpacity>
-                </Animatable.View>
+                </View>
 
                 {/* Register Link */}
-                <Animatable.View
-                  animation="fadeInUp"
-                  delay={900}
-                  className="flex-row justify-center"
-                >
+                <View className="flex-row justify-center">
                   <ThemedText
                     className="opacity-70"
                     style={{ color: colors.onSurface + "AA" }}
@@ -385,9 +363,9 @@ export default function LoginScreen() {
                       Sign Up
                     </ThemedText>
                   </TouchableOpacity>
-                </Animatable.View>
+                </View>
               </ScrollView>
-            </Animatable.View>
+            </View>
           </ThemedView>
         </LinearGradient>
       </KeyboardAvoidingView>

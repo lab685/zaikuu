@@ -1,25 +1,19 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { UserType } from "@/models";
+import { showInfoToast } from "@/utils/toastUtils";
 import React from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 export function RoleSwitcherTest() {
   const { user, logout } = useAuth();
 
   const handleRoleSwitch = () => {
-    Alert.alert(
+    showInfoToast(
       "Switch Role",
-      "This would simulate switching between student and vendor roles. In a real app, this would be handled through proper authentication flow.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Logout & Switch",
-          onPress: () => {
-            logout();
-          },
-        },
-      ]
+      "This would simulate switching between student and vendor roles. In a real app, this would be handled through proper authentication flow."
     );
+    // For now, just logout to simulate role switching
+    setTimeout(() => logout(), 2000);
   };
 
   if (!user) return null;
