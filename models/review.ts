@@ -42,7 +42,7 @@ export interface UpdateReviewRequest {
 }
 
 // Response Models
-export interface ReviewResponse extends Omit<Review, "buyer"> {
+export interface ReviewResponse extends Omit<Review, "buyer" | "product"> {
   buyer?: {
     id: string;
     first_name: string;

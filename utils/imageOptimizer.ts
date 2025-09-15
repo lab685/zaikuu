@@ -6,7 +6,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import * as ImageManipulator from "expo-image-manipulator";
 import React from "react";
+import { Text, View } from "react-native";
 import { ErrorHandler } from "./errorHandler";
+import { getPlaceholderImage } from "./placeholderImages";
 
 export interface ImageOptimizationOptions {
   width?: number;
@@ -59,12 +61,16 @@ export class ImageOptimizer {
     options: ImageOptimizationOptions = {}
   ): Promise<string> {
     try {
+      // Validate URI
+      if (!uri || uri.trim() === "") {
+        throw new Error("Invalid image URI");
+      }
+
       const {
         width = this.DEFAULT_MAX_WIDTH,
         height = this.DEFAULT_MAX_HEIGHT,
         quality = this.DEFAULT_QUALITY,
         format = "jpeg",
-        resize = "contain",
       } = options;
 
       // Check if already cached
@@ -73,6 +79,22 @@ export class ImageOptimizer {
 
       if (cached && (await this.isFileExists(cached.localUri))) {
         return cached.localUri;
+      }
+
+      // For external URLs, validate accessibility first
+      if (uri.startsWith("http")) {
+        try {
+          const response = await fetch(uri, {
+            method: "HEAD",
+            timeout: 5000,
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+        } catch (fetchError) {
+          console.warn(`Image URL not accessible: ${uri}`, fetchError);
+          throw fetchError;
+        }
       }
 
       // Optimize the image
@@ -102,8 +124,14 @@ export class ImageOptimizer {
 
       return result.uri;
     } catch (error) {
-      ErrorHandler.handle(error, "Optimize image");
-      return uri; // Return original URI on error
+      ErrorHandler.handle(error, `Optimize image: ${uri}`);
+
+      // For network errors, don't return the original URI as it's likely broken
+      if (uri.startsWith("http")) {
+        throw error;
+      }
+
+      return uri; // Return original URI only for local files
     }
   }
 
@@ -114,14 +142,22 @@ export class ImageOptimizer {
     uri: string,
     options: ImageOptimizationOptions = {}
   ): Promise<string> {
-    if (!uri) return "";
+    if (!uri || uri.trim() === "") {
+      throw new Error("Empty or invalid image URI");
+    }
 
     // For local images, return as-is
     if (uri.startsWith("file://") || uri.startsWith("asset://")) {
       return uri;
     }
 
-    return this.optimizeImage(uri, options);
+    try {
+      return await this.optimizeImage(uri, options);
+    } catch (error) {
+      // Log the error but don't throw it to prevent app crashes
+      console.warn(`Failed to optimize image: ${uri}`, error);
+      throw error; // Re-throw to let the component handle it
+    }
   }
 
   /**
@@ -334,6 +370,7 @@ export interface OptimizedImageProps {
   style?: any;
   contentFit?: "cover" | "contain" | "fill" | "scale-down" | "none";
   placeholder?: string;
+  category?: string; // For better placeholder selection
   onLoad?: () => void;
   onError?: (error: any) => void;
   optimization?: ImageOptimizationOptions;
@@ -344,54 +381,125 @@ export function OptimizedImage({
   style,
   contentFit = "cover",
   placeholder,
+  category,
   onLoad,
   onError,
   optimization = {},
 }: OptimizedImageProps) {
   const [optimizedUri, setOptimizedUri] = React.useState<string>("");
-  const [isLoading, setIsLoading] = React.useState(true);
   const [hasError, setHasError] = React.useState(false);
+
+  const handleError = React.useCallback(
+    (error: any) => {
+      setHasError(true);
+      onError?.(error);
+    },
+    [onError]
+  );
 
   React.useEffect(() => {
     const loadOptimizedImage = async () => {
       try {
-        setIsLoading(true);
         setHasError(false);
 
         const uri = typeof source === "string" ? source : source.uri;
-        const optimized = await imageOptimizer.getOptimizedImageUri(
-          uri,
-          optimization
-        );
 
-        setOptimizedUri(optimized);
+        // Skip optimization for invalid URIs
+        if (!uri || uri.trim() === "") {
+          setHasError(true);
+          return;
+        }
+
+        // For now, skip optimization for external URLs to prevent network issues
+        // Just use the original URI and let the Image component handle it
+        if (uri.startsWith("http")) {
+          setOptimizedUri(uri);
+        } else {
+          const optimized = await imageOptimizer.getOptimizedImageUri(
+            uri,
+            optimization
+          );
+          setOptimizedUri(optimized);
+        }
       } catch (error) {
+        console.warn(
+          `Image optimization failed for: ${typeof source === "string" ? source : source.uri}`,
+          error
+        );
         setHasError(true);
-        onError?.(error);
-      } finally {
-        setIsLoading(false);
+        handleError(error);
       }
     };
 
     loadOptimizedImage();
-  }, [source, optimization]);
+  }, [source, optimization, handleError]);
 
   const handleLoad = () => {
-    setIsLoading(false);
     onLoad?.();
   };
 
-  const handleError = (error: any) => {
+  const handleImageError = (error: any) => {
+    console.warn(`Image load error:`, error);
     setHasError(true);
-    setIsLoading(false);
-    onError?.(error);
+    handleError(error);
   };
 
-  if (hasError && placeholder) {
+  // Show placeholder if there's an error
+  if (hasError) {
+    // Use provided placeholder or generate one based on category
+    const placeholderUri = placeholder || getPlaceholderImage(category);
+
     return React.createElement(Image, {
-      source: { uri: placeholder },
+      source: { uri: placeholderUri },
       style,
       contentFit,
+      onError: () => {
+        // If even the placeholder fails, show a simple view
+        return React.createElement(View, {
+          style: [
+            {
+              backgroundColor: "#f0f0f0",
+              justifyContent: "center",
+              alignItems: "center",
+              minHeight: 100,
+              borderRadius: 8,
+            },
+            style,
+          ],
+          children: React.createElement(Text, {
+            style: {
+              color: "#666",
+              fontSize: 12,
+              opacity: 0.7,
+            },
+            children: "Image unavailable",
+          }),
+        });
+      },
+    });
+  }
+
+  // Show loading placeholder if no URI is available yet
+  if (!optimizedUri) {
+    return React.createElement(View, {
+      style: [
+        {
+          backgroundColor: "#f8f8f8",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: 100,
+          borderRadius: 8,
+        },
+        style,
+      ],
+      children: React.createElement(Text, {
+        style: {
+          color: "#999",
+          fontSize: 12,
+          opacity: 0.5,
+        },
+        children: "Loading...",
+      }),
     });
   }
 
@@ -400,8 +508,9 @@ export function OptimizedImage({
     style,
     contentFit,
     onLoad: handleLoad,
-    onError: handleError,
+    onError: handleImageError,
     placeholder,
     transition: 200,
+    cachePolicy: "memory-disk", // Enable caching
   });
 }

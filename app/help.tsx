@@ -1,81 +1,107 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { showSuccessToast } from "@/utils/toastUtils";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
-import { Linking, ScrollView, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import {
+  Alert,
+  Linking,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface FAQItem {
-  question: string;
-  answer: string;
-}
 
 export default function HelpScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
 
-  const faqItems: FAQItem[] = [
+  const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
+  const [contactForm, setContactForm] = useState({
+    subject: "",
+    message: "",
+  });
+
+  const faqData = [
     {
       question: "How do I place an order?",
       answer:
-        "Browse vendors in the Explore tab, select items you want, add them to your cart, and proceed to checkout. You'll need to be logged in to place orders.",
-    },
-    {
-      question: "How can I track my order?",
-      answer:
-        "Go to the Orders tab to see all your orders and their current status. You'll receive notifications when your order status changes.",
+        "Browse vendors, select items, add to cart, and proceed to checkout. You can track your order in real-time after placing it.",
     },
     {
       question: "What payment methods are accepted?",
       answer:
-        "We accept all major credit cards, debit cards, and digital payment methods. Payment is processed securely through our platform.",
+        "We accept UPI, credit/debit cards, net banking, and cash on delivery for most orders.",
     },
     {
-      question: "How do I add delivery addresses?",
+      question: "How long does delivery take?",
       answer:
-        "Go to Profile > Delivery Addresses to add, edit, or manage your delivery locations. You can set a default address for faster checkout.",
+        "Delivery times vary by vendor and location, typically 15-45 minutes. You'll see estimated delivery time before ordering.",
     },
     {
       question: "Can I cancel my order?",
       answer:
-        "You can cancel orders that haven't been confirmed by the vendor yet. Once confirmed, please contact the vendor directly through the chat feature.",
+        "Orders can be cancelled within 2 minutes of placing. After that, contact the vendor directly through the app.",
     },
     {
-      question: "How do I contact a vendor?",
+      question: "How do I become a vendor?",
       answer:
-        "You can chat with vendors through the in-app messaging system available on order details pages.",
+        "Download the vendor app, complete registration with required documents, and wait for approval. The process typically takes 2-3 business days.",
     },
     {
-      question: "What if I have issues with my order?",
+      question: "What if my order is wrong or missing items?",
       answer:
-        "Contact our support team through the app or email us at support@zaikuu.com. We're here to help resolve any issues.",
+        "Contact support immediately through the app or call our helpline. We'll resolve the issue and provide appropriate compensation.",
     },
   ];
 
-  const handleContactSupport = () => {
-    const email = "support@zaikuu.com";
-    const subject = "Support Request - Help & Support";
-    const body = `Hi ZaiKuu Support,\n\nI need help with:\n\n[Please describe your issue here]\n\n${
-      user ? `User ID: ${user.id}\nEmail: ${user.email}` : "Not logged in"
-    }`;
+  const contactOptions = [
+    {
+      title: "Call Support",
+      subtitle: "Speak with our support team",
+      icon: "phone.fill",
+      action: () => Linking.openURL("tel:+911234567890"),
+    },
+    {
+      title: "Email Support",
+      subtitle: "Send us an email",
+      icon: "envelope.fill",
+      action: () => Linking.openURL("mailto:support@zaikuu.com"),
+    },
+    {
+      title: "WhatsApp Support",
+      subtitle: "Chat with us on WhatsApp",
+      icon: "message.fill",
+      action: () => Linking.openURL("https://wa.me/911234567890"),
+    },
+    {
+      title: "Live Chat",
+      subtitle: "Chat with support in-app",
+      icon: "bubble.left.and.bubble.right.fill",
+      action: () => router.push("/chat"),
+    },
+  ];
 
-    const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const handleSubmitContact = () => {
+    if (!contactForm.subject.trim() || !contactForm.message.trim()) {
+      Alert.alert("Error", "Please fill in all fields");
+      return;
+    }
 
-    Linking.openURL(mailtoUrl).catch(() => {
-      showSuccessToast("Contact Info", "Email: support@zaikuu.com");
-    });
-  };
-
-  const handleCallSupport = () => {
-    const phoneNumber = "tel:+1234567890";
-    Linking.openURL(phoneNumber).catch(() => {
-      showSuccessToast("Phone Number", "+1 (234) 567-8900");
-    });
+    Alert.alert(
+      "Message Sent",
+      "Thank you for contacting us. We'll get back to you within 24 hours.",
+      [
+        {
+          text: "OK",
+          onPress: () => setContactForm({ subject: "", message: "" }),
+        },
+      ]
+    );
   };
 
   return (
@@ -83,167 +109,183 @@ export default function HelpScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back to previous screen"
-          >
-            <ThemedText className="text-blue-500">Back</ThemedText>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
-          <ThemedText type="subtitle" accessibilityRole="header">
-            Help & Support
-          </ThemedText>
-          <View className="w-12" />
+          <ThemedText type="subtitle">Help & Support</ThemedText>
+          <View style={{ width: 24 }} />
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          {/* Contact Options */}
-          <View className="px-4 pt-6">
-            <ThemedText
-              type="subtitle"
-              className="mb-4"
-              accessibilityRole="header"
-            >
-              Contact Support
+          {/* Quick Contact */}
+          <View className="px-4 py-6">
+            <ThemedText type="defaultSemiBold" className="mb-4">
+              Quick Contact
             </ThemedText>
-
-            <View className="space-y-3 mb-6">
-              <TouchableOpacity
-                onPress={handleContactSupport}
-                className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
-                accessibilityRole="button"
-                accessibilityLabel="Contact support via email"
-                accessibilityHint="Opens your email app to send a support request"
-              >
-                <ThemedView className="flex-row items-center">
-                  <View
-                    className="w-12 h-12 rounded-full items-center justify-center mr-4"
-                    style={{ backgroundColor: colors.primary + "20" }}
-                  >
-                    <ThemedText className="text-lg">📧</ThemedText>
-                  </View>
-                  <View className="flex-1">
-                    <ThemedText type="defaultSemiBold">
-                      Email Support
-                    </ThemedText>
-                    <ThemedText className="text-sm opacity-70">
-                      support@zaikuu.com
-                    </ThemedText>
-                  </View>
-                  <ThemedText className="opacity-40">›</ThemedText>
-                </ThemedView>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleCallSupport}
-                className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
-                accessibilityRole="button"
-                accessibilityLabel="Call support phone number"
-                accessibilityHint="Opens your phone app to call support"
-              >
-                <ThemedView className="flex-row items-center">
-                  <View
-                    className="w-12 h-12 rounded-full items-center justify-center mr-4"
-                    style={{ backgroundColor: colors.primary + "20" }}
-                  >
-                    <ThemedText className="text-lg">📞</ThemedText>
-                  </View>
-                  <View className="flex-1">
-                    <ThemedText type="defaultSemiBold">
-                      Phone Support
-                    </ThemedText>
-                    <ThemedText className="text-sm opacity-70">
-                      +1 (234) 567-8900
-                    </ThemedText>
-                  </View>
-                  <ThemedText className="opacity-40">›</ThemedText>
-                </ThemedView>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => router.push("/support/chat")}
-                className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
-                accessibilityRole="button"
-                accessibilityLabel="Start support chat"
-                accessibilityHint="Opens in-app chat with support team"
-              >
-                <ThemedView className="flex-row items-center">
-                  <View
-                    className="w-12 h-12 rounded-full items-center justify-center mr-4"
-                    style={{ backgroundColor: colors.primary + "20" }}
-                  >
-                    <ThemedText className="text-lg">💬</ThemedText>
-                  </View>
-                  <View className="flex-1">
-                    <ThemedText type="defaultSemiBold">
-                      Live Chat Support
-                    </ThemedText>
-                    <ThemedText className="text-sm opacity-70">
-                      Chat with our support team
-                    </ThemedText>
-                  </View>
-                  <ThemedText className="opacity-40">›</ThemedText>
-                </ThemedView>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* FAQ Section */}
-          <View className="px-4">
-            <ThemedText
-              type="subtitle"
-              className="mb-4"
-              accessibilityRole="header"
-            >
-              Frequently Asked Questions
-            </ThemedText>
-
-            <View className="space-y-3">
-              {faqItems.map((item, index) => (
-                <ThemedView
+            <View className="grid grid-cols-2 gap-3">
+              {contactOptions.map((option, index) => (
+                <TouchableOpacity
                   key={index}
-                  className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700"
-                  accessibilityRole="text"
-                  accessibilityLabel={`FAQ item ${index + 1}: ${item.question}`}
+                  onPress={option.action}
+                  className="flex-1"
+                  activeOpacity={0.7}
                 >
-                  <ThemedText
-                    type="defaultSemiBold"
-                    className="mb-2"
-                    accessibilityRole="header"
-                  >
-                    {item.question}
-                  </ThemedText>
-                  <ThemedText className="text-sm opacity-70 leading-5">
-                    {item.answer}
-                  </ThemedText>
-                </ThemedView>
+                  <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 items-center">
+                    <View
+                      className="p-3 rounded-xl mb-3"
+                      style={{ backgroundColor: colors.primary + "20" }}
+                    >
+                      <IconSymbol
+                        name={option.icon as any}
+                        size={24}
+                        color={colors.primary}
+                      />
+                    </View>
+                    <ThemedText
+                      type="defaultSemiBold"
+                      className="text-center mb-1"
+                    >
+                      {option.title}
+                    </ThemedText>
+                    <ThemedText className="text-xs opacity-70 text-center">
+                      {option.subtitle}
+                    </ThemedText>
+                  </ThemedView>
+                </TouchableOpacity>
               ))}
             </View>
           </View>
 
-          {/* Additional Resources */}
-          <View className="px-4 pt-6 pb-8">
-            <ThemedText
-              type="subtitle"
-              className="mb-4"
-              accessibilityRole="header"
-            >
-              Additional Resources
+          {/* FAQ Section */}
+          <View className="px-4 pb-6">
+            <ThemedText type="defaultSemiBold" className="mb-4">
+              Frequently Asked Questions
             </ThemedText>
+            <ThemedView className="rounded-2xl border border-gray-200 dark:border-gray-700">
+              {faqData.map((faq, index) => (
+                <View key={index}>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setExpandedFAQ(expandedFAQ === index ? null : index)
+                    }
+                    className="p-4"
+                    activeOpacity={0.7}
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <ThemedText
+                        type="defaultSemiBold"
+                        className="flex-1 pr-4"
+                      >
+                        {faq.question}
+                      </ThemedText>
+                      <IconSymbol
+                        name={
+                          expandedFAQ === index ? "chevron.up" : "chevron.down"
+                        }
+                        size={20}
+                        color={colors.text + "60"}
+                      />
+                    </View>
+                    {expandedFAQ === index && (
+                      <ThemedText className="mt-3 opacity-70 leading-6">
+                        {faq.answer}
+                      </ThemedText>
+                    )}
+                  </TouchableOpacity>
+                  {index < faqData.length - 1 && (
+                    <View className="h-px bg-gray-200 dark:bg-gray-700 mx-4" />
+                  )}
+                </View>
+              ))}
+            </ThemedView>
+          </View>
 
+          {/* Contact Form */}
+          <View className="px-4 pb-8">
+            <ThemedText type="defaultSemiBold" className="mb-4">
+              Send us a Message
+            </ThemedText>
             <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
-              <ThemedText type="defaultSemiBold" className="mb-2">
-                Business Hours
+              <View className="mb-4">
+                <ThemedText className="mb-2 font-medium">Subject</ThemedText>
+                <TextInput
+                  value={contactForm.subject}
+                  onChangeText={(text) =>
+                    setContactForm((prev) => ({ ...prev, subject: text }))
+                  }
+                  placeholder="What can we help you with?"
+                  placeholderTextColor={colors.text + "60"}
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-700"
+                  style={{
+                    color: colors.text,
+                    backgroundColor: colors.background,
+                  }}
+                />
+              </View>
+
+              <View className="mb-4">
+                <ThemedText className="mb-2 font-medium">Message</ThemedText>
+                <TextInput
+                  value={contactForm.message}
+                  onChangeText={(text) =>
+                    setContactForm((prev) => ({ ...prev, message: text }))
+                  }
+                  placeholder="Describe your issue or question in detail..."
+                  placeholderTextColor={colors.text + "60"}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-700"
+                  style={{
+                    color: colors.text,
+                    backgroundColor: colors.background,
+                    minHeight: 100,
+                  }}
+                />
+              </View>
+
+              <TouchableOpacity
+                onPress={handleSubmitContact}
+                className="py-3 rounded-xl"
+                style={{ backgroundColor: colors.primary }}
+                activeOpacity={0.8}
+              >
+                <ThemedText className="text-white font-semibold text-center">
+                  Send Message
+                </ThemedText>
+              </TouchableOpacity>
+            </ThemedView>
+          </View>
+
+          {/* Emergency Contact */}
+          <View className="px-4 pb-8">
+            <ThemedView className="rounded-2xl p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
+              <View className="flex-row items-center mb-3">
+                <IconSymbol
+                  name="exclamationmark.triangle.fill"
+                  size={24}
+                  color="#EF4444"
+                />
+                <ThemedText
+                  type="defaultSemiBold"
+                  className="ml-3 text-red-600 dark:text-red-400"
+                >
+                  Emergency Support
+                </ThemedText>
+              </View>
+              <ThemedText className="mb-3 opacity-70">
+                For urgent issues like food safety concerns or delivery
+                emergencies, contact us immediately:
               </ThemedText>
-              <ThemedText className="text-sm opacity-70 mb-1">
-                Monday - Friday: 9:00 AM - 6:00 PM EST
-              </ThemedText>
-              <ThemedText className="text-sm opacity-70 mb-1">
-                Saturday: 10:00 AM - 4:00 PM EST
-              </ThemedText>
-              <ThemedText className="text-sm opacity-70">
-                Sunday: Closed
-              </ThemedText>
+              <TouchableOpacity
+                onPress={() => Linking.openURL("tel:+911234567890")}
+                className="bg-red-500 py-3 rounded-xl"
+                activeOpacity={0.8}
+              >
+                <ThemedText className="text-white font-semibold text-center">
+                  Call Emergency Helpline
+                </ThemedText>
+              </TouchableOpacity>
             </ThemedView>
           </View>
         </ScrollView>

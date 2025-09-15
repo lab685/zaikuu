@@ -1,72 +1,53 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { useUserStats } from "@/hooks/useUsers";
-import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   Alert,
-  Linking,
   ScrollView,
+  Switch,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface SettingsOption {
-  id: string;
-  title: string;
-  subtitle?: string;
-  icon: string;
-  action: () => void;
-  showArrow?: boolean;
-  destructive?: boolean;
-}
 
 export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { user, logout } = useAuth();
 
-  const { data: userStats } = useUserStats(user?.id || "");
+  const [settings, setSettings] = useState({
+    pushNotifications: true,
+    emailNotifications: false,
+    locationServices: true,
+    autoLogout: false,
+    biometricAuth: false,
+  });
 
-  const handleLogout = () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Sign Out",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await logout();
-            showSuccessToast("Success", "Signed out successfully!");
-            router.replace("/");
-          } catch (error) {
-            showErrorToast("Error", "Failed to sign out");
-          }
-        },
-      },
-    ]);
+  const handleToggle = (key: keyof typeof settings) => {
+    setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleDeleteAccount = () => {
     Alert.alert(
       "Delete Account",
-      "This action cannot be undone. All your data will be permanently deleted.",
+      "Are you sure you want to delete your account? This action cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete Account",
+          text: "Delete",
           style: "destructive",
           onPress: () => {
-            // In a real app, this would call an API to delete the account
-            showErrorToast(
-              "Not Implemented",
-              "Account deletion is not yet implemented"
+            // Handle account deletion
+            Alert.alert(
+              "Account Deletion",
+              "Please contact support to delete your account."
             );
           },
         },
@@ -74,149 +55,91 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleContactSupport = () => {
-    const email = "support@zaikuu.com";
-    const subject = "Support Request";
-    const body = `Hi ZaiKuu Support,\n\nI need help with:\n\n[Please describe your issue here]\n\nUser ID: ${user?.id}\nEmail: ${user?.email}`;
-
-    const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-    Linking.openURL(mailtoUrl).catch(() => {
-      showErrorToast("Error", "Could not open email app");
-    });
+  const handleLogout = async () => {
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          router.replace("/auth/login");
+        },
+      },
+    ]);
   };
 
-  const handleRateApp = () => {
-    // In a real app, this would open the app store
-    showSuccessToast("Thank You!", "App store rating is not yet implemented");
-  };
-
-  const handleShareApp = () => {
-    // In a real app, this would use the Share API
-    showSuccessToast(
-      "Coming Soon",
-      "App sharing feature is not yet implemented"
-    );
-  };
-
-  const accountOptions: SettingsOption[] = [
+  const settingsOptions = [
     {
-      id: "edit-profile",
-      title: "Edit Profile",
-      subtitle: "Update your personal information",
-      icon: "👤",
-      action: () => router.push("/profile/edit"),
-      showArrow: true,
-    },
-    {
-      id: "addresses",
-      title: "Delivery Addresses",
-      subtitle: "Manage your delivery locations",
-      icon: "📍",
-      action: () => router.push("/profile/addresses"),
-      showArrow: true,
-    },
-    {
-      id: "notifications",
       title: "Notifications",
-      subtitle: "Manage notification preferences",
-      icon: "🔔",
-      action: () => router.push("/profile/notifications"),
-      showArrow: true,
+      items: [
+        {
+          title: "Push Notifications",
+          subtitle: "Receive push notifications",
+          key: "pushNotifications" as const,
+          type: "toggle" as const,
+        },
+        {
+          title: "Email Notifications",
+          subtitle: "Receive email updates",
+          key: "emailNotifications" as const,
+          type: "toggle" as const,
+        },
+        {
+          title: "Notification Settings",
+          subtitle: "Manage detailed notification preferences",
+          type: "navigation" as const,
+          onPress: () => router.push("/profile/notifications"),
+        },
+      ],
     },
     {
-      id: "favorites",
-      title: "Favorites",
-      subtitle: "Your favorite stores and products",
-      icon: "❤️",
-      action: () => router.push("/profile/favorites"),
-      showArrow: true,
+      title: "Privacy & Security",
+      items: [
+        {
+          title: "Location Services",
+          subtitle: "Allow location access for delivery",
+          key: "locationServices" as const,
+          type: "toggle" as const,
+        },
+        {
+          title: "Biometric Authentication",
+          subtitle: "Use fingerprint or face ID",
+          key: "biometricAuth" as const,
+          type: "toggle" as const,
+        },
+        {
+          title: "Auto Logout",
+          subtitle: "Automatically sign out after inactivity",
+          key: "autoLogout" as const,
+          type: "toggle" as const,
+        },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        {
+          title: "Edit Profile",
+          subtitle: "Update your personal information",
+          type: "navigation" as const,
+          onPress: () => router.push("/profile/edit"),
+        },
+        {
+          title: "Change Password",
+          subtitle: "Update your account password",
+          type: "navigation" as const,
+          onPress: () => router.push("/profile/change-password"),
+        },
+        {
+          title: "Delivery Addresses",
+          subtitle: "Manage your delivery locations",
+          type: "navigation" as const,
+          onPress: () => router.push("/profile/addresses"),
+        },
+      ],
     },
   ];
-
-  const appOptions: SettingsOption[] = [
-    {
-      id: "rate-app",
-      title: "Rate ZaiKuu",
-      subtitle: "Help us improve by rating the app",
-      icon: "⭐",
-      action: handleRateApp,
-      showArrow: true,
-    },
-    {
-      id: "share-app",
-      title: "Share ZaiKuu",
-      subtitle: "Tell your friends about ZaiKuu",
-      icon: "📤",
-      action: handleShareApp,
-      showArrow: true,
-    },
-    {
-      id: "contact-support",
-      title: "Contact Support",
-      subtitle: "Get help with your account or orders",
-      icon: "💬",
-      action: handleContactSupport,
-      showArrow: true,
-    },
-  ];
-
-  const dangerOptions: SettingsOption[] = [
-    {
-      id: "logout",
-      title: "Sign Out",
-      subtitle: "Sign out of your account",
-      icon: "🚪",
-      action: handleLogout,
-      destructive: true,
-    },
-    {
-      id: "delete-account",
-      title: "Delete Account",
-      subtitle: "Permanently delete your account and data",
-      icon: "🗑️",
-      action: handleDeleteAccount,
-      destructive: true,
-    },
-  ];
-
-  const renderOption = (option: SettingsOption) => (
-    <TouchableOpacity
-      key={option.id}
-      onPress={option.action}
-      className="flex-row items-center py-4 border-b border-gray-200 dark:border-gray-700"
-    >
-      <View className="w-8 h-8 items-center justify-center mr-3">
-        <ThemedText className="text-lg">{option.icon}</ThemedText>
-      </View>
-
-      <View className="flex-1">
-        <ThemedText
-          type="defaultSemiBold"
-          className={option.destructive ? "text-red-500" : ""}
-        >
-          {option.title}
-        </ThemedText>
-        {option.subtitle && (
-          <ThemedText className="text-sm opacity-70 mt-1">
-            {option.subtitle}
-          </ThemedText>
-        )}
-      </View>
-
-      {option.showArrow && <ThemedText className="opacity-40">›</ThemedText>}
-    </TouchableOpacity>
-  );
-
-  if (!user) {
-    return (
-      <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ThemedText>Please log in to access settings</ThemedText>
-        </ThemedView>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -224,127 +147,160 @@ export default function SettingsScreen() {
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
           <TouchableOpacity onPress={() => router.back()}>
-            <ThemedText className="text-blue-500">Back</ThemedText>
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <ThemedText type="subtitle">Settings</ThemedText>
-          <View className="w-12" />
+          <View style={{ width: 24 }} />
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          {/* User Info Card */}
-          <View className="px-4 pt-6">
-            <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 mb-6">
-              <View className="flex-row items-center mb-3">
-                {user.profile_image ? (
-                  <View className="w-12 h-12 rounded-full bg-gray-300" />
-                ) : (
+          {/* Theme Section */}
+          <View className="px-4 py-6">
+            <ThemedText type="defaultSemiBold" className="mb-4">
+              Appearance
+            </ThemedText>
+            <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+              <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center flex-1">
                   <View
-                    className="w-12 h-12 rounded-full items-center justify-center"
+                    className="p-3 rounded-xl mr-4"
                     style={{ backgroundColor: colors.primary + "20" }}
                   >
-                    <ThemedText
-                      className="text-lg font-bold"
-                      style={{ color: colors.primary }}
-                    >
-                      {user.first_name.charAt(0).toUpperCase()}
+                    <IconSymbol
+                      name="paintbrush.fill"
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <ThemedText type="defaultSemiBold" className="mb-1">
+                      Theme
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Switch between light and dark mode
                     </ThemedText>
                   </View>
-                )}
-
-                <View className="ml-3 flex-1">
-                  <ThemedText type="defaultSemiBold">
-                    {user.first_name} {user.last_name}
-                  </ThemedText>
-                  <ThemedText className="text-sm opacity-70">
-                    {user.email}
-                  </ThemedText>
-                  <ThemedText className="text-xs opacity-60 capitalize">
-                    {user.user_type} Account
-                  </ThemedText>
                 </View>
+                <ThemeToggle />
               </View>
-
-              {userStats && (
-                <View className="flex-row justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
-                  <View className="items-center">
-                    <ThemedText type="defaultSemiBold">
-                      {userStats.total_orders}
-                    </ThemedText>
-                    <ThemedText className="text-xs opacity-60">
-                      Orders
-                    </ThemedText>
-                  </View>
-                  <View className="items-center">
-                    <ThemedText type="defaultSemiBold">
-                      ${userStats.total_spent.toFixed(2)}
-                    </ThemedText>
-                    <ThemedText className="text-xs opacity-60">
-                      Spent
-                    </ThemedText>
-                  </View>
-                  <View className="items-center">
-                    <ThemedText type="defaultSemiBold">
-                      {userStats.favorite_stores}
-                    </ThemedText>
-                    <ThemedText className="text-xs opacity-60">
-                      Favorites
-                    </ThemedText>
-                  </View>
-                </View>
-              )}
             </ThemedView>
           </View>
 
-          {/* Theme Toggle */}
-          <View className="px-4 mb-6">
-            <View className="flex-row items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700">
-              <View className="flex-row items-center">
-                <View className="w-8 h-8 items-center justify-center mr-3">
-                  <ThemedText className="text-lg">🎨</ThemedText>
-                </View>
-                <View>
-                  <ThemedText type="defaultSemiBold">Theme</ThemedText>
-                  <ThemedText className="text-sm opacity-70 mt-1">
-                    Switch between light and dark mode
-                  </ThemedText>
-                </View>
-              </View>
-              <ThemeToggle size={24} />
+          {/* Settings Sections */}
+          {settingsOptions.map((section, sectionIndex) => (
+            <View key={sectionIndex} className="px-4 pb-6">
+              <ThemedText type="defaultSemiBold" className="mb-4">
+                {section.title}
+              </ThemedText>
+              <ThemedView className="rounded-2xl border border-gray-200 dark:border-gray-700">
+                {section.items.map((item, itemIndex) => (
+                  <View key={itemIndex}>
+                    <TouchableOpacity
+                      onPress={
+                        item.type === "navigation" ? item.onPress : undefined
+                      }
+                      disabled={item.type === "toggle"}
+                      className="p-4"
+                      activeOpacity={item.type === "navigation" ? 0.7 : 1}
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-1">
+                          <ThemedText type="defaultSemiBold" className="mb-1">
+                            {item.title}
+                          </ThemedText>
+                          <ThemedText className="text-sm opacity-70">
+                            {item.subtitle}
+                          </ThemedText>
+                        </View>
+                        {item.type === "toggle" && item.key && (
+                          <Switch
+                            value={settings[item.key]}
+                            onValueChange={() => handleToggle(item.key!)}
+                            trackColor={{
+                              false: colors.text + "20",
+                              true: colors.primary + "60",
+                            }}
+                            thumbColor={
+                              settings[item.key]
+                                ? colors.primary
+                                : colors.text + "40"
+                            }
+                          />
+                        )}
+                        {item.type === "navigation" && (
+                          <IconSymbol
+                            name="chevron.right"
+                            size={20}
+                            color={colors.text + "60"}
+                          />
+                        )}
+                      </View>
+                    </TouchableOpacity>
+                    {itemIndex < section.items.length - 1 && (
+                      <View className="h-px bg-gray-200 dark:bg-gray-700 mx-4" />
+                    )}
+                  </View>
+                ))}
+              </ThemedView>
             </View>
-          </View>
-
-          {/* Account Settings */}
-          <View className="px-4">
-            <ThemedText type="subtitle" className="mb-4">
-              Account
-            </ThemedText>
-            {accountOptions.map(renderOption)}
-          </View>
-
-          {/* App Settings */}
-          <View className="px-4 pt-6">
-            <ThemedText type="subtitle" className="mb-4">
-              App
-            </ThemedText>
-            {appOptions.map(renderOption)}
-          </View>
+          ))}
 
           {/* Danger Zone */}
-          <View className="px-4 pt-6 pb-8">
-            <ThemedText type="subtitle" className="mb-4 text-red-500">
+          <View className="px-4 pb-8">
+            <ThemedText type="defaultSemiBold" className="mb-4 text-red-500">
               Danger Zone
             </ThemedText>
-            {dangerOptions.map(renderOption)}
-          </View>
+            <ThemedView className="rounded-2xl border border-red-200 dark:border-red-800">
+              <TouchableOpacity
+                onPress={handleLogout}
+                className="p-4 border-b border-red-200 dark:border-red-800"
+                activeOpacity={0.7}
+              >
+                <View className="flex-row items-center">
+                  <View className="p-3 rounded-xl mr-4 bg-red-100 dark:bg-red-900/30">
+                    <IconSymbol
+                      name="arrow.right.square.fill"
+                      size={20}
+                      color="#EF4444"
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <ThemedText
+                      type="defaultSemiBold"
+                      className="mb-1 text-red-500"
+                    >
+                      Sign Out
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Sign out of your account
+                    </ThemedText>
+                  </View>
+                </View>
+              </TouchableOpacity>
 
-          {/* App Version */}
-          <View className="px-4 pb-8 items-center">
-            <ThemedText className="text-sm opacity-50 text-center">
-              ZaiKuu v1.0.0
-            </ThemedText>
-            <ThemedText className="text-xs opacity-40 text-center mt-1">
-              Built with ❤️ for students
-            </ThemedText>
+              <TouchableOpacity
+                onPress={handleDeleteAccount}
+                className="p-4"
+                activeOpacity={0.7}
+              >
+                <View className="flex-row items-center">
+                  <View className="p-3 rounded-xl mr-4 bg-red-100 dark:bg-red-900/30">
+                    <IconSymbol name="trash.fill" size={20} color="#EF4444" />
+                  </View>
+                  <View className="flex-1">
+                    <ThemedText
+                      type="defaultSemiBold"
+                      className="mb-1 text-red-500"
+                    >
+                      Delete Account
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Permanently delete your account and data
+                    </ThemedText>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            </ThemedView>
           </View>
         </ScrollView>
       </ThemedView>

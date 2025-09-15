@@ -12,7 +12,7 @@ const accentOrange = "#FFB74D";
 export const Colors = {
   light: {
     text: "#212121", // Darker text for better contrast (WCAG AA compliant)
-    background: "#FFFFFF",
+    background: "#FBF5F0", // Warm, soft background color
     tint: tintColorLight,
     icon: "#424242", // Darker icons for better visibility
     tabIconDefault: "#757575", // Improved contrast for inactive tabs
@@ -20,13 +20,13 @@ export const Colors = {
     primary: primaryOrange,
     secondary: secondaryOrange,
     accent: accentOrange,
-    card: "#FAFAFA", // Slightly off-white for better card definition
+    card: "#FFFFFF", // White cards on warm background
     border: "#E0E0E0", // Slightly darker border for better definition
     success: "#2E7D32", // Darker green for better contrast
     warning: "#F57C00", // Darker warning color
     error: "#D32F2F", // Darker red for better contrast
     info: "#1976D2", // Added info color
-    surface: "#FFFFFF",
+    surface: "#FFFFFF", // White surface on warm background
     onSurface: "#212121",
     // Additional semantic colors for better UX
     textSecondary: "#616161", // Secondary text color

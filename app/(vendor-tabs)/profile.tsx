@@ -1,128 +1,346 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { IconSymbol } from "@/components/ui/IconSymbol";
+import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { useStoreByUser } from "@/hooks/useStores";
-import { Ionicons } from "@expo/vector-icons";
+import { OptimizedImage } from "@/utils/imageOptimizer";
+import { showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React from "react";
-import { ActivityIndicator, Pressable, ScrollView } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+interface MenuOption {
+  id: string;
+  title: string;
+  subtitle?: string;
+  icon: string;
+  action: () => void;
+}
 
 export default function VendorProfile() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { data: store, isLoading } = useStoreByUser(user?.id || "");
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
 
-  const menuItems = [
+  const handleLogout = async () => {
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          showSuccessToast("Success", "Logged out successfully!");
+          router.replace("/auth/login");
+        },
+      },
+    ]);
+  };
+
+  const menuOptions: MenuOption[] = [
     {
+      id: "1",
       title: "Store Information",
-      description: "Manage store details, images, and contact information",
-      icon: "storefront-outline" as const,
-      route: "/vendor/store-info",
+      subtitle: "Manage store details, images, and contact information",
+      icon: "storefront.fill",
+      action: () => router.push("/vendor/store-info"),
     },
     {
+      id: "2",
       title: "Operating Hours",
-      description:
+      subtitle:
         "Set and update daily operating hours for accurate availability",
-      icon: "time-outline" as const,
-      route: "/vendor/operating-hours",
+      icon: "clock.fill",
+      action: () => router.push("/vendor/operating-hours"),
     },
     {
-      title: "Promotions & Deals",
-      description: "Create student-only specials and promotional offers",
-      icon: "pricetag-outline" as const,
-      route: "/vendor/promotions",
+      id: "3",
+      title: "Menu Management",
+      subtitle: "Add, edit, and manage your food items",
+      icon: "list.bullet.rectangle.fill",
+      action: () => router.push("/(vendor-tabs)/menu"),
     },
     {
-      title: "Messages",
-      description: "Chat with customers and support team",
-      icon: "chatbubbles-outline" as const,
-      route: "/chat",
+      id: "4",
+      title: "Order Management",
+      subtitle: "View and manage incoming orders",
+      icon: "bag.fill",
+      action: () => router.push("/(vendor-tabs)/orders"),
     },
     {
+      id: "5",
       title: "Analytics & Earnings",
-      description: "View transparent earnings breakdown and sales analytics",
-      icon: "analytics-outline" as const,
-      route: "/analytics/earnings",
+      subtitle: "View transparent earnings breakdown and sales analytics",
+      icon: "chart.bar.fill",
+      action: () => router.push("/analytics/earnings"),
+    },
+    {
+      id: "6",
+      title: "Promotions & Deals",
+      subtitle: "Create student-only specials and promotional offers",
+      icon: "tag.fill",
+      action: () => router.push("/vendor/promotions"),
+    },
+    {
+      id: "7",
+      title: "Messages",
+      subtitle: "Chat with customers and support team",
+      icon: "message.fill",
+      action: () => router.push("/chat"),
+    },
+    {
+      id: "8",
+      title: "Notifications",
+      subtitle: "Manage notification preferences",
+      icon: "bell.fill",
+      action: () => router.push("/profile/notifications"),
+    },
+    {
+      id: "9",
+      title: "Settings",
+      subtitle: "Account settings and preferences",
+      icon: "gearshape.fill",
+      action: () => router.push("/profile/settings"),
+    },
+    {
+      id: "10",
+      title: "Help & Support",
+      subtitle: "Get help and contact support",
+      icon: "questionmark.circle.fill",
+      action: () => router.push("/help"),
+    },
+    {
+      id: "11",
+      title: "About",
+      subtitle: "Learn more about Zaikuu",
+      icon: "info.circle.fill",
+      action: () => router.push("/about"),
     },
   ];
 
   if (isLoading) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-        <ThemedText className="mt-4">Loading store information...</ThemedText>
-      </ThemedView>
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color={colors.primary} />
+          <ThemedText className="mt-4">Loading profile...</ThemedText>
+        </ThemedView>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ThemedView className="flex-1">
-      <ScrollView className="flex-1 p-4">
-        <ThemedText className="text-2xl font-bold mb-2">
-          Store Management
-        </ThemedText>
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        {/* Theme Toggle Button */}
+        <View className="absolute top-4 right-4 z-10">
+          <ThemeToggle size={28} />
+        </View>
 
-        {store && (
-          <ThemedView className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mb-6 border border-blue-200 dark:border-blue-800">
-            <ThemedText className="text-lg font-semibold text-blue-800 dark:text-blue-200 mb-1">
-              {store.name}
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <View className="px-4 pt-6 pb-6">
+            <ThemedText type="title" className="mb-2">
+              Vendor Profile
             </ThemedText>
-            <ThemedText className="text-blue-600 dark:text-blue-300 text-sm">
-              {store.is_active ? "Store Active" : "Store Inactive"} •{" "}
-              {store.category}
+            <ThemedText className="opacity-70">
+              Manage your store and account settings
             </ThemedText>
-          </ThemedView>
-        )}
+          </View>
 
-        {!store && (
-          <ThemedView className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg mb-6 border border-yellow-200 dark:border-yellow-800">
-            <ThemedText className="text-yellow-800 dark:text-yellow-200 font-semibold mb-2">
-              Store Setup Required
-            </ThemedText>
-            <ThemedText className="text-yellow-600 dark:text-yellow-300 text-sm mb-3">
-              Complete your store setup to start receiving orders from students.
-            </ThemedText>
-            <Pressable
-              onPress={() => router.push("/vendor/store-info")}
-              className="bg-yellow-600 dark:bg-yellow-500 px-4 py-2 rounded-lg"
-            >
-              <ThemedText className="text-white font-semibold text-center">
-                Setup Store Now
-              </ThemedText>
-            </Pressable>
-          </ThemedView>
-        )}
+          {/* User & Store Status Card */}
+          <View className="px-4 mb-6">
+            <ThemedView className="rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+              <View className="items-center">
+                {/* Profile Image */}
+                {user?.profile_image ? (
+                  <Image
+                    source={{ uri: user.profile_image }}
+                    className="w-20 h-20 rounded-full mb-4"
+                  />
+                ) : (
+                  <View
+                    className="w-20 h-20 rounded-full items-center justify-center mb-4"
+                    style={{ backgroundColor: colors.primary + "20" }}
+                  >
+                    <ThemedText
+                      className="text-2xl font-bold"
+                      style={{ color: colors.primary }}
+                    >
+                      {user?.first_name?.charAt(0).toUpperCase() || "V"}
+                    </ThemedText>
+                  </View>
+                )}
 
-        {menuItems.map((item, index) => (
-          <Pressable
-            key={index}
-            onPress={() => router.push(item.route as any)}
-            className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4 border border-gray-200 dark:border-gray-700 active:bg-gray-50 dark:active:bg-gray-700"
-          >
-            <ThemedView className="flex-row items-center">
-              <ThemedView className="bg-blue-100 dark:bg-blue-900/30 p-3 rounded-full mr-4">
-                <Ionicons
-                  name={item.icon}
-                  size={24}
-                  className="text-blue-600 dark:text-blue-400"
-                />
-              </ThemedView>
-              <ThemedView className="flex-1">
-                <ThemedText className="text-lg font-semibold mb-1">
-                  {item.title}
+                <ThemedText type="subtitle" className="mb-2">
+                  Welcome, {user?.first_name}!
                 </ThemedText>
-                <ThemedText className="text-gray-600 dark:text-gray-400 text-sm">
-                  {item.description}
+                <ThemedText className="text-center opacity-70 mb-2">
+                  {user?.email}
                 </ThemedText>
-              </ThemedView>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                className="text-gray-400 dark:text-gray-500"
-              />
+                {user?.phone_no && (
+                  <ThemedText className="text-center opacity-70 mb-2">
+                    {user.phone_no}
+                  </ThemedText>
+                )}
+                <ThemedText className="text-center opacity-60 text-sm mb-4">
+                  Vendor Account
+                </ThemedText>
+
+                {/* Store Info */}
+                {store ? (
+                  <View className="w-full mb-4">
+                    <View className="flex-row items-center justify-center mb-3">
+                      {store.store_image && (
+                        <OptimizedImage
+                          source={{ uri: store.store_image }}
+                          style={{ width: 40, height: 40, borderRadius: 8 }}
+                          contentFit="cover"
+                          optimization={{
+                            width: 80,
+                            height: 80,
+                            quality: 0.8,
+                            format: "jpeg",
+                          }}
+                        />
+                      )}
+                      <View className="ml-3 flex-1">
+                        <ThemedText type="defaultSemiBold" className="mb-1">
+                          {store.store_name}
+                        </ThemedText>
+                        <ThemedText className="text-sm opacity-70">
+                          {store.category}
+                        </ThemedText>
+                      </View>
+                      <View className="items-end">
+                        <View className="flex-row items-center">
+                          <IconSymbol
+                            name="star.fill"
+                            size={16}
+                            color="#FFD700"
+                          />
+                          <ThemedText className="text-sm ml-1 font-medium">
+                            {store.rating?.toFixed(1) || "0.0"}
+                          </ThemedText>
+                        </View>
+                        <View
+                          className="px-2 py-1 rounded-full mt-1"
+                          style={{
+                            backgroundColor: store.is_active
+                              ? "#10B981" + "20"
+                              : "#EF4444" + "20",
+                          }}
+                        >
+                          <ThemedText
+                            className="text-xs font-medium"
+                            style={{
+                              color: store.is_active ? "#10B981" : "#EF4444",
+                            }}
+                          >
+                            {store.is_active ? "Active" : "Inactive"}
+                          </ThemedText>
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  <View className="w-full mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800">
+                    <ThemedText className="text-yellow-800 dark:text-yellow-200 font-semibold mb-2 text-center">
+                      Store Setup Required
+                    </ThemedText>
+                    <ThemedText className="text-yellow-600 dark:text-yellow-300 text-sm text-center mb-3">
+                      Complete your store setup to start receiving orders
+                    </ThemedText>
+                    <TouchableOpacity
+                      onPress={() => router.push("/vendor/store-info")}
+                      className="bg-yellow-600 dark:bg-yellow-500 px-4 py-2 rounded-lg"
+                    >
+                      <ThemedText className="text-white font-semibold text-center">
+                        Setup Store Now
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  onPress={handleLogout}
+                  className="bg-red-500 px-8 py-3 rounded-2xl"
+                  activeOpacity={0.8}
+                >
+                  <ThemedText className="text-white font-semibold">
+                    Sign Out
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
             </ThemedView>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </ThemedView>
+          </View>
+
+          {/* Menu Options */}
+          <View className="px-4">
+            {menuOptions.map((option) => (
+              <View key={option.id} className="mb-3">
+                <TouchableOpacity onPress={option.action} activeOpacity={0.8}>
+                  <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                    <View className="flex-row items-center" style={{ gap: 16 }}>
+                      <View
+                        className="p-3 rounded-xl"
+                        style={{ backgroundColor: colors.primary + "20" }}
+                      >
+                        <IconSymbol
+                          name={option.icon as any}
+                          size={20}
+                          color={colors.primary}
+                        />
+                      </View>
+
+                      <View className="flex-1">
+                        <ThemedText type="defaultSemiBold" className="mb-1">
+                          {option.title}
+                        </ThemedText>
+                        {option.subtitle && (
+                          <ThemedText className="text-sm opacity-70">
+                            {option.subtitle}
+                          </ThemedText>
+                        )}
+                      </View>
+
+                      <IconSymbol
+                        name="chevron.right"
+                        size={20}
+                        color={colors.text + "60"}
+                      />
+                    </View>
+                  </ThemedView>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+
+          {/* App Info */}
+          <View className="px-4 py-6 items-center">
+            <ThemedText className="text-sm opacity-50 text-center mb-2">
+              Zaikuu Vendor - Connecting You with Students
+            </ThemedText>
+            <ThemedText className="text-xs opacity-40 text-center">
+              Version 1.0.0
+            </ThemedText>
+          </View>
+
+          <View className="h-6" />
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }

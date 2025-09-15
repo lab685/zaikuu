@@ -2,6 +2,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
 // Animation library removed for performance optimization
+import { View } from "react-native";
 import { IconSymbol } from "./IconSymbol";
 
 interface AnimatedIconProps {
@@ -30,15 +31,9 @@ export function AnimatedIcon({
   const iconColor = color || colors.icon;
 
   return (
-    <Animatable.View
-      animation={animation}
-      duration={duration}
-      delay={delay}
-      iterationCount={iterationCount}
-      style={style}
-    >
+    <View style={style}>
       <IconSymbol name={name} size={size} color={iconColor} />
-    </Animatable.View>
+    </View>
   );
 }
 

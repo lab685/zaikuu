@@ -31,6 +31,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface ProductFormData {
   name: string;
@@ -477,227 +478,232 @@ export default function VendorMenu() {
   }
 
   return (
-    <ThemedView className="flex-1">
-      {/* Header */}
-      <View className="p-4 border-b border-gray-200 dark:border-gray-700">
-        <View className="flex-row items-center justify-between mb-4">
-          <View>
-            <ThemedText className="text-2xl font-bold">
-              Menu Management
-            </ThemedText>
-            <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-              {products.length} total products •{" "}
-              {products.filter((p) => p.is_available).length} available
-            </ThemedText>
-          </View>
-          <View className="flex-row">
-            <TouchableOpacity
-              onPress={() => setBulkMode(!bulkMode)}
-              className={`px-3 py-2 rounded-lg mr-2 ${
-                bulkMode ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
-              }`}
-            >
-              <ThemedText
-                className={`text-sm font-medium ${
-                  bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
-                }`}
-              >
-                Bulk
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        {/* Header */}
+        <View className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <View className="flex-row items-center justify-between mb-4">
+            <View>
+              <ThemedText className="text-2xl font-bold">
+                Menu Management
               </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setShowAddModal(true)}
-              className="bg-blue-500 px-4 py-2 rounded-lg flex-row items-center"
-            >
-              <Ionicons name="add" size={20} color="white" />
-              <Text className="text-white font-medium ml-1">Add Product</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Search and Filter */}
-        <View className="flex-row mb-4">
-          <View className="flex-1 mr-2">
-            <TextInput
-              placeholder="Search products..."
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              className="bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg text-gray-900 dark:text-white"
-              placeholderTextColor="#666"
-            />
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="flex-shrink-0"
-          >
+              <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                {products.length} total products •{" "}
+                {products.filter((p) => p.is_available).length} available
+              </ThemedText>
+            </View>
             <View className="flex-row">
               <TouchableOpacity
-                onPress={() => setFilterCategory("all")}
+                onPress={() => setBulkMode(!bulkMode)}
                 className={`px-3 py-2 rounded-lg mr-2 ${
-                  filterCategory === "all"
-                    ? "bg-blue-500"
-                    : "bg-gray-100 dark:bg-gray-700"
+                  bulkMode ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
                 }`}
               >
                 <ThemedText
-                  className={`text-sm ${
-                    filterCategory === "all"
-                      ? "text-white"
-                      : "text-gray-700 dark:text-gray-300"
+                  className={`text-sm font-medium ${
+                    bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
                   }`}
                 >
-                  All
+                  Bulk
                 </ThemedText>
               </TouchableOpacity>
-              {PRODUCT_CATEGORIES.map((category) => (
+              <TouchableOpacity
+                onPress={() => setShowAddModal(true)}
+                className="bg-blue-500 px-4 py-2 rounded-lg flex-row items-center"
+              >
+                <Ionicons name="add" size={20} color="white" />
+                <Text className="text-white font-medium ml-1">Add Product</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Search and Filter */}
+          <View className="flex-row mb-4">
+            <View className="flex-1 mr-2">
+              <TextInput
+                placeholder="Search products..."
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                className="bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg text-gray-900 dark:text-white"
+                placeholderTextColor="#666"
+              />
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="flex-shrink-0"
+            >
+              <View className="flex-row">
                 <TouchableOpacity
-                  key={category.key}
-                  onPress={() => setFilterCategory(category.key)}
+                  onPress={() => setFilterCategory("all")}
                   className={`px-3 py-2 rounded-lg mr-2 ${
-                    filterCategory === category.key
+                    filterCategory === "all"
                       ? "bg-blue-500"
                       : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   <ThemedText
                     className={`text-sm ${
-                      filterCategory === category.key
+                      filterCategory === "all"
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
                     }`}
                   >
-                    {category.label}
+                    All
                   </ThemedText>
                 </TouchableOpacity>
-              ))}
+                {PRODUCT_CATEGORIES.map((category) => (
+                  <TouchableOpacity
+                    key={category.key}
+                    onPress={() => setFilterCategory(category.key)}
+                    className={`px-3 py-2 rounded-lg mr-2 ${
+                      filterCategory === category.key
+                        ? "bg-blue-500"
+                        : "bg-gray-100 dark:bg-gray-700"
+                    }`}
+                  >
+                    <ThemedText
+                      className={`text-sm ${
+                        filterCategory === category.key
+                          ? "text-white"
+                          : "text-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {category.label}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+
+          {/* Bulk Actions */}
+          {bulkMode && (
+            <View className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+              <View className="flex-row items-center justify-between mb-3">
+                <View className="flex-row items-center">
+                  <TouchableOpacity
+                    onPress={selectAllProducts}
+                    className="mr-4"
+                  >
+                    <ThemedText className="text-blue-600 font-medium">
+                      Select All
+                    </ThemedText>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={deselectAllProducts}>
+                    <ThemedText className="text-blue-600 font-medium">
+                      Deselect All
+                    </ThemedText>
+                  </TouchableOpacity>
+                  <ThemedText className="ml-4 text-sm">
+                    {selectedProducts.length} selected
+                  </ThemedText>
+                </View>
+              </View>
+
+              {selectedProducts.length > 0 && (
+                <View>
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Bulk Actions:
+                  </ThemedText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View className="flex-row">
+                      <TouchableOpacity
+                        onPress={() => handleBulkToggleAvailability(true)}
+                        className="bg-green-500 px-3 py-2 rounded mr-2"
+                      >
+                        <Text className="text-white text-sm font-medium">
+                          Make Available
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleBulkToggleAvailability(false)}
+                        className="bg-orange-500 px-3 py-2 rounded mr-2"
+                      >
+                        <Text className="text-white text-sm font-medium">
+                          Make Unavailable
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleBulkUpdatePromotion(true)}
+                        className="bg-purple-500 px-3 py-2 rounded mr-2"
+                      >
+                        <Text className="text-white text-sm font-medium">
+                          Promote
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleBulkUpdatePromotion(false)}
+                        className="bg-gray-500 px-3 py-2 rounded mr-2"
+                      >
+                        <Text className="text-white text-sm font-medium">
+                          Unpromote
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={handleBulkDelete}
+                        className="bg-red-500 px-3 py-2 rounded"
+                      >
+                        <Text className="text-white text-sm font-medium">
+                          Delete
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </ScrollView>
+                </View>
+              )}
             </View>
-          </ScrollView>
+          )}
         </View>
 
-        {/* Bulk Actions */}
-        {bulkMode && (
-          <View className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
-            <View className="flex-row items-center justify-between mb-3">
-              <View className="flex-row items-center">
-                <TouchableOpacity onPress={selectAllProducts} className="mr-4">
-                  <ThemedText className="text-blue-600 font-medium">
-                    Select All
-                  </ThemedText>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={deselectAllProducts}>
-                  <ThemedText className="text-blue-600 font-medium">
-                    Deselect All
-                  </ThemedText>
-                </TouchableOpacity>
-                <ThemedText className="ml-4 text-sm">
-                  {selectedProducts.length} selected
-                </ThemedText>
-              </View>
-            </View>
-
-            {selectedProducts.length > 0 && (
-              <View>
-                <ThemedText className="text-sm font-medium mb-2">
-                  Bulk Actions:
-                </ThemedText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View className="flex-row">
-                    <TouchableOpacity
-                      onPress={() => handleBulkToggleAvailability(true)}
-                      className="bg-green-500 px-3 py-2 rounded mr-2"
-                    >
-                      <Text className="text-white text-sm font-medium">
-                        Make Available
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => handleBulkToggleAvailability(false)}
-                      className="bg-orange-500 px-3 py-2 rounded mr-2"
-                    >
-                      <Text className="text-white text-sm font-medium">
-                        Make Unavailable
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => handleBulkUpdatePromotion(true)}
-                      className="bg-purple-500 px-3 py-2 rounded mr-2"
-                    >
-                      <Text className="text-white text-sm font-medium">
-                        Promote
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => handleBulkUpdatePromotion(false)}
-                      className="bg-gray-500 px-3 py-2 rounded mr-2"
-                    >
-                      <Text className="text-white text-sm font-medium">
-                        Unpromote
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={handleBulkDelete}
-                      className="bg-red-500 px-3 py-2 rounded"
-                    >
-                      <Text className="text-white text-sm font-medium">
-                        Delete
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </ScrollView>
-              </View>
-            )}
-          </View>
-        )}
-      </View>
-
-      {/* Products List */}
-      <ScrollView
-        className="flex-1 p-4"
-        refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={refetch} />
-        }
-      >
-        {filteredProducts.length === 0 ? (
-          <View className="flex-1 justify-center items-center py-20">
-            <Ionicons name="restaurant-outline" size={64} color="#666" />
-            <ThemedText className="text-xl font-semibold mt-4 mb-2">
-              No Products Found
-            </ThemedText>
-            <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
-              {searchQuery || filterCategory !== "all"
-                ? "Try adjusting your search or filter"
-                : "Start by adding your first product"}
-            </ThemedText>
-          </View>
-        ) : (
-          Object.entries(productsByCategory).map(
-            ([category, categoryProducts]) =>
-              renderCategorySection(category, categoryProducts)
-          )
-        )}
-      </ScrollView>
-
-      {/* Add/Edit Product Modal */}
-      <Modal
-        visible={showAddModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-      >
-        <ProductForm
-          formData={formData}
-          setFormData={setFormData}
-          onSubmit={handleSubmit}
-          onCancel={() => {
-            setShowAddModal(false);
-            resetForm();
-          }}
-          isLoading={
-            createProductMutation.isPending || updateProductMutation.isPending
+        {/* Products List */}
+        <ScrollView
+          className="flex-1 p-4"
+          refreshControl={
+            <RefreshControl refreshing={isLoading} onRefresh={refetch} />
           }
-          isEditing={!!editingProduct}
-        />
-      </Modal>
-    </ThemedView>
+        >
+          {filteredProducts.length === 0 ? (
+            <View className="flex-1 justify-center items-center py-20">
+              <Ionicons name="restaurant-outline" size={64} color="#666" />
+              <ThemedText className="text-xl font-semibold mt-4 mb-2">
+                No Products Found
+              </ThemedText>
+              <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
+                {searchQuery || filterCategory !== "all"
+                  ? "Try adjusting your search or filter"
+                  : "Start by adding your first product"}
+              </ThemedText>
+            </View>
+          ) : (
+            Object.entries(productsByCategory).map(
+              ([category, categoryProducts]) =>
+                renderCategorySection(category, categoryProducts)
+            )
+          )}
+        </ScrollView>
+
+        {/* Add/Edit Product Modal */}
+        <Modal
+          visible={showAddModal}
+          animationType="slide"
+          presentationStyle="pageSheet"
+        >
+          <ProductForm
+            formData={formData}
+            setFormData={setFormData}
+            onSubmit={handleSubmit}
+            onCancel={() => {
+              setShowAddModal(false);
+              resetForm();
+            }}
+            isLoading={
+              createProductMutation.isPending || updateProductMutation.isPending
+            }
+            isEditing={!!editingProduct}
+          />
+        </Modal>
+      </ThemedView>
+    </SafeAreaView>
   );
 }

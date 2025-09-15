@@ -22,7 +22,7 @@ export function ThemeToggle({ size = 24, style }: ThemeToggleProps) {
       activeOpacity={0.7}
       className="bg-gray-100 dark:bg-gray-800 p-3 rounded-full"
     >
-      <Animatable.View animation="rotate" duration={500} iterationCount={1}>
+      <View>
         {colorScheme === "dark" ? (
           // Sun icon for dark mode (to switch to light)
           <View className="w-6 h-6 items-center justify-center">
@@ -39,7 +39,7 @@ export function ThemeToggle({ size = 24, style }: ThemeToggleProps) {
             <View className="absolute w-3 h-3 bg-gray-100 rounded-full top-1 right-1" />
           </View>
         )}
-      </Animatable.View>
+      </View>
     </TouchableOpacity>
   );
 }

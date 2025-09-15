@@ -29,6 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 export default function VendorDashboard() {
@@ -215,176 +216,190 @@ export default function VendorDashboard() {
   }
 
   return (
-    <ThemedView className="flex-1">
-      <ScrollView
-        className="flex-1"
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Header */}
-        <View className="p-4 pb-2">
-          <View className="flex-row justify-between items-center mb-4">
-            <View>
-              <ThemedText className="text-2xl font-bold">Dashboard</ThemedText>
-              <ThemedText className="text-gray-600 dark:text-gray-400">
-                Welcome back, {user.first_name}!
-              </ThemedText>
-            </View>
-            <View className="flex-row items-center space-x-3">
-              <TouchableOpacity
-                onPress={() => router.push("/notifications")}
-                className="p-2 rounded-full relative"
-                style={{ backgroundColor: colors.surface }}
-              >
-                <Ionicons name="notifications" size={24} color={colors.text} />
-                <View className="absolute -top-1 -right-1">
-                  <NotificationBadge size="small" />
-                </View>
-              </TouchableOpacity>
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        <ScrollView
+          className="flex-1"
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          {/* Header */}
+          <View className="p-4 pb-2">
+            <View className="flex-row justify-between items-center mb-4">
+              <View>
+                <ThemedText className="text-2xl font-bold">
+                  Dashboard
+                </ThemedText>
+                <ThemedText className="text-gray-600 dark:text-gray-400">
+                  Welcome back, {user.first_name}!
+                </ThemedText>
+              </View>
+              <View className="flex-row items-center space-x-3">
+                <TouchableOpacity
+                  onPress={() => router.push("/notifications")}
+                  className="p-2 rounded-full relative"
+                  style={{ backgroundColor: colors.surface }}
+                >
+                  <Ionicons
+                    name="notifications"
+                    size={24}
+                    color={colors.text}
+                  />
+                  <View className="absolute -top-1 -right-1">
+                    <NotificationBadge size="small" />
+                  </View>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => router.push("/profile/notifications")}
-                className="p-2 rounded-full"
-                style={{ backgroundColor: colors.surface }}
-              >
-                <Ionicons name="settings" size={24} color={colors.text} />
-              </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => router.push("/profile/notifications")}
+                  className="p-2 rounded-full"
+                  style={{ backgroundColor: colors.surface }}
+                >
+                  <Ionicons name="settings" size={24} color={colors.text} />
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
 
-        {/* Stats Overview */}
-        <View className="px-4 mb-6">
-          <ThemedText className="text-lg font-semibold mb-3">
-            Today&apos;s Overview
-          </ThemedText>
-
-          {statsLoading ? (
-            <View className="flex-row justify-center py-8">
-              <ActivityIndicator size="large" color={colors.tint} />
-            </View>
-          ) : (
-            <View className="flex-row flex-wrap gap-3">
-              <StatsCard
-                title="Orders"
-                value={dashboardStats?.today.total_orders || 0}
-                icon="receipt"
-                color={colors.tint}
-              />
-              <StatsCard
-                title="Revenue"
-                value={`$${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
-                icon="cash"
-                color="#10B981"
-              />
-              <StatsCard
-                title="Pending"
-                value={dashboardStats?.today.pending_orders || 0}
-                icon="time"
-                color="#F59E0B"
-              />
-              <StatsCard
-                title="Avg Order"
-                value={`$${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
-                icon="trending-up"
-                color="#8B5CF6"
-              />
-            </View>
-          )}
-        </View>
-
-        {/* Pending Orders */}
-        <View className="px-4 mb-6">
-          <View className="flex-row justify-between items-center mb-3">
-            <ThemedText className="text-lg font-semibold">
-              Pending Orders ({pendingOrders.length})
+          {/* Stats Overview */}
+          <View className="px-4 mb-6">
+            <ThemedText className="text-lg font-semibold mb-3">
+              Today&apos;s Overview
             </ThemedText>
-            {pendingOrders.length > 0 && (
-              <TouchableOpacity
-                onPress={() => router.push("/(vendor-tabs)/orders")}
-                className="px-3 py-1 rounded-full"
-                style={{ backgroundColor: colors.tint }}
-              >
-                <Text className="text-white text-sm font-medium">View All</Text>
-              </TouchableOpacity>
+
+            {statsLoading ? (
+              <View className="flex-row justify-center py-8">
+                <ActivityIndicator size="large" color={colors.tint} />
+              </View>
+            ) : (
+              <View className="flex-row flex-wrap gap-3">
+                <StatsCard
+                  title="Orders"
+                  value={dashboardStats?.today.total_orders || 0}
+                  icon="receipt"
+                  color={colors.tint}
+                />
+                <StatsCard
+                  title="Revenue"
+                  value={`$${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
+                  icon="cash"
+                  color="#10B981"
+                />
+                <StatsCard
+                  title="Pending"
+                  value={dashboardStats?.today.pending_orders || 0}
+                  icon="time"
+                  color="#F59E0B"
+                />
+                <StatsCard
+                  title="Avg Order"
+                  value={`$${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
+                  icon="trending-up"
+                  color="#8B5CF6"
+                />
+              </View>
             )}
           </View>
 
-          {ordersLoading ? (
-            <View className="flex-row justify-center py-8">
-              <ActivityIndicator size="large" color={colors.tint} />
-            </View>
-          ) : pendingOrders.length === 0 ? (
-            <View
-              className="p-6 rounded-lg items-center"
-              style={{ backgroundColor: colors.surface }}
-            >
-              <Ionicons name="checkmark-circle" size={48} color={colors.text} />
-              <ThemedText className="text-center mt-2 font-medium">
-                No pending orders
+          {/* Pending Orders */}
+          <View className="px-4 mb-6">
+            <View className="flex-row justify-between items-center mb-3">
+              <ThemedText className="text-lg font-semibold">
+                Pending Orders ({pendingOrders.length})
               </ThemedText>
-              <ThemedText className="text-center text-gray-600 dark:text-gray-400">
-                All caught up! New orders will appear here.
-              </ThemedText>
+              {pendingOrders.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => router.push("/(vendor-tabs)/orders")}
+                  className="px-3 py-1 rounded-full"
+                  style={{ backgroundColor: colors.tint }}
+                >
+                  <Text className="text-white text-sm font-medium">
+                    View All
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            <View className="space-y-3">
-              {pendingOrders.slice(0, 3).map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onStatusUpdate={handleOrderAction}
-                  onViewDetails={navigateToOrderDetails}
-                  colors={colors}
+
+            {ordersLoading ? (
+              <View className="flex-row justify-center py-8">
+                <ActivityIndicator size="large" color={colors.tint} />
+              </View>
+            ) : pendingOrders.length === 0 ? (
+              <View
+                className="p-6 rounded-lg items-center"
+                style={{ backgroundColor: colors.surface }}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={48}
+                  color={colors.text}
                 />
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Quick Actions */}
-        <View className="px-4 mb-6">
-          <ThemedText className="text-lg font-semibold mb-3">
-            Quick Actions
-          </ThemedText>
-
-          <View className="flex-row flex-wrap gap-3">
-            <QuickActionButton
-              title="Manage Menu"
-              icon="restaurant"
-              onPress={() => router.push("/(vendor-tabs)/menu")}
-              colors={colors}
-            />
-            <QuickActionButton
-              title="View Orders"
-              icon="list"
-              onPress={() => router.push("/(vendor-tabs)/orders")}
-              colors={colors}
-            />
-            <QuickActionButton
-              title="Store Profile"
-              icon="storefront"
-              onPress={() => router.push("/(vendor-tabs)/profile")}
-              colors={colors}
-            />
-            <QuickActionButton
-              title="Analytics"
-              icon="analytics"
-              onPress={() => router.push("/analytics/earnings")}
-              colors={colors}
-            />
-            <QuickActionButton
-              title="Test Notifications"
-              icon="notifications"
-              onPress={() => testNotifications.showTestOrderNotification()}
-              colors={colors}
-            />
+                <ThemedText className="text-center mt-2 font-medium">
+                  No pending orders
+                </ThemedText>
+                <ThemedText className="text-center text-gray-600 dark:text-gray-400">
+                  All caught up! New orders will appear here.
+                </ThemedText>
+              </View>
+            ) : (
+              <View className="space-y-3">
+                {pendingOrders.slice(0, 3).map((order) => (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    onStatusUpdate={handleOrderAction}
+                    onViewDetails={navigateToOrderDetails}
+                    colors={colors}
+                  />
+                ))}
+              </View>
+            )}
           </View>
-        </View>
-      </ScrollView>
-      <ChatFloatingButton />
-    </ThemedView>
+
+          {/* Quick Actions */}
+          <View className="px-4 mb-6">
+            <ThemedText className="text-lg font-semibold mb-3">
+              Quick Actions
+            </ThemedText>
+
+            <View className="flex-row flex-wrap gap-3">
+              <QuickActionButton
+                title="Manage Menu"
+                icon="restaurant"
+                onPress={() => router.push("/(vendor-tabs)/menu")}
+                colors={colors}
+              />
+              <QuickActionButton
+                title="View Orders"
+                icon="list"
+                onPress={() => router.push("/(vendor-tabs)/orders")}
+                colors={colors}
+              />
+              <QuickActionButton
+                title="Store Profile"
+                icon="storefront"
+                onPress={() => router.push("/(vendor-tabs)/profile")}
+                colors={colors}
+              />
+              <QuickActionButton
+                title="Analytics"
+                icon="analytics"
+                onPress={() => router.push("/analytics/earnings")}
+                colors={colors}
+              />
+              <QuickActionButton
+                title="Test Notifications"
+                icon="notifications"
+                onPress={() => testNotifications.showTestOrderNotification()}
+                colors={colors}
+              />
+            </View>
+          </View>
+        </ScrollView>
+        <ChatFloatingButton />
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 

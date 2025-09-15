@@ -1,6 +1,12 @@
+import { OrderWithDetails } from "@/api";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ListSkeleton, OrderCardSkeleton, ErrorState, EmptyState } from "@/components/ui/LoadingStates";
+import {
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+  OrderCardSkeleton,
+} from "@/components/ui/LoadingStates";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuyerOrders } from "@/hooks";
@@ -41,89 +47,6 @@ interface Order {
   payment_method: string;
 }
 
-const mockOrders: Order[] = [
-  {
-    id: "ORD123456",
-    items: [
-      {
-        id: "1",
-        name: "Fresh Samosa",
-        quantity: 2,
-        price: 30,
-        image:
-          "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
-      },
-      {
-        id: "2",
-        name: "Masala Chai",
-        quantity: 1,
-        price: 10,
-        image:
-          "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
-      },
-    ],
-    total: 40,
-    status: "preparing",
-    vendor: "Sharma Snacks",
-    vendor_image:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&h=200&fit=crop",
-    orderTime: "2:30 PM",
-    estimatedTime: "15 mins",
-    delivery_address: "Boys Hostel Block A, Room 204",
-    payment_method: "Cash on Delivery",
-  },
-  {
-    id: "ORD123457",
-    items: [
-      {
-        id: "3",
-        name: "Veg Thali",
-        quantity: 1,
-        price: 80,
-        image:
-          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop",
-      },
-    ],
-    total: 80,
-    status: "delivered",
-    vendor: "Home Kitchen",
-    vendor_image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop",
-    orderTime: "1:15 PM",
-    delivery_address: "Boys Hostel Block A, Room 204",
-    payment_method: "UPI Payment",
-  },
-  {
-    id: "ORD123458",
-    items: [
-      {
-        id: "4",
-        name: "Pani Puri",
-        quantity: 1,
-        price: 25,
-        image:
-          "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=300&h=200&fit=crop",
-      },
-      {
-        id: "5",
-        name: "Fresh Juice",
-        quantity: 1,
-        price: 30,
-        image:
-          "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=300&h=200&fit=crop",
-      },
-    ],
-    total: 55,
-    status: "out_for_delivery",
-    vendor: "Street Delights",
-    vendor_image:
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop",
-    orderTime: "12:45 PM",
-    delivery_address: "Boys Hostel Block A, Room 204",
-    payment_method: "Cash on Delivery",
-  },
-];
-
 function OrdersScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -141,26 +64,29 @@ function OrdersScreen() {
     isRefetching,
   } = useBuyerOrders(user?.id || "", undefined);
 
-  const getStatusColor = (status: Order["status"]) => {
-    switch (status) {
-      case "initiated":
-        return "#6B7280";
-      case "confirmed":
-        return "#3B82F6";
-      case "preparing":
-        return "#F59E0B";
-      case "out_for_delivery":
-        return "#8B5CF6";
-      case "delivered":
-        return "#10B981";
-      case "cancelled":
-        return "#EF4444";
-      default:
-        return colors.text;
-    }
-  };
+  const getStatusColor = useCallback(
+    (status: string) => {
+      switch (status) {
+        case "initiated":
+          return "#6B7280";
+        case "confirmed":
+          return "#3B82F6";
+        case "preparing":
+          return "#F59E0B";
+        case "out_for_delivery":
+          return "#8B5CF6";
+        case "delivered":
+          return "#10B981";
+        case "cancelled":
+          return "#EF4444";
+        default:
+          return colors.text;
+      }
+    },
+    [colors.text]
+  );
 
-  const getStatusText = (status: Order["status"]) => {
+  const getStatusText = useCallback((status: string) => {
     switch (status) {
       case "initiated":
         return "Order Placed";
@@ -175,25 +101,24 @@ function OrdersScreen() {
       case "cancelled":
         return "Cancelled";
       default:
+        return status;
     }
-  };
+  }, []);
 
   // Memoized filtered orders for better performance
   const { activeOrders, historyOrders } = useMemo(() => {
-    return measureOperation("filterOrders", () => {
-      const active = orders.filter((order) =>
-        ["initiated", "confirmed", "preparing", "out_for_delivery"].includes(
-          order.status
-        )
-      );
+    const active = orders.filter((order: OrderWithDetails) =>
+      ["initiated", "confirmed", "preparing", "out_for_delivery"].includes(
+        order.order_status
+      )
+    );
 
-      const history = orders.filter((order) =>
-        ["delivered", "cancelled"].includes(order.status)
-      );
+    const history = orders.filter((order: OrderWithDetails) =>
+      ["delivered", "cancelled"].includes(order.order_status)
+    );
 
-      return { activeOrders: active, historyOrders: history };
-    });
-  }, [orders, measureOperation]);
+    return { activeOrders: active, historyOrders: history };
+  }, [orders]);
 
   // Optimized callbacks with useCallback
   const handleRefresh = useCallback(async () => {
@@ -212,7 +137,7 @@ function OrdersScreen() {
   );
 
   const handleReorder = useCallback(
-    (order: Order) => {
+    (order: OrderWithDetails) => {
       measureOperation("reorderItems", () => {
         // Add items back to cart and navigate to cart
         showSuccessToast("Success", "Items added to cart!");
@@ -224,7 +149,7 @@ function OrdersScreen() {
 
   // Optimized render function with React.memo equivalent optimization
   const renderOrderItem = useCallback(
-    ({ item: order }: { item: Order }) => (
+    ({ item: order }: { item: OrderWithDetails }) => (
       <TouchableOpacity
         onPress={() => handleTrackOrder(order.id)}
         className="mb-4"
@@ -235,22 +160,28 @@ function OrdersScreen() {
           <View className="flex-row justify-between items-start mb-3">
             <View className="flex-1">
               <ThemedText type="defaultSemiBold" className="mb-1">
-                Order #{order.id}
+                Order #{order.id.slice(-8)}
               </ThemedText>
               <View className="flex-row items-center mb-1">
-                <OptimizedImage
-                  source={{ uri: order.vendor_image }}
-                  style={{ width: 20, height: 20 }}
-                  contentFit="cover"
-                  optimization={{
-                    width: 40,
-                    height: 40,
-                    quality: 0.7,
-                    format: "jpeg",
-                  }}
-                />
+                {order.seller?.store_image && (
+                  <OptimizedImage
+                    source={{ uri: order.seller.store_image }}
+                    style={{ width: 20, height: 20 }}
+                    contentFit="cover"
+                    optimization={{
+                      width: 40,
+                      height: 40,
+                      quality: 0.7,
+                      format: "jpeg",
+                    }}
+                  />
+                )}
                 <ThemedText className="text-sm opacity-70 ml-2">
-                  {order.vendor} • {order.orderTime}
+                  {order.seller?.store_name || "Store"} •{" "}
+                  {new Date(order.created_at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
                 </ThemedText>
               </View>
             </View>
@@ -258,44 +189,46 @@ function OrdersScreen() {
             <View
               className="px-3 py-1 rounded-full"
               style={{
-                backgroundColor: getStatusColor(order.status) + "20",
+                backgroundColor: getStatusColor(order.order_status) + "20",
               }}
             >
               <ThemedText
                 className="text-xs font-medium"
-                style={{ color: getStatusColor(order.status) }}
+                style={{ color: getStatusColor(order.order_status) }}
               >
-                {getStatusText(order.status)}
+                {getStatusText(order.order_status)}
               </ThemedText>
             </View>
           </View>
 
           {/* Order Items */}
           <View className="mb-3">
-            {order.items.slice(0, 2).map((item, idx) => (
+            {order.items?.slice(0, 2).map((item) => (
               <View key={item.id} className="flex-row items-center mb-1">
-                <OptimizedImage
-                  source={{ uri: item.image }}
-                  style={{ width: 30, height: 30, borderRadius: 8 }}
-                  contentFit="cover"
-                  optimization={{
-                    width: 60,
-                    height: 60,
-                    quality: 0.7,
-                    format: "jpeg",
-                  }}
-                />
+                {item.product?.product_images?.[0] && (
+                  <OptimizedImage
+                    source={{ uri: item.product.product_images[0] }}
+                    style={{ width: 30, height: 30, borderRadius: 8 }}
+                    contentFit="cover"
+                    optimization={{
+                      width: 60,
+                      height: 60,
+                      quality: 0.7,
+                      format: "jpeg",
+                    }}
+                  />
+                )}
                 <ThemedText className="text-sm opacity-80 flex-1 ml-3">
-                  {item.name} x{item.quantity}
+                  {item.product?.name || "Product"} x{item.quantity}
                 </ThemedText>
                 <ThemedText className="text-sm opacity-70">
-                  ₹{item.price}
+                  ${item.price.toFixed(2)}
                 </ThemedText>
               </View>
             ))}
-            {order.items.length > 2 && (
+            {(order.items?.length || 0) > 2 && (
               <ThemedText className="text-sm opacity-60 ml-9">
-                +{order.items.length - 2} more items
+                +{(order.items?.length || 0) - 2} more items
               </ThemedText>
             )}
           </View>
@@ -306,11 +239,11 @@ function OrdersScreen() {
               type="defaultSemiBold"
               style={{ color: colors.primary }}
             >
-              ₹{order.total}
+              ${order.total_amount.toFixed(2)}
             </ThemedText>
 
             <View className="flex-row items-center space-x-2">
-              {order.estimatedTime && activeTab === "active" && (
+              {order.estimated_delivery_time && activeTab === "active" && (
                 <View className="flex-row items-center bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-lg">
                   <Ionicons
                     name="time-outline"
@@ -321,12 +254,18 @@ function OrdersScreen() {
                     className="text-xs ml-1 font-medium"
                     style={{ color: colors.primary }}
                   >
-                    {order.estimatedTime}
+                    {new Date(order.estimated_delivery_time).toLocaleTimeString(
+                      [],
+                      {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }
+                    )}
                   </ThemedText>
                 </View>
               )}
 
-              {order.status === "delivered" && (
+              {order.order_status === "delivered" && (
                 <TouchableOpacity
                   onPress={() => handleReorder(order)}
                   className="border px-3 py-1 rounded-lg"
@@ -358,7 +297,14 @@ function OrdersScreen() {
         </ThemedView>
       </TouchableOpacity>
     ),
-    [activeTab, colors, handleTrackOrder, handleReorder]
+    [
+      activeTab,
+      colors,
+      handleTrackOrder,
+      handleReorder,
+      getStatusColor,
+      getStatusText,
+    ]
   );
 
   // Loading state
@@ -491,11 +437,6 @@ function OrdersScreen() {
           maxToRenderPerBatch={10}
           windowSize={10}
           initialNumToRender={5}
-          getItemLayout={(data, index) => ({
-            length: 200, // Approximate item height
-            offset: 200 * index,
-            index,
-          })}
           ListEmptyComponent={
             <EmptyState
               title={
@@ -509,9 +450,7 @@ function OrdersScreen() {
               icon={activeTab === "active" ? "🛒" : "📋"}
               actionText={activeTab === "active" ? "Start Shopping" : undefined}
               onAction={
-                activeTab === "active"
-                  ? () => router.push("/(tabs)/")
-                  : undefined
+                activeTab === "active" ? () => router.push("/") : undefined
               }
             />
           }

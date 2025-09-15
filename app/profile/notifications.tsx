@@ -2,11 +2,25 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreferences,
+} from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
-import { ScrollView, Switch, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function NotificationsScreen() {
@@ -32,10 +46,7 @@ export default function NotificationsScreen() {
     }
   }, [preferences]);
 
-  const handleToggle = async (
-    key: keyof typeof preferences,
-    value?: boolean
-  ) => {
+  const handleToggle = async (key: string, value?: boolean) => {
     if (!user?.id || !preferences) return;
 
     const newValue = value !== undefined ? value : !preferences[key];
@@ -82,7 +93,7 @@ export default function NotificationsScreen() {
   const renderSettingItem = (
     title: string,
     subtitle: string,
-    key: keyof typeof preferences,
+    key: string,
     disabled = false,
     onPress?: () => void
   ) => (
@@ -105,11 +116,15 @@ export default function NotificationsScreen() {
         </ThemedText>
       </View>
       <Switch
-        value={(preferences?.[key] as boolean) || false}
+        value={Boolean(preferences?.[key as keyof typeof preferences]) || false}
         onValueChange={(value) => handleToggle(key, value)}
         disabled={disabled || updatePreferences.isPending}
         trackColor={{ false: colors.text + "20", true: colors.tint + "60" }}
-        thumbColor={preferences?.[key] ? colors.tint : colors.text + "40"}
+        thumbColor={
+          preferences?.[key as keyof typeof preferences]
+            ? colors.tint
+            : colors.text + "40"
+        }
       />
     </TouchableOpacity>
   );

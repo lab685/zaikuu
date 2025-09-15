@@ -1,11 +1,12 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { OptimizedImage } from "@/utils/imageOptimizer";
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Dimensions, TouchableOpacity, View } from "react-native";
+import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { OptimizedImage } from "@/utils/imageOptimizer";
-import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 
 const { width } = Dimensions.get("window");
 const cardWidth = (width - 48) / 2; // 2 columns with padding
@@ -73,7 +74,9 @@ export function ProductCard({
 
             {/* Rating */}
             <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
-              <StaticBottomTabIcon name="star" size={12} color="#FFD700" />
+              <StaticBottomTabIcon focused={false} size={12}>
+                <Ionicons name="star" size={12} color="#FFD700" />
+              </StaticBottomTabIcon>
               <ThemedText className="text-white text-xs ml-1 font-medium">
                 {product.rating.toFixed(1)}
               </ThemedText>
@@ -109,7 +112,9 @@ export function ProductCard({
                   style={{ backgroundColor: colors.primary }}
                   activeOpacity={0.8}
                 >
-                  <StaticBottomTabIcon name="plus" size={16} color="white" />
+                  <StaticBottomTabIcon focused={false} size={16}>
+                    <Ionicons name="add" size={16} color="white" />
+                  </StaticBottomTabIcon>
                 </TouchableOpacity>
               )}
             </View>

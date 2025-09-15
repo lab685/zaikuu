@@ -1,5 +1,6 @@
 import { HapticTab } from "@/components/HapticTab";
 import { NavigationGuard } from "@/components/NavigationGuard";
+import NotificationBadge from "@/components/NotificationBadge";
 import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
@@ -8,7 +9,7 @@ import { UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();

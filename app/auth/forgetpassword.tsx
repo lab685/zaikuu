@@ -70,10 +70,7 @@ export default function ForgotPasswordScreen() {
         >
           <ThemedView className="flex-1 bg-transparent">
             {/* Header */}
-            <Animatable.View
-              animation="fadeInDown"
-              className="pt-16 pb-8 px-6 items-center"
-            >
+            <View className="pt-16 pb-8 px-6 items-center">
               <TouchableOpacity
                 onPress={() => router.back()}
                 className="absolute left-6 top-8 bg-black/20 dark:bg-white/20 p-3 rounded-full"
@@ -109,21 +106,17 @@ export default function ForgotPasswordScreen() {
               >
                 Enter your email to reset your password
               </ThemedText>
-            </Animatable.View>
+            </View>
 
             {/* Form */}
-            <Animatable.View
+            <View
               animation="slideInUp"
               delay={300}
               className="flex-1 rounded-t-3xl px-6 pt-8"
               style={{ backgroundColor: colors.surface }}
             >
               {/* Email Input */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={400}
-                className="mb-6"
-              >
+              <View className="mb-6">
                 <ThemedText
                   className="mb-2 font-medium"
                   style={{ color: colors.onSurface }}
@@ -157,10 +150,10 @@ export default function ForgotPasswordScreen() {
                     {errors.email.message}
                   </ThemedText>
                 )}
-              </Animatable.View>
+              </View>
 
               {/* Submit Button */}
-              <Animatable.View animation="fadeInUp" delay={500}>
+              <View>
                 <TouchableOpacity
                   onPress={handleSubmit(onSubmit)}
                   disabled={isLoading}
@@ -179,8 +172,8 @@ export default function ForgotPasswordScreen() {
                     </ThemedText>
                   )}
                 </TouchableOpacity>
-              </Animatable.View>
-            </Animatable.View>
+              </View>
+            </View>
           </ThemedView>
         </LinearGradient>
       </KeyboardAvoidingView>

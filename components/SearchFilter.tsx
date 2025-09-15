@@ -29,7 +29,7 @@ export function SearchFilter({
   return (
     <ThemedView className="px-4 py-3">
       {/* Search Bar */}
-      <Animatable.View animation="slideInDown" duration={600}>
+      <View>
         <View
           className="flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-2xl px-4 py-3 mb-3"
           style={{ gap: 12 }}
@@ -57,7 +57,7 @@ export function SearchFilter({
             </TouchableOpacity>
           )}
         </View>
-      </Animatable.View>
+      </View>
 
       {/* Filter Toggle */}
       <TouchableOpacity
@@ -78,7 +78,7 @@ export function SearchFilter({
 
       {/* Categories */}
       {isFilterExpanded && (
-        <Animatable.View animation="slideInUp" duration={400}>
+        <View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -103,11 +103,7 @@ export function SearchFilter({
             </TouchableOpacity>
 
             {categories.map((category, index) => (
-              <Animatable.View
-                key={category}
-                animation="fadeInRight"
-                delay={index * 100}
-              >
+              <View key={category}>
                 <TouchableOpacity
                   onPress={() => onCategoryChange(category)}
                   className={`px-4 py-2 rounded-full border ${
@@ -124,10 +120,10 @@ export function SearchFilter({
                     {category}
                   </ThemedText>
                 </TouchableOpacity>
-              </Animatable.View>
+              </View>
             ))}
           </ScrollView>
-        </Animatable.View>
+        </View>
       )}
     </ThemedView>
   );
