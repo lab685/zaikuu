@@ -14,7 +14,7 @@ import {
 } from "@/Helpers/orderHistoryHelpers";
 import { OrderStatus } from "@/models";
 import { Order } from "@/models/order";
-import mockOrders from "@/utils/dummyOrder";
+import mockOrders from "@/dummydata/dummyOrder";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useMemo, useState } from "react";

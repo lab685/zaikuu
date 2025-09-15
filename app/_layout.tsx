@@ -59,6 +59,7 @@ function RootLayoutContent() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="product" />
           <Stack.Screen name="auth" />
+          <Stack.Screen name="favourites" />
           <Stack.Screen name="+not-found" />
         </Stack>
         <StatusBar style="auto" />

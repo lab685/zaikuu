@@ -54,15 +54,15 @@ export default function ProfileScreen() {
       title: "Favorites",
       subtitle: "Your favorite vendors and items",
       icon: "paperplane.fill",
-      action: () => handleAuthAction("favorites"),
-      requiresAuth: true,
+      action: () => router.push("/favourites"),
+      requiresAuth: false,
     },
     {
       id: "4",
       title: "Notifications",
       subtitle: "Manage notification preferences",
       icon: "chevron.right",
-      action: () => handleAuthAction("notifications"),
+      action: () => router.push("/favourites"),
       requiresAuth: true,
     },
     {
