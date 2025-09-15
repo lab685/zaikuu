@@ -167,7 +167,7 @@ export default function SettingsScreen() {
                     style={{ backgroundColor: colors.primary + "20" }}
                   >
                     <IconSymbol
-                      name="paintbrush.fill"
+                      name="brightness-6"
                       size={20}
                       color={colors.primary}
                     />
@@ -229,7 +229,7 @@ export default function SettingsScreen() {
                         )}
                         {item.type === "navigation" && (
                           <IconSymbol
-                            name="chevron.right"
+                            name="chevron-right"
                             size={20}
                             color={colors.text + "60"}
                           />
@@ -259,7 +259,7 @@ export default function SettingsScreen() {
                 <View className="flex-row items-center">
                   <View className="p-3 rounded-xl mr-4 bg-red-100 dark:bg-red-900/30">
                     <IconSymbol
-                      name="arrow.right.square.fill"
+                      name="arrow-right-alt"
                       size={20}
                       color="#EF4444"
                     />
@@ -285,7 +285,7 @@ export default function SettingsScreen() {
               >
                 <View className="flex-row items-center">
                   <View className="p-3 rounded-xl mr-4 bg-red-100 dark:bg-red-900/30">
-                    <IconSymbol name="trash.fill" size={20} color="#EF4444" />
+                    <IconSymbol name="delete" size={20} color="#EF4444" />
                   </View>
                   <View className="flex-1">
                     <ThemedText

@@ -163,10 +163,10 @@ function OrdersScreen() {
                 Order #{order.id.slice(-8)}
               </ThemedText>
               <View className="flex-row items-center mb-1">
-                {order.seller?.store_image && (
+                {order.store?.store_image && (
                   <OptimizedImage
-                    source={{ uri: order.seller.store_image }}
-                    style={{ width: 20, height: 20 }}
+                    source={{ uri: order.store.store_image }}
+                    style={{ width: 20, height: 20, borderRadius: 4 }}
                     contentFit="cover"
                     optimization={{
                       width: 40,
@@ -177,7 +177,7 @@ function OrdersScreen() {
                   />
                 )}
                 <ThemedText className="text-sm opacity-70 ml-2">
-                  {order.seller?.store_name || "Store"} •{" "}
+                  {order.store?.name || "Store"} •{" "}
                   {new Date(order.created_at).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
@@ -242,7 +242,7 @@ function OrdersScreen() {
               ${order.total_amount.toFixed(2)}
             </ThemedText>
 
-            <View className="flex-row items-center space-x-2">
+            <View className="flex-row items-center gap-x-2">
               {order.estimated_delivery_time && activeTab === "active" && (
                 <View className="flex-row items-center bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-lg">
                   <Ionicons

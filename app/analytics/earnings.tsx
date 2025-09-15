@@ -232,7 +232,7 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
         Earnings Breakdown
       </ThemedText>
 
-      <View className="space-y-4">
+      <View className="gap-y-4">
         {/* Gross Revenue */}
         <View
           className="p-4 rounded-lg"
@@ -378,7 +378,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         style={{ backgroundColor: colors.surface }}
       >
         <ThemedText className="font-semibold mb-3">Peak Hours</ThemedText>
-        <View className="space-y-2">
+        <View className="gap-y-2">
           {sales.peak_hours
             .sort((a: any, b: any) => b.orders - a.orders)
             .slice(0, 5)
@@ -409,7 +409,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">
           Best Days of Week
         </ThemedText>
-        <View className="space-y-2">
+        <View className="gap-y-2">
           {sales.peak_days
             .sort((a: any, b: any) => b.revenue - a.revenue)
             .slice(0, 3)
@@ -449,7 +449,7 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">
           Best Selling Products
         </ThemedText>
-        <View className="space-y-3">
+        <View className="gap-y-3">
           {products.best_selling
             .slice(0, 5)
             .map((product: any, index: number) => (
@@ -498,7 +498,7 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">
           Category Performance
         </ThemedText>
-        <View className="space-y-3">
+        <View className="gap-y-3">
           {products.category_performance.map((category: any) => (
             <View
               key={category.category}
@@ -534,7 +534,7 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
           <ThemedText className="font-semibold mb-3">
             Needs Attention
           </ThemedText>
-          <View className="space-y-2">
+          <View className="gap-y-2">
             {products.low_performing.slice(0, 3).map((product: any) => (
               <View
                 key={product.product_id}
@@ -574,7 +574,7 @@ function PerformanceTab({
         Performance Metrics
       </ThemedText>
 
-      <View className="space-y-4">
+      <View className="gap-y-4">
         <MetricCard
           title="Order Completion Rate"
           value={`${performance.completion_rate.toFixed(1)}%`}

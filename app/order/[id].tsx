@@ -306,7 +306,7 @@ export default function OrderDetailScreen() {
           <ThemedText className="text-lg font-semibold mb-3">
             Order Summary
           </ThemedText>
-          <View className="space-y-2">
+          <View className="gap-y-2">
             <View className="flex-row justify-between">
               <ThemedText>Subtotal</ThemedText>
               <ThemedText>${order.subtotal.toFixed(2)}</ThemedText>

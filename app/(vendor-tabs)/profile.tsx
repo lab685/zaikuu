@@ -54,7 +54,7 @@ export default function VendorProfile() {
       id: "1",
       title: "Store Information",
       subtitle: "Manage store details, images, and contact information",
-      icon: "storefront.fill",
+      icon: "store",
       action: () => router.push("/vendor/store-info"),
     },
     {
@@ -62,70 +62,70 @@ export default function VendorProfile() {
       title: "Operating Hours",
       subtitle:
         "Set and update daily operating hours for accurate availability",
-      icon: "clock.fill",
+      icon: "history",
       action: () => router.push("/vendor/operating-hours"),
     },
     {
       id: "3",
       title: "Menu Management",
       subtitle: "Add, edit, and manage your food items",
-      icon: "list.bullet.rectangle.fill",
+      icon: "menu-book",
       action: () => router.push("/(vendor-tabs)/menu"),
     },
     {
       id: "4",
       title: "Order Management",
       subtitle: "View and manage incoming orders",
-      icon: "bag.fill",
+      icon: "shopping-bag",
       action: () => router.push("/(vendor-tabs)/orders"),
     },
     {
       id: "5",
       title: "Analytics & Earnings",
       subtitle: "View transparent earnings breakdown and sales analytics",
-      icon: "chart.bar.fill",
+      icon: "show-chart",
       action: () => router.push("/analytics/earnings"),
     },
     {
       id: "6",
       title: "Promotions & Deals",
       subtitle: "Create student-only specials and promotional offers",
-      icon: "tag.fill",
+      icon: "discount",
       action: () => router.push("/vendor/promotions"),
     },
     {
       id: "7",
       title: "Messages",
       subtitle: "Chat with customers and support team",
-      icon: "message.fill",
+      icon: "message",
       action: () => router.push("/chat"),
     },
     {
       id: "8",
       title: "Notifications",
       subtitle: "Manage notification preferences",
-      icon: "bell.fill",
+      icon: "notifications",
       action: () => router.push("/profile/notifications"),
     },
     {
       id: "9",
       title: "Settings",
       subtitle: "Account settings and preferences",
-      icon: "gearshape.fill",
+      icon: "settings",
       action: () => router.push("/profile/settings"),
     },
     {
       id: "10",
       title: "Help & Support",
       subtitle: "Get help and contact support",
-      icon: "questionmark.circle.fill",
+      icon: "help",
       action: () => router.push("/help"),
     },
     {
       id: "11",
       title: "About",
       subtitle: "Learn more about Zaikuu",
-      icon: "info.circle.fill",
+      icon: "info",
       action: () => router.push("/about"),
     },
   ];
@@ -226,11 +226,7 @@ export default function VendorProfile() {
                       </View>
                       <View className="items-end">
                         <View className="flex-row items-center">
-                          <IconSymbol
-                            name="star.fill"
-                            size={16}
-                            color="#FFD700"
-                          />
+                          <IconSymbol name="star" size={16} color="#FFD700" />
                           <ThemedText className="text-sm ml-1 font-medium">
                             {store.rating?.toFixed(1) || "0.0"}
                           </ThemedText>
@@ -317,7 +313,7 @@ export default function VendorProfile() {
                       </View>
 
                       <IconSymbol
-                        name="chevron.right"
+                        name="chevron-right"
                         size={20}
                         color={colors.text + "60"}
                       />

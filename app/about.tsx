@@ -15,32 +15,32 @@ export default function AboutScreen() {
 
   const features = [
     {
-      icon: "clock.fill",
+      icon: "history",
       title: "Real-time Tracking",
       description: "Track your orders from preparation to delivery",
     },
     {
-      icon: "location.fill",
+      icon: "location-on",
       title: "Campus Delivery",
       description: "Delivery right to your hostel or classroom",
     },
     {
-      icon: "creditcard.fill",
+      icon: "credit-card",
       title: "Multiple Payments",
       description: "UPI, cards, net banking, and cash on delivery",
     },
     {
-      icon: "star.fill",
+      icon: "stars",
       title: "Quality Assured",
       description: "Verified vendors with quality ratings",
     },
     {
-      icon: "message.fill",
+      icon: "chat",
       title: "Direct Communication",
       description: "Chat directly with vendors and support",
     },
     {
-      icon: "heart.fill",
+      icon: "favorite",
       title: "Favorites",
       description: "Save your favorite vendors and dishes",
     },
@@ -143,7 +143,7 @@ export default function AboutScreen() {
             <ThemedText type="defaultSemiBold" className="mb-4">
               Key Features
             </ThemedText>
-            <View className="space-y-3">
+            <View className="gap-y-3">
               {features.map((feature, index) => (
                 <ThemedView
                   key={index}
@@ -241,7 +241,7 @@ export default function AboutScreen() {
                 <View className="flex-row items-center justify-between">
                   <ThemedText type="defaultSemiBold">Privacy Policy</ThemedText>
                   <IconSymbol
-                    name="chevron.right"
+                    name="chevron-right"
                     size={20}
                     color={colors.text + "60"}
                   />
@@ -258,7 +258,7 @@ export default function AboutScreen() {
                     Terms of Service
                   </ThemedText>
                   <IconSymbol
-                    name="chevron.right"
+                    name="chevron-right"
                     size={20}
                     color={colors.text + "60"}
                   />
@@ -275,7 +275,7 @@ export default function AboutScreen() {
                     Open Source Licenses
                   </ThemedText>
                   <IconSymbol
-                    name="chevron.right"
+                    name="chevron-right"
                     size={20}
                     color={colors.text + "60"}
                   />

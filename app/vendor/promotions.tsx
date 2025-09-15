@@ -213,7 +213,7 @@ export default function PromotionsScreen() {
       <ScrollView className="flex-1 p-4">
         {/* Stats Cards */}
         {dealStats && (
-          <ThemedView className="flex-row space-x-3 mb-6">
+          <ThemedView className="flex-row gap-x-3 mb-6">
             <ThemedView className="flex-1 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
               <ThemedText className="text-2xl font-bold text-blue-600 dark:text-blue-400">
                 {dealStats.active_deals}
@@ -261,13 +261,13 @@ export default function PromotionsScreen() {
             <ThemedText className="mt-4">Loading deals...</ThemedText>
           </ThemedView>
         ) : deals && deals.length > 0 ? (
-          <ThemedView className="space-y-4">
+          <ThemedView className="gap-y-4">
             {deals.map((deal) => (
               <ThemedView
                 key={deal.id}
                 className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4"
               >
-                <ThemedView className="flex-row items-start space-x-3">
+                <ThemedView className="flex-row items-start gap-x-3">
                   {deal.product.product_images?.[0] && (
                     <Image
                       source={{ uri: deal.product.product_images[0] }}
@@ -294,7 +294,7 @@ export default function PromotionsScreen() {
                       />
                     </ThemedView>
 
-                    <ThemedView className="flex-row items-center space-x-4 mb-2">
+                    <ThemedView className="flex-row items-center gap-x-4 mb-2">
                       <ThemedView className="flex-row items-center">
                         <ThemedText className="text-lg font-bold text-green-600 dark:text-green-400">
                           {formatPrice(deal.special_price)}
@@ -321,7 +321,7 @@ export default function PromotionsScreen() {
                       {formatDate(deal.end_date)}
                     </ThemedText>
 
-                    <ThemedView className="flex-row space-x-2">
+                    <ThemedView className="flex-row gap-x-2">
                       <Pressable
                         onPress={() => openEditModal(deal)}
                         className="bg-blue-100 dark:bg-blue-900/30 px-3 py-1 rounded-lg flex-row items-center"
@@ -486,7 +486,7 @@ export default function PromotionsScreen() {
             </ThemedView>
 
             {/* Date Range */}
-            <ThemedView className="flex-row space-x-3 mb-6">
+            <ThemedView className="flex-row gap-x-3 mb-6">
               <ThemedView className="flex-1">
                 <ThemedText className="text-sm font-medium mb-2">
                   Start Date
@@ -517,7 +517,7 @@ export default function PromotionsScreen() {
           </ScrollView>
 
           {/* Action Buttons */}
-          <ThemedView className="flex-row space-x-3 mt-4">
+          <ThemedView className="flex-row gap-x-3 mt-4">
             <Pressable
               onPress={() => {
                 setShowCreateModal(false);

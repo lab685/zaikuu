@@ -252,7 +252,7 @@ export default function StoreInfoScreen() {
         )}
 
         {/* Store Information Form */}
-        <ThemedView className="space-y-4">
+        <ThemedView className="gap-y-4">
           <ThemedView>
             <ThemedText className="text-sm font-medium mb-2">
               Store Name *
@@ -319,7 +319,7 @@ export default function StoreInfoScreen() {
             </ThemedView>
             {formData.social_links.map((link, index) => (
               <ThemedView key={index} className="mb-3">
-                <ThemedView className="flex-row space-x-2">
+                <ThemedView className="flex-row gap-x-2">
                   <TextInput
                     value={link.platform}
                     onChangeText={(text) =>
@@ -353,7 +353,7 @@ export default function StoreInfoScreen() {
         </ThemedView>
 
         {/* Action Buttons */}
-        <ThemedView className="flex-row space-x-3 mt-8 mb-6">
+        <ThemedView className="flex-row gap-x-3 mt-8 mb-6">
           {!isEditing ? (
             <Pressable
               onPress={() => setIsEditing(true)}

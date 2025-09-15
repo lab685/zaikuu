@@ -348,7 +348,7 @@ Full report data available in app.
           Analytics Period
         </ThemedText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row space-x-2">
+          <View className="flex-row gap-x-2">
             {(
               ["today", "week", "month", "quarter", "year"] as TimePeriod[]
             ).map((period) => (
@@ -387,7 +387,7 @@ Full report data available in app.
             <ThemedText className="text-lg font-semibold mb-3">
               Earnings Overview
             </ThemedText>
-            <View className="space-y-2">
+            <View className="gap-y-2">
               <View className="flex-row justify-between">
                 <ThemedText className="text-gray-600 dark:text-gray-400">
                   Gross Revenue
@@ -470,7 +470,7 @@ Full report data available in app.
             <ThemedText className="text-lg font-semibold mb-3">
               Performance Metrics
             </ThemedText>
-            <View className="space-y-2">
+            <View className="gap-y-2">
               <View className="flex-row justify-between">
                 <ThemedText className="text-gray-600 dark:text-gray-400">
                   Completion Rate
@@ -503,7 +503,7 @@ Full report data available in app.
             <ThemedText className="text-lg font-semibold mb-3">
               Export Reports
             </ThemedText>
-            <View className="space-y-2">
+            <View className="gap-y-2">
               {(["earnings", "sales", "products", "performance"] as const).map(
                 (reportType) => (
                   <TouchableOpacity
@@ -534,15 +534,6 @@ Full report data available in app.
     </ScrollView>
   );
 
-  if (ordersError) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center p-4">
-        <ThemedText className="text-lg text-center text-red-500">
-          Error loading orders. Please try again.
-        </ThemedText>
-      </ThemedView>
-    );
-  }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -553,7 +544,7 @@ Full report data available in app.
             <ThemedText className="text-2xl font-bold">
               Order Management
             </ThemedText>
-            <View className="flex-row space-x-2">
+            <View className="flex-row gap-x-2">
               {viewMode === "list" && filteredOrders.length > 0 && (
                 <TouchableOpacity
                   className="p-2 bg-green-500 rounded-lg"
@@ -619,7 +610,7 @@ Full report data available in app.
 
               {/* Filter Tabs */}
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row space-x-2">
+                <View className="flex-row gap-x-2">
                   {(
                     ["all", "pending", "completed", "cancelled"] as FilterTab[]
                   ).map((tab) => (
@@ -650,7 +641,7 @@ Full report data available in app.
               {showFilters && (
                 <View className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <ThemedText className="font-medium mb-2">Sort by:</ThemedText>
-                  <View className="flex-row space-x-2">
+                  <View className="flex-row gap-x-2">
                     {(["date", "amount", "status"] as SortOption[]).map(
                       (option) => (
                         <TouchableOpacity

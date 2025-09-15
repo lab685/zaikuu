@@ -38,7 +38,7 @@ export default function ProfileScreen() {
       id: "1",
       title: "Edit Profile",
       subtitle: "Update your personal information",
-      icon: "person.fill",
+      icon: "person",
       action: () =>
         isAuthenticated
           ? router.push("/profile/edit")
@@ -49,7 +49,7 @@ export default function ProfileScreen() {
       id: "2",
       title: "Delivery Addresses",
       subtitle: "Manage your delivery locations",
-      icon: "location.fill",
+      icon: "location-on",
       action: () =>
         isAuthenticated
           ? router.push("/profile/addresses")
@@ -60,7 +60,7 @@ export default function ProfileScreen() {
       id: "3",
       title: "Order History",
       subtitle: "View your past orders",
-      icon: "clock.fill",
+      icon: "history",
       action: () => router.push("/(tabs)/orders"),
       requiresAuth: true,
     },
@@ -68,7 +68,7 @@ export default function ProfileScreen() {
       id: "4",
       title: "Favorites",
       subtitle: "Your favorite vendors and items",
-      icon: "heart.fill",
+      icon: "favorite",
       action: () =>
         isAuthenticated
           ? router.push("/profile/favorites")
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
       id: "5",
       title: "Notifications",
       subtitle: "Manage notification preferences",
-      icon: "bell.fill",
+      icon: "notifications",
       action: () =>
         isAuthenticated
           ? router.push("/profile/notifications")
@@ -90,7 +90,7 @@ export default function ProfileScreen() {
       id: "6",
       title: "Messages",
       subtitle: "Chat with vendors and support",
-      icon: "message.fill",
+      icon: "message",
       action: () =>
         isAuthenticated ? router.push("/chat") : handleAuthAction("messages"),
       requiresAuth: true,
@@ -99,7 +99,7 @@ export default function ProfileScreen() {
       id: "7",
       title: "Settings",
       subtitle: "Account settings and preferences",
-      icon: "gearshape.fill",
+      icon: "settings",
       action: () =>
         isAuthenticated
           ? router.push("/profile/settings")
@@ -110,7 +110,7 @@ export default function ProfileScreen() {
       id: "8",
       title: "Help & Support",
       subtitle: "Get help and contact support",
-      icon: "questionmark.circle.fill",
+      icon: "help",
       action: () => router.push("/help"),
       requiresAuth: false,
     },
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
       id: "9",
       title: "About",
       subtitle: "Learn more about Zaikuu",
-      icon: "info.circle.fill",
+      icon: "info",
       action: () => router.push("/about"),
       requiresAuth: false,
     },
@@ -237,7 +237,7 @@ export default function ProfileScreen() {
                       style={{ backgroundColor: colors.primary + "20" }}
                     >
                       <IconSymbol
-                        name="person.fill"
+                        name="person"
                         size={32}
                         color={colors.primary}
                       />
@@ -303,7 +303,7 @@ export default function ProfileScreen() {
                       </View>
 
                       <IconSymbol
-                        name="chevron.right"
+                        name="chevron-right"
                         size={20}
                         color={colors.text + "60"}
                       />

@@ -27,7 +27,7 @@ export default function OrderConfirmationScreen() {
   };
 
   const handleContinueShopping = () => {
-    router.push("/(tabs)/");
+    router.push("/(tabs)");
   };
 
   return (
@@ -60,7 +60,7 @@ export default function OrderConfirmationScreen() {
                 Order Details
               </ThemedText>
 
-              <View className="space-y-3">
+              <View className="gap-y-3">
                 <View className="flex-row justify-between items-center">
                   <ThemedText className="opacity-70">Order ID(s)</ThemedText>
                   <View className="items-end">
@@ -100,7 +100,7 @@ export default function OrderConfirmationScreen() {
                 What happens next?
               </ThemedText>
 
-              <View className="space-y-3">
+              <View className="gap-y-3">
                 <View className="flex-row items-start">
                   <View className="bg-blue-500 w-6 h-6 rounded-full items-center justify-center mr-3 mt-0.5">
                     <ThemedText className="text-white text-xs font-bold">
@@ -155,7 +155,7 @@ export default function OrderConfirmationScreen() {
 
         {/* Action Buttons */}
         <View className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-          <View className="space-y-3">
+          <View className="gap-y-3">
             <TouchableOpacity
               onPress={handleTrackOrder}
               className="bg-primary-500 py-4 rounded-2xl"
@@ -165,7 +165,7 @@ export default function OrderConfirmationScreen() {
               </ThemedText>
             </TouchableOpacity>
 
-            <View className="flex-row space-x-3">
+            <View className="flex-row gap-x-3">
               <TouchableOpacity
                 onPress={handleViewOrders}
                 className="flex-1 border border-primary-500 py-3 rounded-2xl"

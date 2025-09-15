@@ -221,7 +221,7 @@ export default function OperatingHoursScreen() {
 
             {daySchedule.isActive && (
               <ThemedView>
-                <ThemedView className="flex-row items-center space-x-4 mb-3">
+                <ThemedView className="flex-row items-center gap-x-4 mb-3">
                   <ThemedView className="flex-1">
                     <ThemedText className="text-sm font-medium mb-2">
                       Opening Time
@@ -284,7 +284,7 @@ export default function OperatingHoursScreen() {
             <ThemedText className="font-semibold mb-3 text-blue-800 dark:text-blue-200">
               Quick Setup
             </ThemedText>
-            <ThemedView className="flex-row space-x-2">
+            <ThemedView className="flex-row gap-x-2">
               <Pressable
                 onPress={() => {
                   const weekdaySchedule = schedule.map((day, index) => ({
@@ -322,7 +322,7 @@ export default function OperatingHoursScreen() {
         )}
 
         {/* Action Buttons */}
-        <ThemedView className="flex-row space-x-3 mt-4 mb-6">
+        <ThemedView className="flex-row gap-x-3 mt-4 mb-6">
           {!isEditing ? (
             <Pressable
               onPress={() => setIsEditing(true)}

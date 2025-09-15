@@ -454,7 +454,7 @@ export default function VendorDetailScreen() {
 
         {/* Bottom Action Bar */}
         <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
-          <View className="flex-row space-x-3">
+          <View className="flex-row gap-x-3">
             <TouchableOpacity
               onPress={handleCallVendor}
               className="flex-1 border border-primary-500 py-3 rounded-2xl"

@@ -206,7 +206,7 @@ export default function EditProfileScreen() {
           </View>
 
           {/* Form Fields */}
-          <View className="px-4 space-y-4">
+          <View className="px-4 gap-y-4">
             {/* Basic Information */}
             <View>
               <ThemedText className="text-sm font-medium mb-2">

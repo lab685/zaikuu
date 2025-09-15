@@ -63,25 +63,25 @@ export default function HelpScreen() {
     {
       title: "Call Support",
       subtitle: "Speak with our support team",
-      icon: "phone.fill",
+      icon: "phone",
       action: () => Linking.openURL("tel:+911234567890"),
     },
     {
       title: "Email Support",
       subtitle: "Send us an email",
-      icon: "envelope.fill",
+      icon: "mail",
       action: () => Linking.openURL("mailto:support@zaikuu.com"),
     },
     {
       title: "WhatsApp Support",
       subtitle: "Chat with us on WhatsApp",
-      icon: "message.fill",
+      icon: "whatsapp",
       action: () => Linking.openURL("https://wa.me/911234567890"),
     },
     {
       title: "Live Chat",
       subtitle: "Chat with support in-app",
-      icon: "bubble.left.and.bubble.right.fill",
+      icon: "wechat",
       action: () => router.push("/chat"),
     },
   ];
@@ -180,7 +180,9 @@ export default function HelpScreen() {
                       </ThemedText>
                       <IconSymbol
                         name={
-                          expandedFAQ === index ? "chevron.up" : "chevron.down"
+                          expandedFAQ === index
+                            ? "keyboard-arrow-up"
+                            : "keyboard-arrow-down"
                         }
                         size={20}
                         color={colors.text + "60"}
@@ -261,11 +263,7 @@ export default function HelpScreen() {
           <View className="px-4 pb-8">
             <ThemedView className="rounded-2xl p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
               <View className="flex-row items-center mb-3">
-                <IconSymbol
-                  name="exclamationmark.triangle.fill"
-                  size={24}
-                  color="#EF4444"
-                />
+                <IconSymbol name="emergency" size={24} color="#EF4444" />
                 <ThemedText
                   type="defaultSemiBold"
                   className="ml-3 text-red-600 dark:text-red-400"

@@ -156,7 +156,7 @@ export default function AddressesScreen() {
       </View>
 
       <View className="flex-row justify-between items-center mt-3">
-        <View className="flex-row space-x-3">
+        <View className="flex-row gap-x-3">
           <TouchableOpacity onPress={() => handleEditAddress(item)}>
             <ThemedText className="text-blue-500 text-sm">Edit</ThemedText>
           </TouchableOpacity>
@@ -272,7 +272,7 @@ export default function AddressesScreen() {
 
               {/* Form */}
               <ScrollView className="flex-1 px-4 pt-6">
-                <View className="space-y-4">
+                <View className="gap-y-4">
                   <View>
                     <ThemedText className="text-sm font-medium mb-2">
                       Address Name *

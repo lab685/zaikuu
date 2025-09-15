@@ -60,6 +60,9 @@ export interface OrderWithDetails extends Order {
     name: string;
     address: string;
     phone_no?: string;
+    store_image?: string;
+    category?: string;
+    rating?: number;
   };
   delivery_address?: {
     id: string;

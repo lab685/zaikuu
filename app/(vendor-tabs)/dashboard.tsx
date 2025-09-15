@@ -235,7 +235,7 @@ export default function VendorDashboard() {
                   Welcome back, {user.first_name}!
                 </ThemedText>
               </View>
-              <View className="flex-row items-center space-x-3">
+              <View className="flex-row items-center gap-3">
                 <TouchableOpacity
                   onPress={() => router.push("/notifications")}
                   className="p-2 rounded-full relative"
@@ -343,7 +343,7 @@ export default function VendorDashboard() {
                 </ThemedText>
               </View>
             ) : (
-              <View className="space-y-3">
+              <View className="gap-y-3">
                 {pendingOrders.slice(0, 3).map((order) => (
                   <OrderCard
                     key={order.id}

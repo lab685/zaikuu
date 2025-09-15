@@ -34,11 +34,7 @@ export function SearchFilter({
           className="flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-2xl px-4 py-3 mb-3"
           style={{ gap: 12 }}
         >
-          <AnimatedIcons.Pulse
-            name="house.fill"
-            size={20}
-            color={colors.icon}
-          />
+          <AnimatedIcons.Pulse name="home" size={20} color={colors.icon} />
           <TextInput
             value={searchQuery}
             onChangeText={onSearchChange}
@@ -49,11 +45,7 @@ export function SearchFilter({
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => onSearchChange("")}>
-              <AnimatedIcons.ZoomIn
-                name="house.fill"
-                size={20}
-                color={colors.icon}
-              />
+              <AnimatedIcons.ZoomIn name="home" size={20} color={colors.icon} />
             </TouchableOpacity>
           )}
         </View>
@@ -67,7 +59,7 @@ export function SearchFilter({
       >
         <ThemedText type="defaultSemiBold">Categories</ThemedText>
         <AnimatedIcons.ZoomIn
-          name="chevron.right"
+          name="chevron-right"
           size={20}
           color={colors.icon}
           style={{

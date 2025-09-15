@@ -125,7 +125,7 @@ function DefaultErrorFallback({
         )}
 
         {/* Action Buttons */}
-        <View className="flex-row space-x-3">
+        <View className="flex-row gap-x-3">
           <TouchableOpacity
             onPress={resetError}
             className="px-6 py-3 rounded-full"
