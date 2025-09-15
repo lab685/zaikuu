@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRegister } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { supabase } from "@/utils/supabase";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
@@ -30,7 +31,8 @@ import { z } from "zod";
 // --- Zod Validation Schema ---
 const registerSchema = z
   .object({
-    name: z.string().min(1, "Full name is required"),
+    first_name: z.string().min(1, "First name is required"),
+    last_name: z.string().min(1, "Last name is required"),
     email: z.string().email("Invalid email"),
     phone: z.string().min(10, "Invalid phone number"),
     password: z.string().min(6, "Password must be at least 6 characters"),
@@ -46,7 +48,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { register: registerUser, signInWithGoogle } = useAuth();
+  const { mutateAsync: register, isPending: isRegistering } = useRegister();
 
   const {
     control,
@@ -71,12 +73,13 @@ export default function RegisterScreen() {
       return;
     }
 
-    const success = await registerUser(
-      data.name,
-      data.email,
-      data.phone,
-      data.password
-    );
+    const success = await register({
+      email: data.email,
+      password: data.password,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      phone_no: data.phone,
+    });
     if (success) {
       showSuccessToast("Success", "Account created successfully!");
       router.back();
@@ -284,8 +287,13 @@ export default function RegisterScreen() {
               </ThemedText>
 
               <RenderInput
-                controlName="name"
-                placeholder="Full Name"
+                controlName="first_name"
+                placeholder="First Name"
+                icon={<Ionicons name="person" size={20} color={colors.icon} />}
+              />
+              <RenderInput
+                controlName="last_name"
+                placeholder="Last Name"
                 icon={<Ionicons name="person" size={20} color={colors.icon} />}
               />
               <RenderInput
@@ -405,7 +413,7 @@ export default function RegisterScreen() {
               {/* Google Sign-In Button */}
               <View>
                 <TouchableOpacity
-                  onPress={handleGoogleSignIn}
+                  // onPress={handleGoogleSignIn}
                   disabled={isSubmitting}
                   className="py-4 rounded-2xl mb-4 flex-row items-center justify-center"
                   style={{

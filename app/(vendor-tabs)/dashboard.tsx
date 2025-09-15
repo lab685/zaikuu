@@ -5,6 +5,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserProfile } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
 import {
@@ -33,7 +34,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 export default function VendorDashboard() {
-  const { user } = useAuth();
+  // const { profile } = useAuth();
+  const { data: profile, isLoading } = useUserProfile();
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -44,16 +46,16 @@ export default function VendorDashboard() {
     data: dashboardStats,
     isLoading: statsLoading,
     refetch: refetchStats,
-  } = useVendorDashboardStats(user?.id || "");
+  } = useVendorDashboardStats(profile?.id || "");
 
   const {
     data: pendingOrders = [],
     isLoading: ordersLoading,
     refetch: refetchOrders,
-  } = usePendingOrders(user?.id || "");
+  } = usePendingOrders(profile?.id || "");
 
   const { data: notificationPreferences } = useNotificationPreferences(
-    user?.id || ""
+    profile?.id || ""
   );
 
   const updateOrderStatus = useUpdateOrderStatus();
@@ -76,7 +78,7 @@ export default function VendorDashboard() {
 
   // Set up real-time order subscriptions
   useEffect(() => {
-    if (!user?.id) return;
+    if (!profile?.id) return;
 
     const channel = supabase
       .channel("vendor-orders")
@@ -86,7 +88,7 @@ export default function VendorDashboard() {
           event: "INSERT",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${profile?.id}`,
         },
         (payload) => {
           console.log("New order received:", payload);
@@ -116,7 +118,7 @@ export default function VendorDashboard() {
           event: "UPDATE",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${profile?.id}`,
         },
         (payload) => {
           console.log("Order updated:", payload);
@@ -146,7 +148,7 @@ export default function VendorDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, refetchOrders, refetchStats, playNotification]);
+  }, [profile?.id, refetchOrders, refetchStats, playNotification]);
 
   // Handle refresh
   const onRefresh = async () => {
@@ -207,7 +209,7 @@ export default function VendorDashboard() {
     router.push(`/order/${orderId}`);
   };
 
-  if (!user) {
+  if (!profile) {
     return (
       <ThemedView className="flex-1 justify-center items-center">
         <ThemedText>Please log in to access the dashboard</ThemedText>
@@ -232,7 +234,7 @@ export default function VendorDashboard() {
                   Dashboard
                 </ThemedText>
                 <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Welcome back, {user.first_name}!
+                  Welcome back, {profile.first_name}!
                 </ThemedText>
               </View>
               <View className="flex-row items-center gap-3">

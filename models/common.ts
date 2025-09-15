@@ -4,8 +4,8 @@
 
 // User-related enums
 export enum UserType {
-  STUDENT = "student",
-  VENDOR = "vendor",
+  STUDENT = 0,
+  VENDOR = 1,
 }
 
 export enum UserStatus {
@@ -44,19 +44,18 @@ export enum StoreStatus {
 }
 
 export enum StoreCategory {
-  RESTAURANT = "restaurant",
-  CAFE = "cafe",
-  FAST_FOOD = "fast_food",
-  GROCERY = "grocery",
-  BAKERY = "bakery",
-  BEVERAGES = "beverages",
-  SNACKS = "snacks",
-  PHARMACY = "pharmacy",
-  STATIONERY = "stationery",
-  CLOTHING = "clothing",
-  ELECTRONICS = "electronics",
-  BOOKS = "books",
-  OTHER = "other",
+  RESTAURANT = 0,
+  CAFE = 1,
+  FAST_FOOD = 2,
+  GROCERY = 3,
+  BAKERY = 4,
+  BEVERAGES = 5,
+  SNACKS = 6,
+  PHARMACY = 7,
+  STATIONERY = 8,
+  CLOTHING = 9,
+  ELECTRONICS = 10,
+  BOOKS = 11,
 }
 
 // Product-related enums
@@ -84,13 +83,13 @@ export enum ProductCategory {
 
 // Time-related enums
 export enum DayOfWeek {
-  MONDAY = "monday",
-  TUESDAY = "tuesday",
-  WEDNESDAY = "wednesday",
-  THURSDAY = "thursday",
-  FRIDAY = "friday",
-  SATURDAY = "saturday",
-  SUNDAY = "sunday",
+  MONDAY = 0,
+  TUESDAY = 1,
+  WEDNESDAY = 2,
+  THURSDAY = 3,
+  FRIDAY = 4,
+  SATURDAY = 5,
+  SUNDAY = 6,
 }
 
 // Notification-related enums

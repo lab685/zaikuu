@@ -1,13 +1,12 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useUserProfile } from "@/hooks";
 import { UserType } from "@/models/common";
 import { Redirect } from "expo-router";
 import React from "react";
 import { ActivityIndicator, View } from "react-native";
 
 export function RoleBasedRouter() {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { data: profile, isLoading } = useUserProfile();
 
-  // Show loading spinner while checking authentication
   if (isLoading) {
     return (
       <View className="flex-1 justify-center items-center bg-white dark:bg-gray-900">
@@ -16,13 +15,7 @@ export function RoleBasedRouter() {
     );
   }
 
-  // Redirect to login if not authenticated
-  if (!isAuthenticated || !user) {
-    return <Redirect href="/auth/login" />;
-  }
-
-  // Redirect based on user role
-  if (user.user_type === UserType.VENDOR) {
+  if (profile && profile.user_type === UserType.VENDOR) {
     return <Redirect href="/(vendor-tabs)/dashboard" />;
   } else {
     return <Redirect href="/(tabs)" />;

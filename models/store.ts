@@ -27,8 +27,8 @@ export interface Store {
   created_at: string;
   updated_at: string;
   // Relations
-  address?: Address;
-  owner?: User;
+  // address?: Address;
+  // owner?: User;
 }
 
 // Request Models

@@ -1,7 +1,7 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useChangeRole, useUserProfile } from "@/hooks";
 import { UserType } from "@/models/common";
 import { showErrorToast } from "@/utils/toastUtils";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,47 +14,24 @@ import {
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
-  const { googleUser } = useLocalSearchParams<{ googleUser: string }>();
-  const { completeGoogleAuth } = useAuth();
   const [selectedRole, setSelectedRole] = useState<UserType | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const parsedGoogleUser = googleUser ? JSON.parse(googleUser) : null;
+  const { mutateAsync: changeRole, isPending } = useChangeRole();
+  const { data: profile, isLoading } = useUserProfile();
 
   const handleRoleSelection = (role: UserType) => {
     setSelectedRole(role);
   };
 
   const handleContinue = async () => {
-    if (!selectedRole || !parsedGoogleUser) {
+    if (!selectedRole) {
       showErrorToast("Role Required", "Please select a role to continue");
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
-      if (success) {
-        // Navigation will be handled by the auth context
-        router.replace("/(tabs)");
-      } else {
-        showErrorToast(
-          "Registration Failed",
-          "Failed to complete registration. Please try again."
-        );
-      }
-    } catch (error) {
-      console.error("Role selection error:", error);
-      showErrorToast(
-        "Error",
-        "An unexpected error occurred. Please try again."
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    await changeRole({ role: selectedRole });
   };
 
-  if (!parsedGoogleUser) {
+  if (!profile) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.errorContainer}>
@@ -76,7 +53,7 @@ export default function RoleSelectionScreen() {
         <View style={styles.header}>
           <Text style={styles.title}>Welcome to ZaiKuu!</Text>
           <Text style={styles.subtitle}>
-            Hi {parsedGoogleUser.given_name || parsedGoogleUser.name}! Please
+            Hi {profile.first_name}! Please select your role to get started.
             select your role to get started.
           </Text>
         </View>
@@ -87,7 +64,7 @@ export default function RoleSelectionScreen() {
               styles.roleCard,
               selectedRole === "student" && styles.selectedCard,
             ]}
-            onPress={() => handleRoleSelection("student")}
+            onPress={() => handleRoleSelection(UserType.STUDENT)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🎓</Text>
@@ -103,7 +80,7 @@ export default function RoleSelectionScreen() {
               styles.roleCard,
               selectedRole === "vendor" && styles.selectedCard,
             ]}
-            onPress={() => handleRoleSelection("vendor")}
+            onPress={() => handleRoleSelection(UserType.VENDOR)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🏪</Text>

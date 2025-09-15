@@ -1,3 +1,4 @@
+import { withAuth } from "@/components/hoc/withAuth";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -20,8 +21,7 @@ interface MenuOption {
   action: () => void;
   requiresAuth?: boolean;
 }
-
-export default function ProfileScreen() {
+function ProfileScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { user, isAuthenticated, logout } = useAuth();
@@ -330,3 +330,5 @@ export default function ProfileScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAuth(ProfileScreen);

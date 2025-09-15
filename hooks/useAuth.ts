@@ -14,6 +14,8 @@ import type {
 } from "@/api/auth/interfaces";
 import { UserType } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import Toast from "react-native-toast-message";
 
 export function useGoogleAuth() {
   const queryClient = useQueryClient();
@@ -34,8 +36,18 @@ export function useLogin() {
   return useMutation({
     mutationFn: (request: LoginRequest) => authClient.signIn(request),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data.user);
-      queryClient.setQueryData(["auth", "session"], data.session);
+      // queryClient.setQueryData(["auth", "user"], data.user);
+      // queryClient.setQueryData(["auth", "session"], data.session);
+      queryClient.invalidateQueries({ queryKey: ["authUser", "profile"] });
+      Toast.show({
+        type: "success",
+        text1: "Success",
+        text2: "Welcome back!",
+      });
+      router.push("/");
+    },
+    onError: (error) => {
+      console.error("Login error:", error);
     },
   });
 }
@@ -46,9 +58,29 @@ export function useRegister() {
   return useMutation({
     mutationFn: (request: RegisterRequest) => authClient.register(request),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data.user);
-      queryClient.setQueryData(["auth", "session"], data.session);
+      // queryClient.setQueryData(["auth", "user"], data.user);
+      // queryClient.setQueryData(["auth", "session"], {
+      //   access_token: data.access_token,
+      //   refresh_token: data.refresh_token,
+      //   expires_at: data.expires_at,
+      // });
+      Toast.show({
+        type: "success",
+        text1: "Success",
+        text2: "Account created successfully!",
+      });
     },
+    onError: (error) => {
+      console.error("Register error:", error);
+    },
+  });
+}
+
+export function useGetAuthUser() {
+  return useQuery({
+    queryKey: ["authUser"],
+    queryFn: authClient.getAuthUser,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 

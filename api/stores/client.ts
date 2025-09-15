@@ -91,9 +91,6 @@ export class StoresClient {
     }));
   }
 
-  /**
-   * Get store by ID with full details
-   */
   async getStoreById(
     storeId: string,
     userId?: string
@@ -154,32 +151,19 @@ export class StoresClient {
     };
   }
 
-  /**
-   * Create new store (vendor only)
-   */
-  async createStore(
-    userId: string,
-    request: CreateStoreRequest
-  ): Promise<Store> {
+  async createStore(payload: CreateStoreRequest): Promise<Store> {
     const { data, error } = await supabase
       .from("stores")
-      .insert({
-        user_id: userId,
-        ...request,
-      })
+      .insert(payload)
       .select()
       .single();
 
     if (error) {
       throw new Error(error.message);
     }
-
     return data;
   }
 
-  /**
-   * Update store (vendor only)
-   */
   async updateStore(
     storeId: string,
     request: UpdateStoreRequest

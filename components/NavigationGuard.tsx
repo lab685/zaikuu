@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useGetAuthUser, useUserProfile } from "@/hooks";
 import { UserType } from "@/models/common";
 import { Redirect } from "expo-router";
 import React from "react";
@@ -17,10 +18,13 @@ export function NavigationGuard({
   allowedRoles,
   redirectTo,
 }: NavigationGuardProps) {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  // const { user, isLoading, isAuthenticated } = useAuth();
+  const { data: authUser, isLoading } = useGetAuthUser();
+  const { data: profile, isLoading: isProfileLoading } = useUserProfile();
+  console.log(profile, "profile");
 
   // Show loading spinner while checking authentication
-  if (isLoading) {
+  if (isLoading || isProfileLoading) {
     return (
       <View className="flex-1 justify-center items-center bg-white dark:bg-gray-900">
         <ActivityIndicator size="large" />
@@ -29,29 +33,29 @@ export function NavigationGuard({
   }
 
   // Redirect to auth if authentication is required but user is not authenticated
-  if (requireAuth && !isAuthenticated) {
+  if (requireAuth && !authUser) {
     return <Redirect href="/auth/login" />;
   }
 
   // Redirect to auth if user is authenticated but doesn't have required role
   if (
-    isAuthenticated &&
-    user &&
+    authUser &&
+    profile &&
     allowedRoles &&
-    !allowedRoles.includes(user.user_type)
+    !allowedRoles.includes(profile.user_type)
   ) {
     // Redirect to appropriate default screen based on user role
     const defaultRedirect =
-      user.user_type === UserType.VENDOR
+      profile.user_type === UserType.VENDOR
         ? "/(vendor-tabs)/dashboard"
         : "/(tabs)";
     return <Redirect href={redirectTo || defaultRedirect} />;
   }
 
   // Redirect unauthenticated users away from auth screens if they're already logged in
-  if (!requireAuth && isAuthenticated && user) {
+  if (!requireAuth && authUser && profile) {
     const defaultRedirect =
-      user.user_type === UserType.VENDOR
+      profile.user_type === UserType.VENDOR
         ? "/(vendor-tabs)/dashboard"
         : "/(tabs)";
     return <Redirect href={redirectTo || defaultRedirect} />;

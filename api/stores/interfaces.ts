@@ -2,6 +2,8 @@
 // STORES API INTERFACES
 // ==================================================================
 
+import { DayOfWeek, StoreCategory } from "@/models";
+
 export interface Store {
   id: string;
   user_id: string;
@@ -30,31 +32,27 @@ export interface SocialLink {
 }
 
 export interface CreateStoreRequest {
+  user_id: string;
   name: string;
   description?: string;
-  category: string;
-  address: string;
-  latitude?: number;
-  longitude?: number;
+  category: StoreCategory;
   social_links?: SocialLink[];
   opening_time: string;
   closing_time: string;
-  active_days: string[];
+  active_days: DayOfWeek[];
+  address?: string;
+  store_images: string[];
 }
 
 export interface UpdateStoreRequest {
   name?: string;
   description?: string;
   category?: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
   social_links?: SocialLink[];
   opening_time?: string;
   closing_time?: string;
   active_days?: string[];
   store_images?: string[];
-  is_active?: boolean;
 }
 
 export interface StoreWithDetails extends Store {

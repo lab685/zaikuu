@@ -8,6 +8,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { useGetAuthUser, useUserProfile } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
@@ -91,7 +92,10 @@ const categories = ["Snacks", "Beverages", "Meals", "Street Food", "Desserts"];
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { isAuthenticated } = useAuth();
+  // const { isAuthenticated } = useAuth();
+  const { data: session } = useGetAuthUser();
+  const { data: profile } = useUserProfile();
+  console.log(profile, "profile");
 
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const [filteredProducts, setFilteredProducts] =
@@ -128,17 +132,17 @@ export default function HomeScreen() {
   };
 
   const handleAddToCart = (product: Product) => {
-    if (!isAuthenticated) {
-      // Show login prompt for non-authenticated users
-      showInfoToast(
-        "Login Required",
-        "Please log in to add items to your cart"
-      );
-      setTimeout(() => router.push("/auth/login"), 1000);
-    } else {
-      // Add to cart logic for authenticated users
-      showSuccessToast("Success", `${product.name} added to cart!`);
-    }
+    // if (!isAuthenticated) {
+    //   // Show login prompt for non-authenticated users
+    //   showInfoToast(
+    //     "Login Required",
+    //     "Please log in to add items to your cart"
+    //   );
+    //   setTimeout(() => router.push("/auth/login"), 1000);
+    // } else {
+    //   // Add to cart logic for authenticated users
+    //   showSuccessToast("Success", `${product.name} added to cart!`);
+    // }
   };
 
   const handleExplorePress = () => {

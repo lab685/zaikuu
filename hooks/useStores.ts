@@ -29,13 +29,8 @@ export function useCreateStore() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      userId,
-      data,
-    }: {
-      userId: string;
-      data: CreateStoreRequest;
-    }) => storesClient.createStore(userId, data),
+    mutationFn: (payload: CreateStoreRequest) =>
+      storesClient.createStore(payload),
     onSuccess: (data) => {
       queryClient.setQueryData(["stores", data.id], data);
       queryClient.setQueryData(["stores", "user", data.user_id], data);

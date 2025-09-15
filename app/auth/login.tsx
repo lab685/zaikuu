@@ -4,7 +4,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorLoginVerification } from "@/components/VendorLoginVerification";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useLogin } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { supabase } from "@/utils/supabase";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
@@ -37,8 +37,7 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { login, signInWithGoogle } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const { mutateAsync: login, isPending: isLoginPending } = useLogin();
 
   // React Hook Form
   const {
@@ -50,24 +49,13 @@ export default function LoginScreen() {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    setIsLoading(true);
-    const success = await login(data.email, data.password);
-    setIsLoading(false);
-
-    if (success) {
-      showSuccessToast("Success", "Login successful!");
-      router.back();
-    } else {
-      showErrorToast(
-        "Login Failed",
-        "Invalid email or password. Try:\n\nStudent: john@example.com / password123\nVendor: vendor@example.com / vendor123"
-      );
-    }
+    await login({
+      email: data.email,
+      password: data.password,
+    });
   };
 
   const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-
     try {
       const result = await signInWithGoogle();
 
@@ -103,7 +91,6 @@ export default function LoginScreen() {
         "An unexpected error occurred. Please try again."
       );
     } finally {
-      setIsLoading(false);
     }
   };
 
@@ -274,15 +261,15 @@ export default function LoginScreen() {
                 <View>
                   <TouchableOpacity
                     onPress={handleSubmit(onSubmit)}
-                    disabled={isLoading}
+                    disabled={isLoginPending}
                     className="py-4 rounded-2xl mb-4"
                     style={{
                       backgroundColor: colors.primary,
-                      opacity: isLoading ? 0.8 : 1,
+                      opacity: isLoginPending ? 0.8 : 1,
                     }}
                     activeOpacity={0.9}
                   >
-                    {isLoading ? (
+                    {isLoginPending ? (
                       <ActivityIndicator color="white" />
                     ) : (
                       <ThemedText className="text-white font-semibold text-center text-lg">
@@ -314,13 +301,13 @@ export default function LoginScreen() {
                 <View>
                   <TouchableOpacity
                     onPress={handleGoogleSignIn}
-                    disabled={isLoading}
+                    disabled={isLoginPending}
                     className="py-4 rounded-2xl mb-4 flex-row items-center justify-center"
                     style={{
                       backgroundColor: colors.card,
                       borderWidth: 1,
                       borderColor: colors.border,
-                      opacity: isLoading ? 0.8 : 1,
+                      opacity: isLoginPending ? 0.8 : 1,
                     }}
                     activeOpacity={0.9}
                   >

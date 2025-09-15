@@ -123,7 +123,7 @@ export class AuthClient {
   /**
    * Sign in with email and password
    */
-  async signIn(request: LoginRequest): Promise<AuthResponse> {
+  async signIn(request: LoginRequest): Promise<void> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: request.email,
       password: request.password,
@@ -137,31 +137,32 @@ export class AuthClient {
       throw new Error("Authentication failed");
     }
 
-    // Get user profile
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", data.user.id)
-      .single();
+    // // Get user profile
+    // const { data: profile, error: profileError } = await supabase
+    //   .from("users")
+    //   .select("*")
+    //   .eq("id", data.user.id)
+    //   .single();
 
-    if (profileError) {
-      throw new Error(profileError.message);
-    }
+    // if (profileError) {
+    //   throw new Error(profileError.message);
+    // }
 
-    return {
-      user: profile,
-      session: {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at!,
-      },
-    };
+    // return {
+    //   user: profile,
+    //   session: {
+    //     access_token: data.session.access_token,
+    //     refresh_token: data.session.refresh_token,
+    //     expires_at: data.session.expires_at!,
+    //   },
+    // };
   }
 
   /**
    * Register new user
    */
-  async register(request: RegisterRequest): Promise<AuthResponse> {
+  async register(request: RegisterRequest): Promise<void> {
+    console.log(request);
     const { data, error } = await supabase.auth.signUp({
       email: request.email,
       password: request.password,
@@ -169,7 +170,7 @@ export class AuthClient {
         data: {
           first_name: request.first_name,
           last_name: request.last_name,
-          phone_number: request.phone_no,
+          phone: request.phone_no,
         },
       },
     });
@@ -183,40 +184,50 @@ export class AuthClient {
     }
 
     // Create user profile in database with enhanced fields
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .insert({
-        id: data.user.id,
-        email: request.email,
-        first_name: request.first_name,
-        last_name: request.last_name,
-        phone_no: request.phone_no,
-        user_type: request.user_type,
-        college_domain: request.college_domain, // Optional field
-        status: "active",
-        is_email_verified: false,
-        last_login_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
+    // const { data: profile, error: profileError } = await supabase
+    //   .from("users")
+    //   .insert({
+    //     id: data.user.id,
+    //     email: request.email,
+    //     first_name: request.first_name,
+    //     last_name: request.last_name,
+    //     phone_no: request.phone_no,
+    //     user_type: request.user_type,
+    //     college_domain: request.college_domain, // Optional field
+    //     status: "active",
+    //     is_email_verified: false,
+    //     last_login_at: new Date().toISOString(),
+    //   })
+    //   .select()
+    //   .single();
 
-    if (profileError) {
-      throw new Error(profileError.message);
-    }
+    // if (profileError) {
+    //   throw new Error(profileError.message);
+    // }
 
-    return {
-      user: profile,
-      session: {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at!,
-      },
-    };
+    // return {
+    //   // user: profile,
+    //   // session: {
+    //   access_token: data.session.access_token,
+    //   refresh_token: data.session.refresh_token,
+    //   expires_at: data.session.expires_at!,
+    //   // },
+    // };
   }
 
   /**
    * Update user role after Google OAuth
    */
+
+  async getAuthUser() {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+    if (error) throw error;
+    return session?.user ?? null;
+  }
+
   async updateUserRole(request: RoleSelectionRequest): Promise<void> {
     const { error } = await supabase
       .from("users")

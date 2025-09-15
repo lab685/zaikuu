@@ -10,13 +10,25 @@ import type {
   UpdateProfileRequest,
   UploadProfileImageRequest,
 } from "@/api/users/interfaces";
+import { changeRole } from "@/clients/userClient";
+import { UserType } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function useUserProfile(userId: string) {
+export function useUserProfile() {
   return useQuery({
-    queryKey: ["users", userId],
-    queryFn: () => usersClient.getProfile(userId),
-    enabled: !!userId,
+    queryKey: ["users"],
+    queryFn: () => usersClient.getProfile(),
+  });
+}
+
+export function useChangeRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ role }: { role: UserType }) => changeRole(role),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["user"], data);
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
   });
 }
 

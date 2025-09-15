@@ -2,7 +2,7 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { UserStatus } from "@/models/common";
+import { UserStatus, UserType } from "@/models/common";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,
@@ -16,22 +16,42 @@ import type {
   UserRoleValidationRequest,
   UserStats,
 } from "./interfaces";
+import { getCurrentUser } from "@/clients/authClient";
 
 export class UsersClient {
   /**
    * Get user profile by ID
    */
-  async getProfile(userId: string): Promise<UserProfile> {
+  async getProfile(): Promise<UserProfile> {
+    const user = await getCurrentUser();
+    if (!user) throw new Error("User not found");
+    const userId = user.id;
     const { data, error } = await supabase
       .from("users")
       .select("*")
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {
       throw new Error(error.message);
     }
 
+    return data;
+  }
+
+  async changeRole(role: UserType) {
+    const authData = await getCurrentUser();
+    if (!authData) throw new Error("User not found");
+    const userId = authData.id;
+    const { data, error } = await supabase
+      .from("users")
+      .update({
+        user_type: role,
+      })
+      .eq("user_id", userId);
+
+    if (error) throw error;
+    console.log(data, "sdfasdfasfg");
     return data;
   }
 
