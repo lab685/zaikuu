@@ -69,7 +69,7 @@ export default function ProfileScreen() {
       title: "Favorites",
       subtitle: "Your favorite vendors and items",
       icon: "paperplane.fill",
-      action: () => router.push("/favourites"),
+      action: () => router.push("/favourites/index"),
       requiresAuth: false,
     },
     {

@@ -15,8 +15,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { useReactQueryDevTools } from "@dev-plugins/react-query";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ErrorHandler } from "@/utils/errorHandler";
 import { imageOptimizer } from "@/utils/imageOptimizer";
 import { offlineManager } from "@/utils/offlineManager";
@@ -129,7 +127,7 @@ function RootLayoutContent() {
             <Stack.Screen name="support" />
             <Stack.Screen name="notifications" />
             <Stack.Screen name="favourites" />
-          <Stack.Screen name="+not-found" />
+            <Stack.Screen name="+not-found" />
           </Stack>
           <Toast config={toastConfig} />
           <StatusBar style="auto" />
