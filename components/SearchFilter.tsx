@@ -2,7 +2,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { useState } from "react";
 import { ScrollView, TextInput, TouchableOpacity, View } from "react-native";
-import * as Animatable from "react-native-animatable";
+// Animation library removed for performance optimization
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 import { AnimatedIcons } from "./ui/AnimatedIcon";
@@ -29,16 +29,12 @@ export function SearchFilter({
   return (
     <ThemedView className="px-4 py-3">
       {/* Search Bar */}
-      <Animatable.View animation="slideInDown" duration={600}>
+      <View>
         <View
           className="flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-2xl px-4 py-3 mb-3"
           style={{ gap: 12 }}
         >
-          <AnimatedIcons.Pulse
-            name="house.fill"
-            size={20}
-            color={colors.icon}
-          />
+          <AnimatedIcons.Pulse name="home" size={20} color={colors.icon} />
           <TextInput
             value={searchQuery}
             onChangeText={onSearchChange}
@@ -49,15 +45,11 @@ export function SearchFilter({
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => onSearchChange("")}>
-              <AnimatedIcons.ZoomIn
-                name="house.fill"
-                size={20}
-                color={colors.icon}
-              />
+              <AnimatedIcons.ZoomIn name="home" size={20} color={colors.icon} />
             </TouchableOpacity>
           )}
         </View>
-      </Animatable.View>
+      </View>
 
       {/* Filter Toggle */}
       <TouchableOpacity
@@ -67,7 +59,7 @@ export function SearchFilter({
       >
         <ThemedText type="defaultSemiBold">Categories</ThemedText>
         <AnimatedIcons.ZoomIn
-          name="chevron.right"
+          name="chevron-right"
           size={20}
           color={colors.icon}
           style={{
@@ -78,7 +70,7 @@ export function SearchFilter({
 
       {/* Categories */}
       {isFilterExpanded && (
-        <Animatable.View animation="slideInUp" duration={400}>
+        <View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -103,11 +95,7 @@ export function SearchFilter({
             </TouchableOpacity>
 
             {categories.map((category, index) => (
-              <Animatable.View
-                key={category}
-                animation="fadeInRight"
-                delay={index * 100}
-              >
+              <View key={category}>
                 <TouchableOpacity
                   onPress={() => onCategoryChange(category)}
                   className={`px-4 py-2 rounded-full border ${
@@ -124,10 +112,10 @@ export function SearchFilter({
                     {category}
                   </ThemedText>
                 </TouchableOpacity>
-              </Animatable.View>
+              </View>
             ))}
           </ScrollView>
-        </Animatable.View>
+        </View>
       )}
     </ThemedView>
   );

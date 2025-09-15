@@ -1,0 +1,386 @@
+// ==================================================================
+// STORES API CLIENT
+// ==================================================================
+
+import { supabase } from "@/utils/supabase";
+import type {
+  CreateStoreRequest,
+  Store,
+  StoreListItem,
+  StoreSearchFilters,
+  StoreStats,
+  StoreWithDetails,
+  UpdateStoreRequest,
+} from "./interfaces";
+
+export class StoresClient {
+  /**
+   * Get all stores with optional filters
+   */
+  async getStores(filters?: StoreSearchFilters): Promise<StoreListItem[]> {
+    let query = supabase
+      .from("stores")
+      .select(
+        `
+        id,
+        name,
+        address,
+        store_images,
+        average_rating,
+        total_reviews,
+        opening_time,
+        closing_time
+      `
+      )
+      .eq("is_active", true);
+
+    // Apply filters
+    if (filters?.query) {
+      query = query.or(
+        `name.ilike.%${filters.query}%,description.ilike.%${filters.query}%`
+      );
+    }
+
+    if (filters?.min_rating) {
+      query = query.gte("average_rating", filters.min_rating);
+    }
+
+    // Apply sorting
+    if (filters?.sort_by) {
+      const ascending = filters.sort_order === "asc";
+      switch (filters.sort_by) {
+        case "rating":
+          query = query.order("average_rating", { ascending });
+          break;
+        case "name":
+          query = query.order("name", { ascending });
+          break;
+        case "newest":
+          query = query.order("created_at", { ascending });
+          break;
+        default:
+          query = query.order("name", { ascending: true });
+      }
+    } else {
+      query = query.order("average_rating", { ascending: false });
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    // Calculate if stores are currently open
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
+    const currentDay = now
+      .toLocaleDateString("en-US", {
+        weekday: "long",
+      })
+      .toLowerCase();
+
+    return (data || []).map((store) => ({
+      ...store,
+      is_open: this.isStoreOpen(
+        store.opening_time,
+        store.closing_time,
+        currentTime
+      ),
+      estimated_delivery_time: Math.floor(Math.random() * 30) + 15, // Mock delivery time
+    }));
+  }
+
+  /**
+   * Get store by ID with full details
+   */
+  async getStoreById(
+    storeId: string,
+    userId?: string
+  ): Promise<StoreWithDetails> {
+    const { data, error } = await supabase
+      .from("stores")
+      .select(
+        `
+        *,
+        owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no),
+        products(id, name, price, product_images, is_available, is_active),
+        recent_reviews:reviews(
+          id,
+          rating,
+          review_text,
+          created_at,
+          buyer:users!reviews_buyer_id_fkey(first_name, last_name)
+        )
+      `
+      )
+      .eq("id", storeId)
+      .eq("is_active", true)
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    // Check if favorited by current user
+    let is_favorited = false;
+    if (userId) {
+      const { data: favorite } = await supabase
+        .from("user_favorites")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("store_id", storeId)
+        .single();
+
+      is_favorited = !!favorite;
+    }
+
+    // Filter active products
+    const activeProducts = data.products?.filter((p: any) => p.is_active) || [];
+
+    // Format recent reviews
+    const formattedReviews =
+      data.recent_reviews?.slice(0, 5).map((review: any) => ({
+        ...review,
+        buyer_name: `${review.buyer.first_name} ${review.buyer.last_name}`,
+      })) || [];
+
+    return {
+      ...data,
+      products: activeProducts,
+      recent_reviews: formattedReviews,
+      is_favorited,
+      is_open: this.isStoreCurrentlyOpen(data),
+    };
+  }
+
+  /**
+   * Create new store (vendor only)
+   */
+  async createStore(
+    userId: string,
+    request: CreateStoreRequest
+  ): Promise<Store> {
+    const { data, error } = await supabase
+      .from("stores")
+      .insert({
+        user_id: userId,
+        ...request,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  /**
+   * Update store (vendor only)
+   */
+  async updateStore(
+    storeId: string,
+    request: UpdateStoreRequest
+  ): Promise<Store> {
+    const { data, error } = await supabase
+      .from("stores")
+      .update(request)
+      .eq("id", storeId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  /**
+   * Get store by user ID (vendor's own store)
+   */
+  async getStoreByUserId(userId: string): Promise<Store | null> {
+    const { data, error } = await supabase
+      .from("stores")
+      .select("*")
+      .eq("user_id", userId)
+      .single();
+
+    if (error && error.code !== "PGRST116") {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  /**
+   * Upload store images
+   */
+  async uploadStoreImages(storeId: string, files: File[]): Promise<string[]> {
+    const uploadPromises = files.map(async (file, index) => {
+      const fileExt = file.type?.split("/")[1] || "jpg";
+      const fileName = `${storeId}/image_${Date.now()}_${index}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("store-images")
+        .upload(fileName, file);
+
+      if (uploadError) {
+        throw new Error(uploadError.message);
+      }
+
+      const { data } = supabase.storage
+        .from("store-images")
+        .getPublicUrl(fileName);
+
+      return data.publicUrl;
+    });
+
+    const imageUrls = await Promise.all(uploadPromises);
+
+    // Update store with new images
+    const { data: store } = await supabase
+      .from("stores")
+      .select("store_images")
+      .eq("id", storeId)
+      .single();
+
+    const updatedImages = [...(store?.store_images || []), ...imageUrls];
+
+    await supabase
+      .from("stores")
+      .update({ store_images: updatedImages })
+      .eq("id", storeId);
+
+    return imageUrls;
+  }
+
+  /**
+   * Delete store image
+   */
+  async deleteStoreImage(storeId: string, imageUrl: string): Promise<void> {
+    // Remove from store_images array
+    const { data: store } = await supabase
+      .from("stores")
+      .select("store_images")
+      .eq("id", storeId)
+      .single();
+
+    if (store) {
+      const updatedImages = store.store_images.filter(
+        (img: string) => img !== imageUrl
+      );
+
+      await supabase
+        .from("stores")
+        .update({ store_images: updatedImages })
+        .eq("id", storeId);
+    }
+
+    // Delete from storage
+    const fileName = imageUrl.split("/").pop();
+    if (fileName) {
+      await supabase.storage
+        .from("store-images")
+        .remove([`${storeId}/${fileName}`]);
+    }
+  }
+
+  /**
+   * Get store statistics (vendor only)
+   */
+  async getStoreStats(storeId: string): Promise<StoreStats> {
+    // Get product count
+    const { data: products } = await supabase
+      .from("products")
+      .select("id")
+      .eq("store_id", storeId)
+      .eq("is_active", true);
+
+    // Get order stats
+    const { data: orders } = await supabase
+      .from("orders")
+      .select("total_amount")
+      .eq("store_id", storeId)
+      .eq("order_status", "delivered");
+
+    // Get review stats
+    const { data: store } = await supabase
+      .from("stores")
+      .select("average_rating, total_reviews")
+      .eq("id", storeId)
+      .single();
+
+    const totalRevenue =
+      orders?.reduce((sum, order) => sum + Number(order.total_amount), 0) || 0;
+
+    return {
+      total_products: products?.length || 0,
+      total_orders: orders?.length || 0,
+      total_revenue: totalRevenue,
+      average_rating: store?.average_rating || 0,
+      total_reviews: store?.total_reviews || 0,
+    };
+  }
+
+  /**
+   * Search stores by location
+   */
+  async searchStoresByLocation(
+    latitude: number,
+    longitude: number,
+    radiusKm: number = 10
+  ): Promise<StoreListItem[]> {
+    // This would typically use PostGIS functions in a real implementation
+    // For now, we'll return all stores and calculate distance client-side
+    const stores = await this.getStores();
+
+    return stores
+      .filter((store) => {
+        // Mock distance calculation - in real app, use proper geolocation
+        const distance = Math.random() * radiusKm;
+        return distance <= radiusKm;
+      })
+      .map((store) => ({
+        ...store,
+        distance: Math.random() * radiusKm,
+      }));
+  }
+
+  /**
+   * Helper function to check if store is open
+   */
+  private isStoreOpen(
+    openTime: string,
+    closeTime: string,
+    currentTime: string
+  ): boolean {
+    return currentTime >= openTime && currentTime <= closeTime;
+  }
+
+  /**
+   * Helper function to check if store is currently open
+   */
+  private isStoreCurrentlyOpen(store: Store): boolean {
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5);
+    const currentDay = now
+      .toLocaleDateString("en-US", {
+        weekday: "long",
+      })
+      .toLowerCase();
+
+    const isActiveDay = store.active_days.includes(currentDay);
+    const isOpenHours = this.isStoreOpen(
+      store.opening_time,
+      store.closing_time,
+      currentTime
+    );
+
+    return isActiveDay && isOpenHours;
+  }
+}
+
+export const storesClient = new StoresClient();

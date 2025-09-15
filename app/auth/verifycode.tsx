@@ -2,6 +2,11 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import {
+  showErrorToast,
+  showInfoToast,
+  showSuccessToast,
+} from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -15,7 +20,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import * as Animatable from "react-native-animatable";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const OTPInput = ({
@@ -98,7 +102,7 @@ export default function VerifyCodeScreen() {
   const handleVerify = () => {
     const enteredCode = code.join("");
     if (enteredCode.length !== 4) {
-      alert("Please enter the 4-digit code.");
+      showErrorToast("Incomplete Code", "Please enter the 4-digit code.");
       return;
     }
     Keyboard.dismiss();
@@ -107,10 +111,10 @@ export default function VerifyCodeScreen() {
     setTimeout(() => {
       setIsLoading(false);
       if (enteredCode === "1234") {
-        alert("Code verified successfully!");
+        showSuccessToast("Success", "Code verified successfully!");
         router.replace("/auth/login");
       } else {
-        alert("Invalid code. Try again.");
+        showErrorToast("Invalid Code", "Invalid code. Try again.");
         setCode(["", "", "", ""]);
       }
     }, 1500);
@@ -132,10 +136,7 @@ export default function VerifyCodeScreen() {
         >
           <ThemedView className="flex-1 bg-transparent">
             {/* Header */}
-            <Animatable.View
-              animation="fadeInDown"
-              className="pt-16 pb-10 px-6 items-center"
-            >
+            <View className="pt-16 pb-10 px-6 items-center">
               <TouchableOpacity
                 onPress={() => router.back()}
                 className="absolute left-6 top-8 bg-black/15 dark:bg-white/15 p-3 rounded-full"
@@ -173,12 +174,10 @@ export default function VerifyCodeScreen() {
               >
                 We’ve sent a verification code to your email
               </ThemedText>
-            </Animatable.View>
+            </View>
 
             {/* OTP Input */}
-            <Animatable.View
-              animation="fadeInUp"
-              delay={300}
+            <View
               className="flex-1 rounded-t-3xl px-6 pt-10 items-center"
               style={{
                 backgroundColor: colors.surface,
@@ -221,7 +220,9 @@ export default function VerifyCodeScreen() {
 
               {/* Resend code option */}
               <TouchableOpacity
-                onPress={() => alert("Resent code!")}
+                onPress={() =>
+                  showInfoToast("Code Sent", "Verification code resent!")
+                }
                 className="mt-6"
                 activeOpacity={0.7}
               >
@@ -232,7 +233,7 @@ export default function VerifyCodeScreen() {
                   Resend Code
                 </ThemedText>
               </TouchableOpacity>
-            </Animatable.View>
+            </View>
           </ThemedView>
         </LinearGradient>
       </KeyboardAvoidingView>
