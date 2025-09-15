@@ -5,45 +5,47 @@ import { SymbolViewProps, SymbolWeight } from "expo-symbols";
 import { ComponentProps } from "react";
 import { OpaqueColorValue, type StyleProp, type TextStyle } from "react-native";
 
-type IconMapping = Record<
-  SymbolViewProps["name"],
-  ComponentProps<typeof MaterialIcons>["name"]
->;
-type IconSymbolName = keyof typeof MAPPING;
+// type IconMapping = Record<
+//   SymbolViewProps["name"],
+//   ComponentProps<typeof MaterialIcons>["name"]
+// >;
+// type IconSymbolName = keyof typeof MAPPING;
 
 /**
  * Add your SF Symbols to Material Icons mappings here.
  * - see Material Icons in the [Icons Directory](https://icons.expo.fyi).
  * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
  */
-const MAPPING = {
-  "house.fill": "home",
-  "paperplane.fill": "send",
-  "chevron.left.forwardslash.chevron.right": "shopping-cart",
-  "chevron.right": "chevron-right",
-  "person.fill": "person",
-  "heart.fill": "favorite",
-  "star.fill": "star",
-  search: "search",
-  close: "close",
-  menu: "menu",
-  notification: "notifications",
-  settings: "settings",
-  help: "help",
-  info: "info",
-  email: "email",
-  phone: "phone",
-  lock: "lock",
-  visibility: "visibility",
-  "visibility-off": "visibility-off",
-  add: "add",
-  remove: "remove",
-  edit: "edit",
-  delete: "delete",
-  check: "check",
-  "arrow-back": "arrow-back",
-  "arrow-forward": "arrow-forward",
-} as IconMapping;
+// const MAPPING = {
+//   "house.fill": "home",
+//   "paperplane.fill": "send",
+//   "chevron.left.forwardslash.chevron.right": "shopping-cart",
+//   "chevron.right": "chevron-right",
+//   "person.fill": "person",
+//   "heart.fill": "favorite",
+//   "star.fill": "star",
+//   "location.fill": "location-on",
+//   "clock.fill": "history",
+//   "bell.fill": "notifications",
+//   "gearshape.fill": "settings",
+//   "questionmark.circle.fill": "help",
+//   "info.circle.fill": "info",
+//   search: "search",
+//   close: "close",
+//   menu: "menu",
+//   email: "email",
+//   phone: "phone",
+//   lock: "lock",
+//   visibility: "visibility",
+//   "visibility-off": "visibility-off",
+//   add: "add",
+//   remove: "remove",
+//   edit: "edit",
+//   delete: "delete",
+//   check: "check",
+//   "arrow-back": "arrow-back",
+//   "arrow-forward": "arrow-forward",
+// } as const;
 
 /**
  * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
@@ -56,18 +58,11 @@ export function IconSymbol({
   color,
   style,
 }: {
-  name: IconSymbolName;
+  name: ComponentProps<typeof MaterialIcons>["name"];
   size?: number;
   color: string | OpaqueColorValue;
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
-  return (
-    <MaterialIcons
-      color={color}
-      size={size}
-      name={MAPPING[name]}
-      style={style}
-    />
-  );
+  return <MaterialIcons color={color} size={size} name={name} style={style} />;
 }

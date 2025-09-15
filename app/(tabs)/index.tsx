@@ -1,14 +1,18 @@
+import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { HeroSection } from "@/components/HeroSection";
 import { Product, ProductCard } from "@/components/ProductCard";
+import { RoleBasedNavigationTest } from "@/components/RoleBasedNavigationTest";
+import { RoleSwitcherTest } from "@/components/RoleSwitcherTest";
 import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlatGrid } from "react-native-super-grid";
 
@@ -18,8 +22,7 @@ const mockProducts: Product[] = [
     id: "1",
     name: "Fresh Samosa",
     price: 15,
-    image:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=1",
     vendor: "Sharma Snacks",
     category: "Snacks",
     rating: 4.5,
@@ -30,8 +33,7 @@ const mockProducts: Product[] = [
     id: "2",
     name: "Masala Chai",
     price: 10,
-    image:
-      "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=2",
     vendor: "Chai Corner",
     category: "Beverages",
     rating: 4.8,
@@ -42,8 +44,7 @@ const mockProducts: Product[] = [
     id: "3",
     name: "Veg Thali",
     price: 80,
-    image:
-      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=3",
     vendor: "Home Kitchen",
     category: "Meals",
     rating: 4.3,
@@ -54,8 +55,7 @@ const mockProducts: Product[] = [
     id: "4",
     name: "Pani Puri",
     price: 25,
-    image:
-      "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=4",
     vendor: "Street Delights",
     category: "Street Food",
     rating: 4.6,
@@ -66,8 +66,7 @@ const mockProducts: Product[] = [
     id: "5",
     name: "Fresh Fruit Juice",
     price: 30,
-    image:
-      "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=5",
     vendor: "Juice Junction",
     category: "Beverages",
     rating: 4.4,
@@ -78,8 +77,7 @@ const mockProducts: Product[] = [
     id: "6",
     name: "Chicken Biryani",
     price: 120,
-    image:
-      "https://images.unsplash.com/photo-1563379091339-03246963d51a?w=300&h=200&fit=crop",
+    image: "https://picsum.photos/300/200?random=6",
     vendor: "Biryani House",
     category: "Meals",
     rating: 4.7,
@@ -111,13 +109,13 @@ export default function HomeScreen() {
         (product) =>
           product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           product.vendor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.category.toLowerCase().includes(searchQuery.toLowerCase()),
+          product.category.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
     if (selectedCategory !== "All") {
       filtered = filtered.filter(
-        (product) => product.category === selectedCategory,
+        (product) => product.category === selectedCategory
       );
     }
 
@@ -132,13 +130,14 @@ export default function HomeScreen() {
   const handleAddToCart = (product: Product) => {
     if (!isAuthenticated) {
       // Show login prompt for non-authenticated users
-      Alert.alert("Login Required", "Please log in to add items to your cart", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Login", onPress: () => router.push("/auth/login") },
-      ]);
+      showInfoToast(
+        "Login Required",
+        "Please log in to add items to your cart"
+      );
+      setTimeout(() => router.push("/auth/login"), 1000);
     } else {
       // Add to cart logic for authenticated users
-      Alert.alert("Success", `${product.name} added to cart!`);
+      showSuccessToast("Success", `${product.name} added to cart!`);
     }
   };
 
@@ -163,6 +162,12 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
+          {/* Role-based Navigation Test */}
+          <View className="px-4 pt-4">
+            <RoleBasedNavigationTest />
+            <RoleSwitcherTest />
+          </View>
+
           {/* Hero Section */}
           <View className="pt-4">
             <HeroSection onExplorePress={handleExplorePress} />
@@ -211,6 +216,7 @@ export default function HomeScreen() {
           </ThemedView>
         </ScrollView>
       </ThemedView>
+      <ChatFloatingButton />
     </SafeAreaView>
   );
 }

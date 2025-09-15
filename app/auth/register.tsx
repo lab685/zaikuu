@@ -3,21 +3,26 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Entypo, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { supabase } from "@/utils/supabase";
+import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
+import {
+  Entypo,
+  FontAwesome5,
+  Ionicons,
+  MaterialIcons,
+} from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-  Alert,
   Linking,
   Platform,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import * as Animatable from "react-native-animatable";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
@@ -41,7 +46,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { register: registerUser } = useAuth();
+  const { register: registerUser, signInWithGoogle } = useAuth();
 
   const {
     control,
@@ -59,8 +64,8 @@ export default function RegisterScreen() {
 
   const onSubmit = async (data: RegisterFormData) => {
     if (!acceptedTerms) {
-      Alert.alert(
-        "Error",
+      showErrorToast(
+        "Terms Required",
         "You must accept Terms and Conditions and Privacy Policy."
       );
       return;
@@ -73,13 +78,58 @@ export default function RegisterScreen() {
       data.password
     );
     if (success) {
-      Alert.alert("Success", "Account created successfully!", [
-        { text: "OK", onPress: () => router.back() },
-      ]);
+      showSuccessToast("Success", "Account created successfully!");
+      router.back();
     } else {
-      Alert.alert(
-        "Error",
+      showErrorToast(
+        "Registration Failed",
         "Email already exists. Please use a different email."
+      );
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!acceptedTerms) {
+      showErrorToast(
+        "Terms Required",
+        "You must accept Terms and Conditions and Privacy Policy."
+      );
+      return;
+    }
+
+    try {
+      const result = await signInWithGoogle();
+
+      if (result.success && result.user) {
+        // Check if user exists in our system
+        const { data: existingUser } = await supabase
+          .from("users")
+          .select("*")
+          .eq("email", result.user.email)
+          .single();
+
+        if (existingUser) {
+          // User exists, complete sign-in
+          showSuccessToast("Success", "Welcome back!");
+          router.replace("/(tabs)");
+        } else {
+          // New user, redirect to role selection
+          router.push({
+            pathname: "/auth/role-selection",
+            params: { googleUser: JSON.stringify(result.user) },
+          });
+        }
+      } else {
+        showErrorToast(
+          "Sign-in Failed",
+          result.error || "Google sign-in failed"
+        );
+      }
+    } catch (error) {
+      console.error("Google sign-in error:", error);
+      showErrorToast(
+        "Error",
+        "An unexpected error occurred. Please try again."
       );
     }
   };
@@ -168,10 +218,7 @@ export default function RegisterScreen() {
       >
         <ThemedView className="flex-1 bg-transparent">
           {/* Header */}
-          <Animatable.View
-            animation="slideInDown"
-            className="pt-16 pb-6 px-6 items-center"
-          >
+          <View className="pt-16 pb-6 px-6 items-center">
             <TouchableOpacity
               onPress={() => router.back()}
               className="absolute left-6 top-8 p-3 rounded-full"
@@ -210,12 +257,10 @@ export default function RegisterScreen() {
             >
               Create your account to get started
             </ThemedText>
-          </Animatable.View>
+          </View>
 
           {/* Registration Form */}
-          <Animatable.View
-            animation="slideInUp"
-            delay={300}
+          <View
             className="flex-1 rounded-t-3xl px-6 pt-6"
             style={{
               backgroundColor:
@@ -322,7 +367,7 @@ export default function RegisterScreen() {
               </View>
 
               {/* Register Button */}
-              <Animatable.View animation="fadeInUp" delay={900}>
+              <View>
                 <TouchableOpacity
                   onPress={handleSubmit(onSubmit)}
                   disabled={isSubmitting}
@@ -337,14 +382,52 @@ export default function RegisterScreen() {
                     {isSubmitting ? "Creating Account..." : "Create Account"}
                   </ThemedText>
                 </TouchableOpacity>
-              </Animatable.View>
+              </View>
+
+              {/* Divider */}
+              <View className="flex-row items-center mb-4">
+                <View
+                  className="flex-1 h-px"
+                  style={{ backgroundColor: colors.border }}
+                />
+                <ThemedText
+                  className="mx-4 text-sm"
+                  style={{ color: colors.onSurface + "AA" }}
+                >
+                  OR
+                </ThemedText>
+                <View
+                  className="flex-1 h-px"
+                  style={{ backgroundColor: colors.border }}
+                />
+              </View>
+
+              {/* Google Sign-In Button */}
+              <View>
+                <TouchableOpacity
+                  onPress={handleGoogleSignIn}
+                  disabled={isSubmitting}
+                  className="py-4 rounded-2xl mb-4 flex-row items-center justify-center"
+                  style={{
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    opacity: isSubmitting ? 0.8 : 1,
+                  }}
+                  activeOpacity={0.9}
+                >
+                  <FontAwesome5 name="google" size={20} color="#4285F4" />
+                  <ThemedText
+                    className="ml-3 font-semibold text-lg"
+                    style={{ color: colors.onSurface }}
+                  >
+                    Continue with Google
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
 
               {/* Login Link */}
-              <Animatable.View
-                animation="fadeInUp"
-                delay={1000}
-                className="flex-row justify-center pb-6"
-              >
+              <View className="flex-row justify-center pb-6">
                 <ThemedText
                   className="opacity-70"
                   style={{ color: colors.onSurface + "99" }}
@@ -359,9 +442,9 @@ export default function RegisterScreen() {
                     Sign In
                   </ThemedText>
                 </TouchableOpacity>
-              </Animatable.View>
+              </View>
             </KeyboardAwareScrollView>
-          </Animatable.View>
+          </View>
         </ThemedView>
       </LinearGradient>
     </SafeAreaView>

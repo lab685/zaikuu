@@ -1,12 +1,12 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Image } from "expo-image";
+import { OptimizedImage } from "@/utils/imageOptimizer";
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Dimensions, TouchableOpacity, View } from "react-native";
-import * as Animatable from "react-native-animatable";
+import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { AnimatedIcons } from "./ui/AnimatedIcon";
 
 const { width } = Dimensions.get("window");
 const cardWidth = (width - 48) / 2; // 2 columns with padding
@@ -40,12 +40,7 @@ export function ProductCard({
   const colors = Colors[colorScheme ?? "light"];
 
   return (
-    <Animatable.View
-      animation="fadeInUp"
-      delay={index * 100}
-      duration={600}
-      className="flex-1"
-    >
+    <View className="flex-1">
       <TouchableOpacity
         onPress={() => onPress(product)}
         className="mb-4"
@@ -54,11 +49,16 @@ export function ProductCard({
         <ThemedView className="rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
           {/* Product Image */}
           <View className="relative">
-            <Image
+            <OptimizedImage
               source={{ uri: product.image }}
               style={{ width: "100%", height: 140 }}
               contentFit="cover"
-              className="bg-gray-100 dark:bg-gray-800"
+              optimization={{
+                width: 400,
+                height: 300,
+                quality: 0.8,
+                format: "jpeg",
+              }}
             />
 
             {/* Stock Status Badge */}
@@ -74,11 +74,9 @@ export function ProductCard({
 
             {/* Rating */}
             <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
-              <AnimatedIcons.Pulse
-                name="house.fill"
-                size={12}
-                color="#FFD700"
-              />
+              <StaticBottomTabIcon focused={false} size={12}>
+                <Ionicons name="star" size={12} color="#FFD700" />
+              </StaticBottomTabIcon>
               <ThemedText className="text-white text-xs ml-1 font-medium">
                 {product.rating.toFixed(1)}
               </ThemedText>
@@ -110,20 +108,19 @@ export function ProductCard({
               {onAddToCart && product.inStock && (
                 <TouchableOpacity
                   onPress={() => onAddToCart(product)}
-                  className="bg-primary-500 p-2 rounded-full"
+                  className="p-2 rounded-full"
+                  style={{ backgroundColor: colors.primary }}
                   activeOpacity={0.8}
                 >
-                  <AnimatedIcons.ZoomIn
-                    name="house.fill"
-                    size={16}
-                    color="white"
-                  />
+                  <StaticBottomTabIcon focused={false} size={16}>
+                    <Ionicons name="add" size={16} color="white" />
+                  </StaticBottomTabIcon>
                 </TouchableOpacity>
               )}
             </View>
           </View>
         </ThemedView>
       </TouchableOpacity>
-    </Animatable.View>
+    </View>
   );
 }
