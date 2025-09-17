@@ -20,7 +20,6 @@ import { imageOptimizer } from "@/utils/imageOptimizer";
 import { offlineManager } from "@/utils/offlineManager";
 import { MemoryMonitor } from "@/utils/performanceMonitor";
 import { getToastConfig } from "@/utils/toastUtils";
-import { useReactQueryDevTools } from "@dev-plugins/react-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -61,8 +60,6 @@ export default function RootLayout() {
       }),
     []
   );
-
-  useReactQueryDevTools(queryClient);
 
   // Initialize performance optimizations
   React.useEffect(() => {
