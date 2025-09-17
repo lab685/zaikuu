@@ -44,7 +44,7 @@ export function withAuth<P extends object>(
           <View className="bg-primary-500 px-6 py-3 rounded-lg">
             <ThemedText
               className="text-white font-semibold"
-              onPress={() => router.push("/auth/login")}
+              onPress={() => router.push("/login")}
             >
               Go to Login
             </ThemedText>
@@ -65,7 +65,7 @@ export function withAuth<P extends object>(
           <View className="bg-primary-500 px-6 py-3 rounded-lg">
             <ThemedText
               className="text-white font-semibold"
-              onPress={() => router.push("/auth/role-selection")}
+              onPress={() => router.push("/role")}
             >
               Go to Role Selection
             </ThemedText>

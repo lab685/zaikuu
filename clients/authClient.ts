@@ -1,24 +1,20 @@
-import { RegisterPayload } from "@/models";
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabase";
+import { LoginInteraction, RegisterInteraction } from "@/models/authModel";
 
-export const login = async (email: string, password: string) => {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
+export const login = async (payload: LoginInteraction) => {
+  const { data, error } = await supabase.auth.signInWithPassword(payload);
 
   if (error) throw error;
   return data;
 };
 
-export const register = async (payload: RegisterPayload) => {
+export const register = async (payload: RegisterInteraction) => {
   const { data, error } = await supabase.auth.signUp({
     email: payload.email,
     password: payload.password,
     options: {
       data: {
-        first_name: payload.firstName,
-        last_name: payload.lastName,
+        name: payload.name,
         phone: payload.phone,
       },
     },
@@ -28,7 +24,16 @@ export const register = async (payload: RegisterPayload) => {
   return data;
 };
 
-export const getCurrentUser = async () => {
+export const logout = async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    console.error("Logout failed:", error.message);
+  } else {
+    console.log("Logged out successfully");
+  }
+};
+
+export const getAuthUser = async () => {
   const {
     data: { session },
     error,
@@ -37,4 +42,10 @@ export const getCurrentUser = async () => {
   if (error) throw error;
 
   return session?.user ?? null;
+};
+
+export const getUserId = async () => {
+  const user = await getAuthUser();
+  if (!user) throw new Error("User not found");
+  return user.id;
 };
