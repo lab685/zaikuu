@@ -1,14 +1,24 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useLogin, useLogout } from "@/hooks";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 
 export function VendorLoginVerification() {
-  const { login, user, logout } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { mutateAsync: login } = useLogin();
+  const { mutateAsync: logout } = useLogout();
+
+  const handleLogout = async () => {
+    await logout();
+  };
 
   const testVendorLogin = async () => {
     try {
-      const success = await login("vendor@example.com", "vendor123");
+      const success = await login({
+        email: "vendor@example.com",
+        password: "vendor123",
+      });
       if (success) {
         showSuccessToast(
           "✅ Vendor Login Test",
@@ -27,7 +37,10 @@ export function VendorLoginVerification() {
 
   const testStudentLogin = async () => {
     try {
-      const success = await login("john@example.com", "password123");
+      const success = await login({
+        email: "john@example.com",
+        password: "password123",
+      });
       if (success) {
         showSuccessToast(
           "✅ Student Login Test",
@@ -86,7 +99,10 @@ export function VendorLoginVerification() {
         </Pressable>
 
         {user && (
-          <Pressable onPress={logout} className="bg-gray-500 px-4 py-3 rounded">
+          <Pressable
+            onPress={handleLogout}
+            className="bg-gray-500 px-4 py-3 rounded"
+          >
             <Text className="text-white text-center font-semibold">
               🚪 Logout
             </Text>

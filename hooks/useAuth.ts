@@ -12,11 +12,14 @@ import type {
   RoleSelectionRequest,
   UpdatePasswordRequest,
 } from "@/api/auth/interfaces";
+import { getItemWithExpiry, setItemWithExpiry } from "@/helpers/auth-helpers";
 import { UserType } from "@/models";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useGoogleAuth() {
   const queryClient = useQueryClient();
+  const { handleSetToken } = useGetToken();
 
   return useMutation({
     mutationFn: (request: GoogleAuthRequest) =>
@@ -24,18 +27,21 @@ export function useGoogleAuth() {
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "user"], data.user);
       queryClient.setQueryData(["auth", "session"], data.session);
+      handleSetToken(data.session.access_token);
     },
   });
 }
 
 export function useLogin() {
   const queryClient = useQueryClient();
+  const { handleSetToken } = useGetToken();
 
   return useMutation({
     mutationFn: (request: LoginRequest) => authClient.signIn(request),
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "user"], data.user);
       queryClient.setQueryData(["auth", "session"], data.session);
+      handleSetToken(data.session.access_token);
     },
   });
 }
@@ -66,11 +72,13 @@ export function useUpdateUserRole() {
 
 export function useLogout() {
   const queryClient = useQueryClient();
+  const { handleDestroyToken } = useGetToken();
 
   return useMutation({
     mutationFn: () => authClient.signOut(),
     onSuccess: () => {
       queryClient.clear();
+      handleDestroyToken();
     },
   });
 }
@@ -129,3 +137,37 @@ export function useValidateUserRole() {
     }) => authClient.validateUserRole(userId, userType),
   });
 }
+
+export const useGetToken = () => {
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({
+    // Here using customQuery would lead to a circular dependency as handling events in BB requires these hooks
+    queryFn: () => getItemWithExpiry("token"),
+    queryKey: ["token"],
+  });
+  const { mutateAsync, isPending } = useMutation({
+    // Here using customMutation would lead to a circular dependency as handling events in BB requires these hooks
+    mutationFn: ({ token }: { token: string }) =>
+      setItemWithExpiry("token", token, 60),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["token"] });
+    },
+  });
+  const { mutateAsync: handleDestroyToken, isPending: isTokenRemovalPending } =
+    useMutation({
+      // Here using customMutation would lead to a circular dependency as handling events in BB requires these hooks
+      mutationFn: () => AsyncStorage.removeItem("token"),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["token"] });
+      },
+    });
+  return {
+    handleSetToken: (token: string) => mutateAsync({ token }),
+    token: data,
+    pendingUpdateToken: isPending,
+    isLoadingToken: isLoading,
+    authState: Boolean(data),
+    handleDestroyToken,
+    isTokenRemovalPending,
+  };
+};

@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -70,11 +70,10 @@ const mockCartItems: CartItem[] = [
 export default function CartScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data, isLoading } = useCurrentUser();
+  const user = data?.user;
 
   const [cartItems, setCartItems] = useState<CartItem[]>(mockCartItems);
-  const [loading, setLoading] = useState(false);
-
   const updateQuantity = (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) {
       removeItem(itemId);
@@ -313,7 +312,7 @@ export default function CartScreen() {
               Add some delicious items from our vendors to get started
             </ThemedText>
             <TouchableOpacity
-              onPress={() => router.push("/(tabs)/")}
+              onPress={() => router.push("/(tabs)")}
               className="bg-primary-500 px-8 py-3 rounded-2xl"
             >
               <ThemedText className="text-white font-semibold">
@@ -386,7 +385,7 @@ export default function CartScreen() {
               {/* Checkout Button */}
               <TouchableOpacity
                 onPress={handleCheckout}
-                disabled={availableItems.length === 0 || loading}
+                disabled={availableItems.length === 0 || isLoading}
                 className={`py-4 rounded-2xl ${
                   availableItems.length === 0
                     ? "bg-gray-300 dark:bg-gray-600"
@@ -398,7 +397,7 @@ export default function CartScreen() {
                     availableItems.length === 0 ? "text-gray-500" : "text-white"
                   }`}
                 >
-                  {loading
+                  {isLoading
                     ? "Processing..."
                     : `Proceed to Checkout • ₹${total.toFixed(2)}`}
                 </ThemedText>

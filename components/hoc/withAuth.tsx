@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useGetToken } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { router } from "expo-router";
 import React from "react";
@@ -11,7 +11,8 @@ export function withAuth<P extends object>(
   WrappedComponent: React.ComponentType<P>
 ) {
   return function AuthenticatedComponent(props: P) {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { authState: isAuthenticated, isLoadingToken: isLoading } =
+      useGetToken();
     const colorScheme = useColorScheme();
     const colors = Colors[colorScheme ?? "light"];
 

@@ -1,10 +1,12 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useGetToken } from "@/hooks";
 import { UserType } from "@/models";
 import React from "react";
 import { Text, View } from "react-native";
 
 export function RoleBasedNavigationTest() {
-  const { user, isAuthenticated } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { authState: isAuthenticated } = useGetToken();
 
   if (!isAuthenticated || !user) {
     return (

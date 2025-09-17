@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -106,7 +106,8 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [product] = useState<ProductDetails>(mockProduct);
   const [quantity, setQuantity] = useState(1);
@@ -122,7 +123,7 @@ export default function ProductDetailScreen() {
         "Login Required",
         "Please log in to add items to your cart"
       );
-      setTimeout(() => router.push("/auth/login"), 1000);
+      setTimeout(() => router.push("/(auth)/login"), 1000);
       return;
     }
 
@@ -137,7 +138,7 @@ export default function ProductDetailScreen() {
   const handleOrderNow = () => {
     if (!user) {
       showInfoToast("Login Required", "Please log in to place an order");
-      setTimeout(() => router.push("/auth/login"), 1000);
+      setTimeout(() => router.push("/(auth)/login"), 1000);
       return;
     }
 

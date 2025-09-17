@@ -4,9 +4,8 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorLoginVerification } from "@/components/VendorLoginVerification";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useGoogleAuth, useLogin } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { supabase } from "@/utils/supabase";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,8 +36,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { login, signInWithGoogle } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const { mutateAsync: signIn, isPending: isLoading } = useLogin();
+  const { mutateAsync: googleSignIn } = useGoogleAuth();
 
   // React Hook Form
   const {
@@ -50,13 +49,14 @@ export default function LoginScreen() {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    setIsLoading(true);
-    const success = await login(data.email, data.password);
-    setIsLoading(false);
+    const success = await signIn({
+      email: data.email,
+      password: data.password,
+    });
 
     if (success) {
       showSuccessToast("Success", "Login successful!");
-      router.back();
+      router.navigate('/(tabs)');
     } else {
       showErrorToast(
         "Login Failed",
@@ -66,45 +66,39 @@ export default function LoginScreen() {
   };
 
   const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-
-    try {
-      const result = await signInWithGoogle();
-
-      if (result.success && result.user) {
-        // Check if user exists in our system
-        const { data: existingUser } = await supabase
-          .from("users")
-          .select("*")
-          .eq("email", result.user.email)
-          .single();
-
-        if (existingUser) {
-          // User exists, complete sign-in
-          showSuccessToast("Success", "Welcome back!");
-          router.replace("/(tabs)");
-        } else {
-          // New user, redirect to role selection
-          router.push({
-            pathname: "/auth/role-selection",
-            params: { googleUser: JSON.stringify(result.user) },
-          });
-        }
-      } else {
-        showErrorToast(
-          "Sign-in Failed",
-          result.error || "Google sign-in failed"
-        );
-      }
-    } catch (error) {
-      console.error("Google sign-in error:", error);
-      showErrorToast(
-        "Error",
-        "An unexpected error occurred. Please try again."
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    // try {
+    // const result = await googleSignIn({});
+    //   if (result.success && result.user) {
+    //     // Check if user exists in our system
+    //     const { data: existingUser } = await supabase
+    //       .from("users")
+    //       .select("*")
+    //       .eq("email", result.user.email)
+    //       .single();
+    //     if (existingUser) {
+    //       // User exists, complete sign-in
+    //       showSuccessToast("Success", "Welcome back!");
+    //       router.replace("/(tabs)");
+    //     } else {
+    //       // New user, redirect to role selection
+    //       router.push({
+    //         pathname: "/auth/role-selection",
+    //         params: { googleUser: JSON.stringify(result.user) },
+    //       });
+    //     }
+    //   } else {
+    //     showErrorToast(
+    //       "Sign-in Failed",
+    //       result.error || "Google sign-in failed"
+    //     );
+    //   }
+    // } catch (error) {
+    //   console.error("Google sign-in error:", error);
+    //   showErrorToast(
+    //     "Error",
+    //     "An unexpected error occurred. Please try again."
+    //   );
+    // }
   };
 
   return (

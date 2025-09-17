@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useCreateStore,
   useDeleteStoreImage,
@@ -31,8 +31,9 @@ interface StoreFormData {
 }
 
 export default function StoreInfoScreen() {
-  const { user } = useAuth();
-  const { data: store, isLoading } = useStoreByUser(user?.id || "");
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { data: store, isLoading } = useStoreByUser(user?.user_id || "");
   const createStoreMutation = useCreateStore();
   const updateStoreMutation = useUpdateStore();
   const deleteImageMutation = useDeleteStoreImage();
@@ -86,7 +87,7 @@ export default function StoreInfoScreen() {
         showSuccessToast("Success", "Store information updated successfully");
       } else {
         await createStoreMutation.mutateAsync({
-          userId: user!.id,
+          userId: user!.user_id,
           data: {
             name: formData.name,
             description: formData.description,

@@ -2,7 +2,7 @@ import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useMarkAllNotificationsAsRead,
@@ -26,7 +26,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function NotificationsScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -37,7 +38,7 @@ export default function NotificationsScreen() {
     data: notifications = [],
     isLoading,
     refetch,
-  } = useNotifications(user?.id || "", {
+  } = useNotifications(user?.user_id || "", {
     status: filter === "unread" ? NotificationStatus.UNREAD : undefined,
     sort_by: "created_at",
     sort_order: "desc",
@@ -58,7 +59,7 @@ export default function NotificationsScreen() {
       try {
         await updateNotification.mutateAsync({
           notificationId: notification.id,
-          userId: user?.id || "",
+          userId: user?.user_id || "",
           data: { status: NotificationStatus.READ },
         });
       } catch (error) {
@@ -102,10 +103,10 @@ export default function NotificationsScreen() {
   };
 
   const handleMarkAllAsRead = async () => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     try {
-      await markAllAsRead.mutateAsync(user.id);
+      await markAllAsRead.mutateAsync(user.user_id);
       showSuccessToast("Success", "All notifications marked as read");
     } catch (error) {
       console.error("Failed to mark all as read:", error);

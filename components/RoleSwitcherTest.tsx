@@ -1,11 +1,13 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useLogout } from "@/hooks";
 import { UserType } from "@/models";
 import { showInfoToast } from "@/utils/toastUtils";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 
 export function RoleSwitcherTest() {
-  const { user, logout } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { mutateAsync: logout } = useLogout();
 
   const handleRoleSwitch = () => {
     showInfoToast(

@@ -2,17 +2,19 @@
 // NOTIFICATION SETUP HOOK
 // ==================================================================
 
-import { useAuth } from "@/contexts/AuthContext";
 import { notificationService } from "@/utils/notificationService";
 import { useEffect } from "react";
+import { useCurrentUser, useGetToken } from "./useAuth";
 
 export function useNotificationSetup() {
-  const { user, isAuthenticated } = useAuth();
+  const { authState: isAuthenticated } = useGetToken();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   useEffect(() => {
-    if (isAuthenticated && user?.id) {
+    if (isAuthenticated && user?.user_id) {
       // Initialize notification service for the authenticated user
-      notificationService.initialize(user.id).catch((error) => {
+      notificationService.initialize(user.user_id).catch((error) => {
         console.error("Failed to initialize notification service:", error);
       });
 
@@ -23,7 +25,7 @@ export function useNotificationSetup() {
         });
       };
     }
-  }, [isAuthenticated, user?.id]);
+  }, [isAuthenticated, user?.user_id]);
 
   // Return notification service methods for manual use if needed
   return {

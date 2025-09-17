@@ -1,8 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
 import {
+  useCurrentUser,
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from "@/hooks";
@@ -26,7 +26,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function NotificationsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [quietHoursStart, setQuietHoursStart] = useState("22:00");
   const [quietHoursEnd, setQuietHoursEnd] = useState("08:00");
@@ -35,7 +36,7 @@ export default function NotificationsScreen() {
     data: preferences,
     isLoading,
     refetch,
-  } = useNotificationPreferences(user?.id || "");
+  } = useNotificationPreferences(user?.user_id || "");
 
   const updatePreferences = useUpdateNotificationPreferences();
 
@@ -47,13 +48,13 @@ export default function NotificationsScreen() {
   }, [preferences]);
 
   const handleToggle = async (key: string, value?: boolean) => {
-    if (!user?.id || !preferences) return;
+    if (!user?.user_id || !preferences) return;
 
     const newValue = value !== undefined ? value : !preferences[key];
 
     try {
       const updatedPreferences = await updatePreferences.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         preferences: {
           [key]: newValue,
         },
@@ -70,11 +71,11 @@ export default function NotificationsScreen() {
   };
 
   const handleQuietHoursToggle = async () => {
-    if (!user?.id || !preferences) return;
+    if (!user?.user_id || !preferences) return;
 
     try {
       const updatedPreferences = await updatePreferences.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         preferences: {
           quiet_hours_enabled: !preferences.quiet_hours_enabled,
           quiet_hours_start: quietHoursStart,
@@ -310,16 +311,16 @@ export default function NotificationsScreen() {
           <View className="px-4 pb-8">
             <TouchableOpacity
               onPress={async () => {
-                if (!user?.id) return;
+                if (!user?.user_id) return;
                 try {
                   const updatedPreferences =
                     await updatePreferences.mutateAsync({
-                      userId: user.id,
+                      userId: user.user_id,
                       preferences: {
                         push_notifications: true,
                         email_notifications: false,
                         order_updates: true,
-                        new_orders: user.user_type === "vendor",
+                        new_orders: user.user_type === 1,
                         chat_messages: true,
                         system_announcements: true,
                         store_updates: false,
@@ -350,11 +351,11 @@ export default function NotificationsScreen() {
 
             <TouchableOpacity
               onPress={async () => {
-                if (!user?.id) return;
+                if (!user?.user_id) return;
                 try {
                   const updatedPreferences =
                     await updatePreferences.mutateAsync({
-                      userId: user.id,
+                      userId: user.user_id,
                       preferences: {
                         push_notifications: false,
                         email_notifications: false,

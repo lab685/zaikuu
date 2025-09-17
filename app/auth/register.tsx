@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRegister } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { supabase } from "@/utils/supabase";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
@@ -46,7 +46,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { register: registerUser, signInWithGoogle } = useAuth();
+  const { mutateAsync: registerUser } = useRegister();
 
   const {
     control,
@@ -71,12 +71,14 @@ export default function RegisterScreen() {
       return;
     }
 
-    const success = await registerUser(
-      data.name,
-      data.email,
-      data.phone,
-      data.password
-    );
+    const success = await registerUser({
+      first_name: data.name.split(" ")[0],
+      last_name: data.name.split(" ")[1] ?? "",
+      email: data.email,
+      phone_no: data.phone,
+      user_type: 0,
+      password: data.password,
+    });
     if (success) {
       showSuccessToast("Success", "Account created successfully!");
       router.back();
@@ -97,41 +99,41 @@ export default function RegisterScreen() {
       return;
     }
 
-    try {
-      const result = await signInWithGoogle();
+    // try {
+    //   const result = await signInWithGoogle();
 
-      if (result.success && result.user) {
-        // Check if user exists in our system
-        const { data: existingUser } = await supabase
-          .from("users")
-          .select("*")
-          .eq("email", result.user.email)
-          .single();
+    //   if (result.success && result.user) {
+    //     // Check if user exists in our system
+    //     const { data: existingUser } = await supabase
+    //       .from("users")
+    //       .select("*")
+    //       .eq("email", result.user.email)
+    //       .single();
 
-        if (existingUser) {
-          // User exists, complete sign-in
-          showSuccessToast("Success", "Welcome back!");
-          router.replace("/(tabs)");
-        } else {
-          // New user, redirect to role selection
-          router.push({
-            pathname: "/auth/role-selection",
-            params: { googleUser: JSON.stringify(result.user) },
-          });
-        }
-      } else {
-        showErrorToast(
-          "Sign-in Failed",
-          result.error || "Google sign-in failed"
-        );
-      }
-    } catch (error) {
-      console.error("Google sign-in error:", error);
-      showErrorToast(
-        "Error",
-        "An unexpected error occurred. Please try again."
-      );
-    }
+    //     if (existingUser) {
+    //       // User exists, complete sign-in
+    //       showSuccessToast("Success", "Welcome back!");
+    //       router.replace("/(tabs)");
+    //     } else {
+    //       // New user, redirect to role selection
+    //       router.push({
+    //         pathname: "/auth/role-selection",
+    //         params: { googleUser: JSON.stringify(result.user) },
+    //       });
+    //     }
+    //   } else {
+    //     showErrorToast(
+    //       "Sign-in Failed",
+    //       result.error || "Google sign-in failed"
+    //     );
+    //   }
+    // } catch (error) {
+    //   console.error("Google sign-in error:", error);
+    //   showErrorToast(
+    //     "Error",
+    //     "An unexpected error occurred. Please try again."
+    //   );
+    // }
   };
 
   const RenderInput = ({

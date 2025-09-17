@@ -15,7 +15,9 @@ import type {
   ResetPasswordRequest,
   RoleSelectionRequest,
   UpdatePasswordRequest,
+  User,
 } from "./interfaces";
+import { AuthUser } from "@supabase/supabase-js";
 
 export class AuthClient {
   /**
@@ -40,7 +42,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError && profileError.code !== "PGRST116") {
@@ -141,7 +143,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError) {
@@ -186,7 +188,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .insert({
-        id: data.user.id,
+        user_id: data.user.id,
         email: request.email,
         first_name: request.first_name,
         last_name: request.last_name,
@@ -267,7 +269,7 @@ export class AuthClient {
       .select(
         "user_type, student_id, vendor_business_name, vendor_license_number"
       )
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {
@@ -316,7 +318,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError) {
@@ -369,12 +371,24 @@ export class AuthClient {
   /**
    * Get current user
    */
-  async getCurrentUser() {
+  async getCurrentUser(): Promise<{ user: User; supabaseUser: AuthUser }> {
     const { data, error } = await supabase.auth.getUser();
     if (error) {
       throw new Error(error.message);
     }
-    return data.user;
+
+    // Get user profile
+    const { data: profile, error: profileError } = await supabase
+      .from("users")
+      .select("*")
+      .eq("user_id", data.user.id)
+      .single();
+
+    if (profileError) {
+      throw new Error(profileError.message);
+    }
+
+    return { user: profile, supabaseUser: data.user };
   }
 }
 

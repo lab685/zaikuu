@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useChatMessages,
   useChatMessagesSubscription,
@@ -97,7 +97,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
 export default function ChatScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -122,27 +123,27 @@ export default function ChatScreen() {
       }, 100);
 
       // Mark as read if not from current user
-      if (payload.new.sender_id !== user?.id && chatRoom?.id) {
+      if (payload.new.sender_id !== user?.user_id && chatRoom?.id) {
         markAsRead.mutate({
           roomId: chatRoom.id,
-          userId: user?.id || "",
+          userId: user?.user_id || "",
         });
       }
     },
-    [user?.id, chatRoom?.id, markAsRead]
+    [user?.user_id, chatRoom?.id, markAsRead]
   );
 
   useChatMessagesSubscription(chatRoom?.id || "", handleNewMessage);
 
   // Mark messages as read when entering chat
   useEffect(() => {
-    if (chatRoom?.id && user?.id) {
+    if (chatRoom?.id && user?.user_id) {
       markAsRead.mutate({
         roomId: chatRoom.id,
-        userId: user.id,
+        userId: user.user_id,
       });
     }
-  }, [chatRoom?.id, user?.id, markAsRead]);
+  }, [chatRoom?.id, user?.user_id, markAsRead]);
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {
@@ -163,7 +164,7 @@ export default function ChatScreen() {
     try {
       await sendMessage.mutateAsync({
         roomId: chatRoom.id,
-        senderId: user.id,
+        senderId: user.user_id,
         senderType: user.user_type,
         data: {
           message,
@@ -229,8 +230,7 @@ export default function ChatScreen() {
     );
   }
 
-  const otherUser =
-    user?.user_type === "student" ? chatRoom.vendor : chatRoom.student;
+  const otherUser = user?.user_type === 0 ? chatRoom.vendor : chatRoom.student;
 
   return (
     <KeyboardAvoidingView
@@ -271,7 +271,7 @@ export default function ChatScreen() {
           renderItem={({ item }) => (
             <MessageBubble
               message={item}
-              isOwn={item.sender_id === user?.id}
+              isOwn={item.sender_id === user?.user_id}
               colors={colors}
             />
           )}

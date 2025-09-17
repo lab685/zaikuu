@@ -4,7 +4,7 @@ import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
 import {
@@ -33,7 +33,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 export default function VendorDashboard() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -44,16 +45,16 @@ export default function VendorDashboard() {
     data: dashboardStats,
     isLoading: statsLoading,
     refetch: refetchStats,
-  } = useVendorDashboardStats(user?.id || "");
+  } = useVendorDashboardStats(user?.user_id || "");
 
   const {
     data: pendingOrders = [],
     isLoading: ordersLoading,
     refetch: refetchOrders,
-  } = usePendingOrders(user?.id || "");
+  } = usePendingOrders(user?.user_id || "");
 
   const { data: notificationPreferences } = useNotificationPreferences(
-    user?.id || ""
+    user?.user_id || ""
   );
 
   const updateOrderStatus = useUpdateOrderStatus();
@@ -76,7 +77,7 @@ export default function VendorDashboard() {
 
   // Set up real-time order subscriptions
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     const channel = supabase
       .channel("vendor-orders")
@@ -86,7 +87,7 @@ export default function VendorDashboard() {
           event: "INSERT",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${user?.user_id}`,
         },
         (payload) => {
           console.log("New order received:", payload);
@@ -116,7 +117,7 @@ export default function VendorDashboard() {
           event: "UPDATE",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${user?.user_id}`,
         },
         (payload) => {
           console.log("Order updated:", payload);
@@ -146,7 +147,7 @@ export default function VendorDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, refetchOrders, refetchStats, playNotification]);
+  }, [user?.user_id, refetchOrders, refetchStats, playNotification]);
 
   // Handle refresh
   const onRefresh = async () => {

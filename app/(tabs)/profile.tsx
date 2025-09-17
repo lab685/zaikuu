@@ -3,7 +3,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useGetToken, useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useUserStats } from "@/hooks/useUsers";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
@@ -24,9 +24,12 @@ interface MenuOption {
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user, isAuthenticated, logout } = useAuth();
+  const { authState: isAuthenticated } = useGetToken();
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { mutateAsync: logout } = useLogout();
 
-  const { data: userStats } = useUserStats(user?.id || "");
+  const { data: userStats } = useUserStats(user?.user_id || "");
 
   const handleAuthAction = (actionName: string) => {
     showInfoToast("Login Required", `Please log in to access ${actionName}`);

@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useDeleteProfileImage,
@@ -25,7 +25,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function EditProfileScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
@@ -50,7 +51,7 @@ export default function EditProfileScreen() {
 
     try {
       await updateProfileMutation.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         data: {
           first_name: firstName,
           last_name: lastName,
@@ -95,7 +96,7 @@ export default function EditProfileScreen() {
 
         await uploadImageMutation.mutateAsync({
           file: blob,
-          userId: user.id,
+          userId: user.user_id,
         });
 
         showSuccessToast("Success", "Profile image updated!");
@@ -118,7 +119,7 @@ export default function EditProfileScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await deleteImageMutation.mutateAsync(user.id);
+              await deleteImageMutation.mutateAsync(user.user_id);
               showSuccessToast("Success", "Profile image deleted!");
             } catch (error) {
               showErrorToast("Error", "Failed to delete image");
@@ -280,7 +281,7 @@ export default function EditProfileScreen() {
             </View>
 
             {/* Role-specific fields */}
-            {user.user_type === "student" && (
+            {user.user_type === 0 && (
               <View>
                 <ThemedText className="text-sm font-medium mb-2">
                   Student ID (Optional)
@@ -299,7 +300,7 @@ export default function EditProfileScreen() {
               </View>
             )}
 
-            {user.user_type === "vendor" && (
+            {user.user_type === 1 && (
               <>
                 <View>
                   <ThemedText className="text-sm font-medium mb-2">

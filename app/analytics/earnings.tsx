@@ -2,7 +2,7 @@ import { TimePeriod } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useEarningsBreakdown,
@@ -25,7 +25,8 @@ import {
 } from "react-native";
 
 export default function EarningsScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -36,25 +37,28 @@ export default function EarningsScreen() {
 
   // Fetch comprehensive analytics data
   const { data: analytics, isLoading } = useVendorAnalytics(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod
   );
   const { data: earnings } = useEarningsBreakdown(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod
   );
-  const { data: sales } = useSalesAnalytics(user?.id || "", selectedPeriod);
-  const { data: products } = useProductAnalytics(user?.id || "");
-  const { data: performance } = usePerformanceMetrics(user?.id || "");
+  const { data: sales } = useSalesAnalytics(
+    user?.user_id || "",
+    selectedPeriod
+  );
+  const { data: products } = useProductAnalytics(user?.user_id || "");
+  const { data: performance } = usePerformanceMetrics(user?.user_id || "");
 
   const generateReport = useGenerateReport();
 
   const handleExportReport = async () => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user.id,
+        sellerId: user.user_id,
         reportType: activeTab,
         period: selectedPeriod,
       });

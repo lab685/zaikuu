@@ -7,7 +7,7 @@ import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useGetToken } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
@@ -91,7 +91,7 @@ const categories = ["Snacks", "Beverages", "Meals", "Street Food", "Desserts"];
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { isAuthenticated } = useAuth();
+  const { authState: isAuthenticated } = useGetToken();
 
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const [filteredProducts, setFilteredProducts] =

@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useStoreByUser, useUpdateStore } from "@/hooks/useStores";
 import { DayOfWeek } from "@/models/common";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
@@ -23,8 +23,9 @@ interface DaySchedule {
 }
 
 export default function OperatingHoursScreen() {
-  const { user } = useAuth();
-  const { data: store, isLoading } = useStoreByUser(user?.id || "");
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { data: store, isLoading } = useStoreByUser(user?.user_id || "");
   const updateStoreMutation = useUpdateStore();
 
   const [schedule, setSchedule] = useState<DaySchedule[]>([

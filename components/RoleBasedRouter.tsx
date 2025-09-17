@@ -1,11 +1,13 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useGetToken } from "@/hooks";
 import { UserType } from "@/models/common";
 import { Redirect } from "expo-router";
 import React from "react";
 import { ActivityIndicator, View } from "react-native";
 
 export function RoleBasedRouter() {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { data, isLoading } = useCurrentUser();
+  const user = data?.user;
+  const { authState: isAuthenticated } = useGetToken();
 
   // Show loading spinner while checking authentication
   if (isLoading) {

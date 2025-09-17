@@ -7,7 +7,7 @@ import type {
 import { OrderDetailModal } from "@/components/OrderDetailModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useGenerateReport,
   useOrderExport,
@@ -34,7 +34,8 @@ type SortOption = "date" | "amount" | "status";
 type ViewMode = "list" | "analytics";
 
 export default function VendorOrders() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [sortBy, setSortBy] = useState<SortOption>("date");
@@ -58,10 +59,10 @@ export default function VendorOrders() {
     data: orders = [],
     isLoading: ordersLoading,
     error: ordersError,
-  } = useVendorOrders(user?.id || "");
+  } = useVendorOrders(user?.user_id || "");
 
   const { data: analytics, isLoading: analyticsLoading } = useVendorAnalytics(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod,
     dateRange.from,
     dateRange.to
@@ -72,10 +73,10 @@ export default function VendorOrders() {
 
   // Build search filters
   const searchFilters = useMemo((): OrderSearchFilters => {
-    if (!user?.id) return {};
+    if (!user?.user_id) return {};
 
     const filters: OrderSearchFilters = {
-      seller_id: user.id,
+      seller_id: user.user_id,
       sort_by:
         sortBy === "date"
           ? "created_at"
@@ -105,18 +106,7 @@ export default function VendorOrders() {
     if (dateRange.to) filters.date_to = dateRange.to;
 
     return filters;
-  }, [user?.id, activeTab, sortBy, dateRange]);
-
-  // Redirect if not vendor - after hooks
-  if (user?.user_type !== UserType.VENDOR) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center p-4">
-        <ThemedText className="text-lg text-center">
-          Access denied. This section is for vendors only.
-        </ThemedText>
-      </ThemedView>
-    );
-  }
+  }, [user?.user_id, activeTab, sortBy, dateRange]);
 
   // Filter orders based on search and filters
   const filteredOrders = useMemo(() => {
@@ -187,7 +177,7 @@ export default function VendorOrders() {
   ) => {
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user.id,
+        sellerId: user?.id,
         reportType,
         period: selectedPeriod,
         customDateFrom: dateRange.from,
@@ -278,6 +268,17 @@ Full report data available in app.
         return status;
     }
   };
+
+  // Redirect if not vendor - after hooks
+  if (user?.user_type !== UserType.VENDOR) {
+    return (
+      <ThemedView className="flex-1 justify-center items-center p-4">
+        <ThemedText className="text-lg text-center">
+          Access denied. This section is for vendors only.
+        </ThemedText>
+      </ThemedView>
+    );
+  }
 
   const renderOrderItem = ({ item: order }: { item: OrderWithDetails }) => (
     <TouchableOpacity
@@ -533,7 +534,6 @@ Full report data available in app.
       )}
     </ScrollView>
   );
-
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>

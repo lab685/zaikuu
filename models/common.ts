@@ -4,8 +4,8 @@
 
 // User-related enums
 export enum UserType {
-  STUDENT = "student",
-  VENDOR = "vendor",
+  STUDENT = 0,
+  VENDOR = 1,
 }
 
 export enum UserStatus {
@@ -17,13 +17,13 @@ export enum UserStatus {
 
 // Order-related enums
 export enum OrderStatus {
-  INITIATED = "initiated",
-  CONFIRMED = "confirmed",
-  PREPARING = "preparing",
-  OUT_FOR_DELIVERY = "out_for_delivery",
-  DELIVERED = "delivered",
-  CANCELLED = "cancelled",
-  REJECTED = "rejected",
+  INITIATED = 0,
+  CONFIRMED = 1,
+  PREPARING = 2,
+  OUT_FOR_DELIVERY = 3,
+  DELIVERED = 4,
+  CANCELLED = 5,
+  REJECTED = 6,
 }
 
 export enum PaymentStatus {

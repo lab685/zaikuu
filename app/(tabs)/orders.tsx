@@ -8,8 +8,7 @@ import {
   OrderCardSkeleton,
 } from "@/components/ui/LoadingStates";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
-import { useBuyerOrders } from "@/hooks";
+import { useBuyerOrders, useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { usePerformanceTracking } from "@/utils/performanceMonitor";
@@ -50,7 +49,8 @@ interface Order {
 function OrdersScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const { measureOperation } = usePerformanceTracking("OrdersScreen");
 
   const [activeTab, setActiveTab] = useState<"active" | "history">("active");
@@ -62,7 +62,7 @@ function OrdersScreen() {
     error,
     refetch,
     isRefetching,
-  } = useBuyerOrders(user?.id || "", undefined);
+  } = useBuyerOrders(user?.user_id || "", undefined);
 
   const getStatusColor = useCallback(
     (status: string) => {

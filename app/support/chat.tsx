@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useCreateSupportTicket,
   useSendSupportMessage,
@@ -174,7 +174,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 };
 
 export default function SupportChatScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -194,7 +195,7 @@ export default function SupportChatScreen() {
 
   // Hooks
   const { data: tickets, isLoading: ticketsLoading } = useSupportTickets(
-    user?.id || ""
+    user?.user_id || ""
   );
   const { data: messages, isLoading: messagesLoading } = useSupportMessages(
     selectedTicket?.id || ""
@@ -223,7 +224,7 @@ export default function SupportChatScreen() {
 
     try {
       const ticket = await createTicket.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         data: newTicket,
       });
 
@@ -260,7 +261,7 @@ export default function SupportChatScreen() {
     try {
       await sendMessage.mutateAsync({
         ticketId: selectedTicket.id,
-        senderId: user.id,
+        senderId: user.user_id,
         message,
       });
 

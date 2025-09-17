@@ -3,7 +3,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user, logout } = useAuth();
+  const { mutateAsync: logout } = useLogout();
 
   const [settings, setSettings] = useState({
     pushNotifications: true,

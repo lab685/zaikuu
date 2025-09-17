@@ -11,7 +11,6 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/contexts/AuthContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -105,30 +104,28 @@ function RootLayoutContent() {
   const toastConfig = getToastConfig(colorScheme ?? "light");
 
   return (
-    <AuthProvider>
-      <NotificationProvider>
-        <NavigationThemeProvider
-          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+    <NotificationProvider>
+      <NavigationThemeProvider
+        value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+      >
+        <Stack
+          screenOptions={{
+            headerShown: false,
+          }}
         >
-          <Stack
-            screenOptions={{
-              headerShown: false,
-            }}
-          >
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="(vendor-tabs)" />
-            <Stack.Screen name="product" />
-            <Stack.Screen name="auth" />
-            <Stack.Screen name="chat" />
-            <Stack.Screen name="support" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-          <Toast config={toastConfig} />
-          <StatusBar style="auto" />
-        </NavigationThemeProvider>
-      </NotificationProvider>
-    </AuthProvider>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(vendor-tabs)" />
+          <Stack.Screen name="product" />
+          <Stack.Screen name="auth" />
+          <Stack.Screen name="chat" />
+          <Stack.Screen name="support" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="+not-found" />
+        </Stack>
+        <Toast config={toastConfig} />
+        <StatusBar style="auto" />
+      </NavigationThemeProvider>
+    </NotificationProvider>
   );
 }

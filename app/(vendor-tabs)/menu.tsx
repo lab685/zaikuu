@@ -1,7 +1,7 @@
 import { ProductForm } from "@/components/ProductForm";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useBulkDeleteProducts,
   useBulkUpdateAvailability,
@@ -58,7 +58,8 @@ const PRODUCT_CATEGORIES = [
 ];
 
 export default function VendorMenu() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
@@ -67,7 +68,7 @@ export default function VendorMenu() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Get vendor's store
-  const { data: store } = useStoreByUser(user?.id || "");
+  const { data: store } = useStoreByUser(user?.user_id || "");
 
   // Get products for the store
   const {
@@ -168,7 +169,7 @@ export default function VendorMenu() {
       } else {
         await createProductMutation.mutateAsync({
           storeId: store.id,
-          userId: user?.id || "",
+          userId: user?.user_id || "",
           data: {
             name: formData.name.trim(),
             description: formData.description.trim() || undefined,

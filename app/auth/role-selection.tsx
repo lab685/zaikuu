@@ -1,6 +1,4 @@
-import { useAuth } from "@/contexts/AuthContext";
 import { UserType } from "@/models/common";
-import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -15,9 +13,7 @@ import {
 export default function RoleSelectionScreen() {
   const router = useRouter();
   const { googleUser } = useLocalSearchParams<{ googleUser: string }>();
-  const { completeGoogleAuth } = useAuth();
   const [selectedRole, setSelectedRole] = useState<UserType | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   const parsedGoogleUser = googleUser ? JSON.parse(googleUser) : null;
 
@@ -26,32 +22,28 @@ export default function RoleSelectionScreen() {
   };
 
   const handleContinue = async () => {
-    if (!selectedRole || !parsedGoogleUser) {
-      showErrorToast("Role Required", "Please select a role to continue");
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
-      if (success) {
-        // Navigation will be handled by the auth context
-        router.replace("/(tabs)");
-      } else {
-        showErrorToast(
-          "Registration Failed",
-          "Failed to complete registration. Please try again."
-        );
-      }
-    } catch (error) {
-      console.error("Role selection error:", error);
-      showErrorToast(
-        "Error",
-        "An unexpected error occurred. Please try again."
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    // if (!selectedRole || !parsedGoogleUser) {
+    //   showErrorToast("Role Required", "Please select a role to continue");
+    //   return;
+    // }
+    // try {
+    //   const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
+    //   if (success) {
+    //     // Navigation will be handled by the auth context
+    //     router.replace("/(tabs)");
+    //   } else {
+    //     showErrorToast(
+    //       "Registration Failed",
+    //       "Failed to complete registration. Please try again."
+    //     );
+    //   }
+    // } catch (error) {
+    //   console.error("Role selection error:", error);
+    //   showErrorToast(
+    //     "Error",
+    //     "An unexpected error occurred. Please try again."
+    //   );
+    // }
   };
 
   if (!parsedGoogleUser) {
@@ -83,11 +75,8 @@ export default function RoleSelectionScreen() {
 
         <View style={styles.roleContainer}>
           <TouchableOpacity
-            style={[
-              styles.roleCard,
-              selectedRole === "student" && styles.selectedCard,
-            ]}
-            onPress={() => handleRoleSelection("student")}
+            style={[styles.roleCard, selectedRole === 0 && styles.selectedCard]}
+            onPress={() => handleRoleSelection(0)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🎓</Text>
@@ -99,11 +88,8 @@ export default function RoleSelectionScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.roleCard,
-              selectedRole === "vendor" && styles.selectedCard,
-            ]}
-            onPress={() => handleRoleSelection("vendor")}
+            style={[styles.roleCard, selectedRole === 1 && styles.selectedCard]}
+            onPress={() => handleRoleSelection(1)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🏪</Text>
@@ -121,9 +107,10 @@ export default function RoleSelectionScreen() {
             !selectedRole && styles.disabledButton,
           ]}
           onPress={handleContinue}
-          disabled={!selectedRole || isLoading}
+          disabled={!selectedRole}
         >
-          {isLoading ? (
+          {/* // isLoading  */}
+          {false ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.continueButtonText}>Continue</Text>

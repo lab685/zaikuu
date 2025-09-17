@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useCreateDeliveryAddress,
@@ -32,7 +32,8 @@ interface AddressFormData {
 export default function AddressesScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState<any>(null);
@@ -43,7 +44,7 @@ export default function AddressesScreen() {
   });
 
   const { data: addresses = [], isLoading } = useDeliveryAddresses(
-    user?.id || ""
+    user?.user_id || ""
   );
   const createAddressMutation = useCreateDeliveryAddress();
   const updateAddressMutation = useUpdateDeliveryAddress();
@@ -90,7 +91,7 @@ export default function AddressesScreen() {
         showSuccessToast("Success", "Address updated successfully!");
       } else {
         await createAddressMutation.mutateAsync({
-          userId: user.id,
+          userId: user.user_id,
           data: formData,
         });
         showSuccessToast("Success", "Address added successfully!");

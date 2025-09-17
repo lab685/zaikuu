@@ -3,7 +3,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useStoreByUser } from "@/hooks/useStores";
 import { OptimizedImage } from "@/utils/imageOptimizer";
@@ -29,8 +29,10 @@ interface MenuOption {
 }
 
 export default function VendorProfile() {
-  const { user, logout } = useAuth();
-  const { data: store, isLoading } = useStoreByUser(user?.id || "");
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { mutateAsync: logout } = useLogout();
+  const { data: store, isLoading } = useStoreByUser(user?.user_id || "");
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
