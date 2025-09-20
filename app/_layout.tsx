@@ -8,7 +8,6 @@ import {
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import "react-native-reanimated";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -29,57 +28,59 @@ export default function RootLayout() {
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
 
+  const queryClient = new QueryClient();
+
   // Enhanced QueryClient with better error handling
-  const queryClient = React.useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: (failureCount) => {
-              // Don't retry if offline
-              if (!offlineManager.isDeviceOnline()) {
-                return false;
-              }
-              return failureCount < 3;
-            },
-            retryDelay: (attemptIndex) =>
-              Math.min(1000 * 2 ** attemptIndex, 30000),
-            staleTime: 5 * 60 * 1000, // 5 minutes
-            gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
-          },
-          mutations: {
-            retry: (failureCount) => {
-              if (!offlineManager.isDeviceOnline()) {
-                return false;
-              }
-              return failureCount < 2;
-            },
-          },
-        },
-      }),
-    []
-  );
+  // const queryClient = React.useMemo(
+  //   () =>
+  //     new QueryClient({
+  //       defaultOptions: {
+  //         queries: {
+  //           retry: (failureCount) => {
+  //             // Don't retry if offline
+  //             if (!offlineManager.isDeviceOnline()) {
+  //               return false;
+  //             }
+  //             return failureCount < 3;
+  //           },
+  //           retryDelay: (attemptIndex) =>
+  //             Math.min(1000 * 2 ** attemptIndex, 30000),
+  //           staleTime: 5 * 60 * 1000, // 5 minutes
+  //           gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+  //         },
+  //         mutations: {
+  //           retry: (failureCount) => {
+  //             if (!offlineManager.isDeviceOnline()) {
+  //               return false;
+  //             }
+  //             return failureCount < 2;
+  //           },
+  //         },
+  //       },
+  //     }),
+  //   []
+  // );
 
   // Initialize performance optimizations
-  React.useEffect(() => {
-    const initializeOptimizations = async () => {
-      try {
-        await Promise.all([
-          offlineManager.initialize(queryClient),
-          imageOptimizer.initialize(),
-        ]);
+  // React.useEffect(() => {
+  //   const initializeOptimizations = async () => {
+  //     try {
+  //       await Promise.all([
+  //         offlineManager.initialize(queryClient),
+  //         imageOptimizer.initialize(),
+  //       ]);
 
-        // Start memory monitoring in development
-        if (__DEV__) {
-          MemoryMonitor.startMonitoring(30000); // Every 30 seconds
-        }
-      } catch (error) {
-        ErrorHandler.handle(error, "Initialize performance optimizations");
-      }
-    };
+  //       // Start memory monitoring in development
+  //       if (__DEV__) {
+  //         MemoryMonitor.startMonitoring(30000); // Every 30 seconds
+  //       }
+  //     } catch (error) {
+  //       ErrorHandler.handle(error, "Initialize performance optimizations");
+  //     }
+  //   };
 
-    initializeOptimizations();
-  }, [queryClient]);
+  //   initializeOptimizations();
+  // }, [queryClient]);
 
   if (!loaded) {
     // Async font loading only occurs in development.

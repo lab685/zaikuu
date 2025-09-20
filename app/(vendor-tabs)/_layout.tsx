@@ -4,7 +4,7 @@ import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserType } from "@/models/common";
+import { UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";

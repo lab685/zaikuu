@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ProductCategory } from "@/models/common";
+import { ProductCategory } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {

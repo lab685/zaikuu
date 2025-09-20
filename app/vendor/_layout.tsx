@@ -1,4 +1,4 @@
-import { UserType } from "@/models/common";
+import { UserType } from "@/models";
 import { Stack } from "expo-router";
 import React from "react";
 

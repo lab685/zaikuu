@@ -2,12 +2,12 @@
 // NOTIFICATIONS API INTERFACES
 // ==================================================================
 
-export * from "@/models/notification";
+export * from "@/models";
 
 // Additional API-specific interfaces can be added here if needed
 export interface NotificationBatchRequest {
   user_ids: string[];
-  type: import("@/models/common").NotificationType;
+  type: import("@/models").NotificationType;
   title: string;
   body: string;
   data?: Record<string, any>;

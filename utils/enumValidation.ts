@@ -15,7 +15,7 @@ import {
   StoreStatus,
   UserStatus,
   UserType,
-} from "@/models/common";
+} from "@/models";
 
 /**
  * Validate if a value is a valid UserType

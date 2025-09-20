@@ -15,7 +15,7 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { UserType } from "@/models/common";
+import { UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {

@@ -2,7 +2,7 @@
 // AUTH API INTERFACES
 // ==================================================================
 
-import { UserStatus, UserType } from "@/models/common";
+import { UserStatus, UserType } from "@/models";
 
 export interface GoogleAuthRequest {
   id_token: string;
@@ -24,7 +24,6 @@ export interface RegisterRequest {
   last_name: string;
   phone_no?: string;
   user_type: UserType;
-  college_domain?: string; // Optional - no domain restrictions
 }
 
 export interface User {

@@ -2,7 +2,7 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { UserStatus } from "@/models/common";
+import { UserStatus } from "@/models";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,

@@ -14,7 +14,7 @@ import {
   useUpdateProduct,
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { ProductCategory } from "@/models/common";
+import { ProductCategory } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";

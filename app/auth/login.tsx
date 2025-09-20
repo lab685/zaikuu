@@ -1,10 +1,8 @@
 // import { GoogleAuth } from "@/components/Auth";
-import { TestCredentials } from "@/components/TestCredentials";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { VendorLoginVerification } from "@/components/VendorLoginVerification";
 import { Colors } from "@/constants/Colors";
-import { useGoogleAuth, useLogin } from "@/hooks";
+import { useLogin } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
@@ -37,7 +35,7 @@ export default function LoginScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { mutateAsync: signIn, isPending: isLoading } = useLogin();
-  const { mutateAsync: googleSignIn } = useGoogleAuth();
+  // const { mutateAsync: googleSignIn } = useGoogleAuth();
 
   // React Hook Form
   const {
@@ -56,12 +54,9 @@ export default function LoginScreen() {
 
     if (success) {
       showSuccessToast("Success", "Login successful!");
-      router.navigate('/(tabs)');
+      router.navigate("/(tabs)");
     } else {
-      showErrorToast(
-        "Login Failed",
-        "Invalid email or password. Try:\n\nStudent: john@example.com / password123\nVendor: vendor@example.com / vendor123"
-      );
+      showErrorToast("Login Failed");
     }
   };
 
@@ -173,12 +168,6 @@ export default function LoginScreen() {
                 >
                   Sign In
                 </ThemedText>
-
-                {/* Test Credentials */}
-                <TestCredentials />
-
-                {/* Vendor Login Verification */}
-                <VendorLoginVerification />
 
                 {/* Email Input */}
                 <View className="mb-4">

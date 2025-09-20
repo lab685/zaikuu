@@ -2,7 +2,7 @@
 // TEST NOTIFICATION UTILITIES
 // ==================================================================
 
-import { NotificationType } from "@/models/common";
+import { NotificationType } from "@/models";
 import { notificationService } from "./notificationService";
 
 export const testNotifications = {

@@ -2,8 +2,8 @@
 // SUPABASE FUNCTIONS FOR USER PROFILE OPERATIONS
 // ==================================================================
 
-import { UserStatus, UserType } from "@/models/common";
-import { CreateUserRequest, UpdateUserRequest, User } from "@/models/user";
+import { UserStatus, UserType } from "@/models";
+import { CreateUserRequest, UpdateUserRequest, User } from "@/models";
 import { supabase } from "./supabase";
 
 /**

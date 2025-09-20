@@ -2,7 +2,7 @@
 // USERS API INTERFACES
 // ==================================================================
 
-import { UserStatus, UserType } from "@/models/common";
+import { UserStatus, UserType } from "@/models";
 
 export interface UserProfile {
   id: string;

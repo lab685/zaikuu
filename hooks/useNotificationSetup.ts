@@ -4,12 +4,12 @@
 
 import { notificationService } from "@/utils/notificationService";
 import { useEffect } from "react";
-import { useCurrentUser, useGetToken } from "./useAuth";
+import { useCurrentUser } from "./useAuth";
 
 export function useNotificationSetup() {
-  const { authState: isAuthenticated } = useGetToken();
-  const { data } = useCurrentUser();
-  const user = data?.user;
+  const { data: currentUser } = useCurrentUser();
+  const isAuthenticated = !!currentUser?.user;
+  const user = currentUser?.user;
 
   useEffect(() => {
     if (isAuthenticated && user?.user_id) {

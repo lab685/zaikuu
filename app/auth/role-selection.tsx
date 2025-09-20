@@ -1,4 +1,4 @@
-import { UserType } from "@/models/common";
+import { UserType } from "@/models";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {

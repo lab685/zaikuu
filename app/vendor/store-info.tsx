@@ -7,7 +7,7 @@ import {
   useStoreByUser,
   useUpdateStore,
 } from "@/hooks/useStores";
-import { StoreCategory } from "@/models/common";
+import { StoreCategory } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";

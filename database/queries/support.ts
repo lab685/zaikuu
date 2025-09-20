@@ -1,0 +1,176 @@
+// database/queries/support.ts
+// Support ticket related database operations
+
+import {
+  AdminSupportTicket,
+  CreateSupportMessageRequest,
+  CreateSupportTicketRequest,
+  SupportMessage,
+  UpdateSupportTicketRequest,
+} from "@/models";
+import { supabase, TABLES } from "../client";
+
+export const supportQueries = {
+  // Get support tickets for user
+  async getSupportTickets(userId: string): Promise<AdminSupportTicket[]> {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .select(
+        `
+        *,
+        messages:support_messages(
+          *,
+          sender:profiles(*)
+        )
+      `
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  // Get support ticket by ID
+  async getSupportTicket(ticketId: string): Promise<AdminSupportTicket | null> {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .select(
+        `
+        *,
+        messages:support_messages(
+          *,
+          sender:profiles(*)
+        )
+      `
+      )
+      .eq("id", ticketId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Create support ticket
+  async createSupportTicket(
+    userId: string,
+    ticket: CreateSupportTicketRequest
+  ): Promise<AdminSupportTicket> {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .insert({
+        ...ticket,
+        user_id: userId,
+        status: 0, // OPEN
+        priority: ticket.priority || 1, // MEDIUM
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Update support ticket
+  async updateSupportTicket(
+    ticketId: string,
+    updates: UpdateSupportTicketRequest
+  ): Promise<AdminSupportTicket> {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .update(updates)
+      .eq("id", ticketId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Delete support ticket
+  async deleteSupportTicket(ticketId: string): Promise<void> {
+    const { error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .delete()
+      .eq("id", ticketId);
+
+    if (error) throw error;
+  },
+
+  // Get support messages
+  async getSupportMessages(ticketId: string): Promise<SupportMessage[]> {
+    const { data, error } = await supabase
+      .from(TABLES.SUPPORT_MESSAGES)
+      .select(
+        `
+        *,
+        sender:profiles(*)
+      `
+      )
+      .eq("ticket_id", ticketId)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  // Create support message
+  async createSupportMessage(
+    senderId: string,
+    message: CreateSupportMessageRequest
+  ): Promise<SupportMessage> {
+    const { data, error } = await supabase
+      .from(TABLES.SUPPORT_MESSAGES)
+      .insert({
+        ...message,
+        sender_id: senderId,
+        sender_type: 0, // USER (will be determined by context)
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Update ticket's updated_at timestamp
+    await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", message.ticket_id);
+
+    return data;
+  },
+
+  // Close support ticket
+  async closeSupportTicket(ticketId: string): Promise<AdminSupportTicket> {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .update({ status: 3 }) // CLOSED
+      .eq("id", ticketId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Get support ticket statistics
+  async getSupportTicketStats(userId: string) {
+    const { data, error } = await supabase
+      .from(TABLES.ADMIN_SUPPORT_TICKETS)
+      .select("status")
+      .eq("user_id", userId);
+
+    if (error) throw error;
+
+    const tickets = data || [];
+    const stats = {
+      total: tickets.length,
+      open: tickets.filter((t) => t.status === 0).length,
+      in_progress: tickets.filter((t) => t.status === 1).length,
+      resolved: tickets.filter((t) => t.status === 2).length,
+      closed: tickets.filter((t) => t.status === 3).length,
+    };
+
+    return stats;
+  },
+};

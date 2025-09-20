@@ -3,6 +3,7 @@ import ChatFloatingButton from "@/components/ChatFloatingButton";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -12,7 +13,7 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
-import { NotificationType } from "@/models/common";
+import { NotificationType } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
 import { testNotifications } from "@/utils/testNotifications";
@@ -32,7 +33,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
-export default function VendorDashboard() {
+function VendorDashboard() {
   const { data } = useCurrentUser();
   const user = data?.user;
   const colorScheme = useColorScheme();
@@ -207,14 +208,6 @@ export default function VendorDashboard() {
   const navigateToOrderDetails = (orderId: string) => {
     router.push(`/order/${orderId}`);
   };
-
-  if (!user) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ThemedText>Please log in to access the dashboard</ThemedText>
-      </ThemedView>
-    );
-  }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -536,3 +529,5 @@ function QuickActionButton({
     </TouchableOpacity>
   );
 }
+
+export default withVendorAuth(VendorDashboard);

@@ -1,13 +1,11 @@
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { HeroSection } from "@/components/HeroSection";
 import { Product, ProductCard } from "@/components/ProductCard";
-import { RoleBasedNavigationTest } from "@/components/RoleBasedNavigationTest";
-import { RoleSwitcherTest } from "@/components/RoleSwitcherTest";
 import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useGetToken } from "@/hooks";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
@@ -91,7 +89,8 @@ const categories = ["Snacks", "Beverages", "Meals", "Street Food", "Desserts"];
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { authState: isAuthenticated } = useGetToken();
+  const { data: currentUser } = useCurrentUser();
+  const isAuthenticated = !!currentUser?.user;
 
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const [filteredProducts, setFilteredProducts] =
@@ -162,12 +161,6 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          {/* Role-based Navigation Test */}
-          <View className="px-4 pt-4">
-            <RoleBasedNavigationTest />
-            <RoleSwitcherTest />
-          </View>
-
           {/* Hero Section */}
           <View className="pt-4">
             <HeroSection onExplorePress={handleExplorePress} />

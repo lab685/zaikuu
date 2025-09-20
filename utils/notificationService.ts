@@ -3,12 +3,12 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
-import { NotificationType } from "@/models/common";
+import { NotificationType } from "@/models";
 import type {
   InAppNotification,
   NotificationPreferences,
   PushNotificationPayload,
-} from "@/models/notification";
+} from "@/models";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
