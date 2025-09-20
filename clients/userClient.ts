@@ -1,33 +1,67 @@
-import { User, UserType } from "@/models";
-import { supabase } from "@/utils/supabase";
-import { getCurrentUser } from "./authClient";
+import { supabase } from "@/lib/supabase";
+import { getAuthUser } from "./authClient";
+import { Role, User, UserUpdateInteraction } from "@/models/userModel";
 
-export const getUser = async () => {
-  const authData = await getCurrentUser();
-  if (!authData) throw new Error("User not found");
-  const userId = authData.id;
+export const getUserById = async () => {
+  const user = await getAuthUser();
+  if (!user) throw new Error("User not found");
   const { data, error } = await supabase
     .from("users")
     .select("*")
-    .eq("user_id", userId)
+    .eq("user_id", user.id)
     .single();
 
   if (error) throw error;
   return data as User;
 };
 
-export const changeRole = async (role: UserType) => {
-  const user = await getUser();
-  if (!user) throw new Error("User not found");
-  // Attempt to update
+export const updateUser = async (
+  userId: string,
+  data: UserUpdateInteraction
+) => {
+  const { data: updatedUser, error } = await supabase
+    .from("users")
+    .update(data)
+    .eq("id", userId)
+    .single();
+
+  if (error) throw error;
+  return updatedUser as User;
+};
+
+export const getUserByUserId = async (userId: string) => {
   const { data, error } = await supabase
     .from("users")
-    .update({ user_type: role })
-    .eq("id", user.id)
-    .select();
+    .select("*")
+    .eq("id", userId)
+    .single();
 
-  if (error) {
-    console.error("Error updating user_type:", error);
-    throw error;
-  }
+  if (error) throw error;
+  return data as User;
+};
+export const getUserByIdCheck = async () => {
+  const user = await getAuthUser();
+  if (!user) return null; // Return null instead of throwing error
+
+  const { data, error } = await supabase
+    .from("users")
+    .select("*")
+    .eq("user_id", user.id)
+    .single();
+
+  if (error) throw error;
+  return data as User;
+};
+
+export const getUserRole = async () => {
+  const user = await getAuthUser();
+  if (!user) throw new Error("User not found");
+  const { data, error } = await supabase
+    .from("users")
+    .select("role")
+    .eq("user_id", user.id)
+    .single();
+
+  if (error) throw error;
+  return data.role as Role;
 };

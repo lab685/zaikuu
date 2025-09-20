@@ -1,0 +1,88 @@
+import * as ImageManipulator from "expo-image-manipulator";
+
+import { supabase } from "../lib/supabase";
+
+export const imageUpload = async (userId: string, uri: string) => {
+  try {
+    console.log("Starting image compression and upload process...");
+
+    if (!userId) {
+      console.error("User not authenticated");
+      throw new Error("User not authenticated");
+    }
+
+    console.log("Compressing image...");
+    // Compress the image
+    const compressedImage = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ resize: { width: 800 } }], // Resize to max width of 800px
+      { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+    );
+    console.log("Image compressed successfully:", compressedImage.uri);
+
+    // Generate a unique filename
+    const filename = `${userId}/${Date.now()}.jpg`;
+    console.log("Generated filename:", filename);
+
+    // Create a FormData object
+    const formData = new FormData();
+    formData.append("file", {
+      uri: compressedImage.uri,
+      type: "image/jpeg",
+      name: filename,
+    } as any);
+
+    // Upload to Supabase Storage with retry logic
+    // let uploadError = null;
+    // let retryCount = 0;
+    // const maxRetries = 3;
+
+    // while (retryCount < maxRetries) {
+    try {
+      console.log(`Attempting upload (attempt 1)...`);
+      const { data, error } = await supabase.storage
+        .from("images")
+        .upload(filename, formData, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+
+      if (error) {
+        console.error("Upload error:", error);
+        // uploadError = error;
+        // retryCount++;
+        // if (retryCount < maxRetries) {
+        //   console.log('Retrying in 1 second...');
+        //   await new Promise((resolve) => setTimeout(resolve, 1000));
+        //   continue;
+        // }
+        throw error;
+      }
+
+      console.log("Upload successful, getting public URL...");
+      // Get the public URL
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("images").getPublicUrl(filename);
+      console.log("Public URL generated:", publicUrl);
+
+      return publicUrl;
+    } catch (error) {
+      console.error("Upload attempt failed:", error);
+      //   uploadError = error;
+      //   retryCount++;
+      //   if (retryCount < maxRetries) {
+      //     console.log('Retrying in 1 second...');
+      //     await new Promise((resolve) => setTimeout(resolve, 1000));
+      //     continue;
+      //   }
+      throw error;
+    }
+    // }
+
+    // throw uploadError;
+  } catch (error) {
+    console.error("Error in compressAndUploadImage:", error);
+    throw error;
+  }
+};

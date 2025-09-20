@@ -1,137 +1,135 @@
-import "../global.css";
-
+import { ThemeProvider } from "@/context/ThemeContext";
+import { useIsLoggedIn } from "@/hooks/useAuth";
+import { useUserById } from "@/hooks/useUser";
+import { getToastConfig } from "@/lib/toastUtils";
+import { QueryProvider } from "@/providers/QueryProvider";
 import {
   DarkTheme,
   DefaultTheme,
   ThemeProvider as NavigationThemeProvider,
 } from "@react-navigation/native";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import "react-native-reanimated";
-
-import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { NotificationProvider } from "@/contexts/NotificationContext";
-import { ThemeProvider } from "@/contexts/ThemeContext";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { ErrorHandler } from "@/utils/errorHandler";
-import { imageOptimizer } from "@/utils/imageOptimizer";
-import { offlineManager } from "@/utils/offlineManager";
-import { MemoryMonitor } from "@/utils/performanceMonitor";
-import { getToastConfig } from "@/utils/toastUtils";
-import { useReactQueryDevTools } from "@dev-plugins/react-query";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import React from "react";
+import { useEffect } from "react";
+import { ActivityIndicator, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+import "../global.css";
+import { ThemedText } from "@/components/theme/ThemedText";
+
+function AppNavigator() {
+  const colorScheme = useColorScheme();
+  const toastConfig = getToastConfig(colorScheme ?? "light");
+  const segments = useSegments();
+  const { data: user, isLoading, error } = useIsLoggedIn();
+  const {
+    data: userProfile,
+    isLoading: isProfileLoading,
+    error: profileError,
+  } = useUserById();
+  console.log(user, "user");
+
+  useEffect(() => {
+    if (isLoading || error || isProfileLoading || profileError) return;
+    console.log(HermesInternal, "heresdfgs");
+    console.log(user, "user");
+    console.log(userProfile, "userProfile");
+    console.log(segments, "segments");
+    const inAuthGroup = segments[0] === "(auth)";
+    const inProtectedGroup = segments[0] === "(protected)";
+    const inRoleSelection = segments[1] === "role";
+    const userRole = userProfile?.role;
+
+    if (!user && inProtectedGroup) {
+      router.replace("/(auth)/login");
+    } else if (user && userProfile) {
+      if (userRole === null || userRole === undefined) {
+        if (!inRoleSelection) {
+          router.replace("/(auth)/role");
+        }
+      } else {
+        if (inAuthGroup && !inRoleSelection) {
+          router.replace("/(protected)/(tabs)");
+        }
+      }
+    }
+  }, [
+    user,
+    userProfile,
+    isLoading,
+    error,
+    isProfileLoading,
+    profileError,
+    segments,
+  ]);
+
+  if (isLoading || isProfileLoading) {
+    console.log(
+      "Showing loading state - isLoading:",
+      isLoading,
+      "isProfileLoading:",
+      isProfileLoading
+    );
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <ThemedText style={{ marginTop: 10, fontSize: 16 }}>
+          Loading...
+        </ThemedText>
+        <ThemedText style={{ marginTop: 5, fontSize: 12, color: "gray" }}>
+          Auth: {isLoading ? "Loading" : "Done"} | Profile:{" "}
+          {isProfileLoading ? "Loading" : "Done"}
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (error || (profileError && user)) {
+    console.log("Showing error state:", { error, profileError });
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ThemedText style={{ fontSize: 16, color: "red" }}>
+          Error loading app
+        </ThemedText>
+        <ThemedText style={{ marginTop: 10, fontSize: 14, color: "gray" }}>
+          {error?.message || profileError?.message || "Unknown error"}
+        </ThemedText>
+      </View>
+    );
+  }
+
+  return (
+    <NavigationThemeProvider
+      value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+    >
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(protected)" />
+      </Stack>
+
+      <Toast config={toastConfig} />
+      <StatusBar style="auto" />
+    </NavigationThemeProvider>
+  );
+}
 
 export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
 
-  // Enhanced QueryClient with better error handling
-  const queryClient = React.useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: (failureCount) => {
-              // Don't retry if offline
-              if (!offlineManager.isDeviceOnline()) {
-                return false;
-              }
-              return failureCount < 3;
-            },
-            retryDelay: (attemptIndex) =>
-              Math.min(1000 * 2 ** attemptIndex, 30000),
-            staleTime: 5 * 60 * 1000, // 5 minutes
-            gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
-          },
-          mutations: {
-            retry: (failureCount) => {
-              if (!offlineManager.isDeviceOnline()) {
-                return false;
-              }
-              return failureCount < 2;
-            },
-          },
-        },
-      }),
-    []
-  );
-
-  useReactQueryDevTools(queryClient);
-
-  // Initialize performance optimizations
-  React.useEffect(() => {
-    const initializeOptimizations = async () => {
-      try {
-        await Promise.all([
-          offlineManager.initialize(queryClient),
-          imageOptimizer.initialize(),
-        ]);
-
-        // Start memory monitoring in development
-        if (__DEV__) {
-          MemoryMonitor.startMonitoring(30000); // Every 30 seconds
-        }
-      } catch (error) {
-        ErrorHandler.handle(error, "Initialize performance optimizations");
-      }
-    };
-
-    initializeOptimizations();
-  }, [queryClient]);
-
   if (!loaded) {
-    // Async font loading only occurs in development.
     return null;
   }
 
   return (
-    <ErrorBoundary>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <RootLayoutContent />
-          </ThemeProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </ErrorBoundary>
-  );
-}
-
-function RootLayoutContent() {
-  const colorScheme = useColorScheme();
-  const toastConfig = getToastConfig(colorScheme ?? "light");
-
-  return (
-    <AuthProvider>
-      <NotificationProvider>
-        <NavigationThemeProvider
-          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-        >
-          <Stack
-            screenOptions={{
-              headerShown: false,
-            }}
-          >
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="(vendor-tabs)" />
-            <Stack.Screen name="product" />
-            <Stack.Screen name="auth" />
-            <Stack.Screen name="chat" />
-            <Stack.Screen name="support" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-          <Toast config={toastConfig} />
-          <StatusBar style="auto" />
-        </NavigationThemeProvider>
-      </NotificationProvider>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <QueryProvider>
+        <ThemeProvider>
+          <AppNavigator />
+        </ThemeProvider>
+      </QueryProvider>
+    </SafeAreaProvider>
   );
 }
