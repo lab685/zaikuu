@@ -7,7 +7,8 @@ import {
   CreateChatRoomRequest,
   SendMessageRequest,
 } from "@/models";
-import { supabase, TABLES } from "../client";
+import { TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const chatQueries = {
   // Get chat rooms for user

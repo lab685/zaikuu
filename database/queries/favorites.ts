@@ -2,7 +2,8 @@
 // Favorites related database operations (separate from users for better organization)
 
 import { CreateFavoriteRequest, UserFavorite } from "@/models";
-import { supabase, TABLES } from "../client";
+import { TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const favoriteQueries = {
   // Get all favorites for user

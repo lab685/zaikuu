@@ -2,7 +2,7 @@
 // Authentication related database operations
 
 import { Profile } from "@/models";
-import { supabase } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const authQueries = {
   // Get current user profile

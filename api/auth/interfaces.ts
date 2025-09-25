@@ -3,6 +3,7 @@
 // ==================================================================
 
 import { UserStatus, UserType } from "@/models";
+import { AuthUser } from "@supabase/supabase-js";
 
 export interface GoogleAuthRequest {
   id_token: string;
@@ -55,7 +56,7 @@ export interface User {
 }
 
 export interface AuthResponse {
-  user: User;
+  user: AuthUser;
   session: {
     access_token: string;
     refresh_token: string;

@@ -8,7 +8,8 @@ import {
   SupportMessage,
   UpdateSupportTicketRequest,
 } from "@/models";
-import { supabase, TABLES } from "../client";
+import { TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const supportQueries = {
   // Get support tickets for user

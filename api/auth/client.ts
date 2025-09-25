@@ -140,18 +140,18 @@ export class AuthClient {
     }
 
     // Get user profile
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .select("*")
-      .eq("user_id", data.user.id)
-      .single();
+    // const { data: profile, error: profileError } = await supabase
+    //   .from("users")
+    //   .select("*")
+    //   .eq("user_id", data.user.id)
+    //   .single();
 
-    if (profileError) {
-      throw new Error(profileError.message);
-    }
+    // if (profileError) {
+    //   throw new Error(profileError.message);
+    // }
 
     return {
-      user: profile,
+      user: data.user,
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
@@ -167,6 +167,7 @@ export class AuthClient {
     const { data, error } = await supabase.auth.signUp({
       email: request.email,
       password: request.password,
+      phone: request.phone_no,
       options: {
         data: {
           first_name: request.first_name,
@@ -184,30 +185,8 @@ export class AuthClient {
       throw new Error("Registration failed");
     }
 
-    // Create user profile in database with enhanced fields
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .insert({
-        user_id: data.user.id,
-        email: request.email,
-        first_name: request.first_name,
-        last_name: request.last_name,
-        phone_no: request.phone_no,
-        user_type: request.user_type,
-        college_domain: request.college_domain, // Optional field
-        status: "active",
-        is_email_verified: false,
-        last_login_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (profileError) {
-      throw new Error(profileError.message);
-    }
-
     return {
-      user: profile,
+      user: data.user,
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
@@ -375,32 +354,32 @@ export class AuthClient {
     user: User | null;
     supabaseUser: AuthUser | null;
   }> {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
 
-      if (error) {
-        console.log("Auth error:", error.message);
-        return { user: null, supabaseUser: null };
-      }
+    if (error) {
+      console.log("Auth error:", error.message);
+      return { user: null, supabaseUser: null };
+    }
 
-      if (!user) {
-        return { user: null, supabaseUser: null };
-      }
+    if (!user) {
+      return { user: null, supabaseUser: null };
+    }
 
-      // Get user profile
-      const { data: profile, error: profileError } = await supabase
-        .from("users")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
+    // Get user profile
+    const { data: profile, error: profileError } = await supabase
+      .from("users")
+      .select("*")
+      .eq("user_id", user.id)
+      .single();
 
-      if (profileError && profileError.code !== "PGRST116") {
-        return { user: null, supabaseUser: user };
-      }
+    if (profileError && profileError.code !== "PGRST116") {
+      return { user: null, supabaseUser: user };
+    }
 
-      return { user: profile, supabaseUser: user };
+    return { user: profile, supabaseUser: user };
   }
 }
 

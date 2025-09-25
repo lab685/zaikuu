@@ -46,6 +46,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: (request: RegisterRequest) => authClient.register(request),
     onSuccess: (data) => {
+      console.log('logged in successfully: ', data);
       queryClient.setQueryData(["auth", "user"], data.user);
       queryClient.setQueryData(["auth", "session"], data.session);
       // Don't store custom token, let Supabase handle session persistence

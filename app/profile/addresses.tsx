@@ -43,12 +43,17 @@ export default function AddressesScreen() {
     is_default: false,
   });
 
+  console.log("editingAddress: formData ", editingAddress, formData, user);
+
   const { data: addresses = [], isLoading } = useDeliveryAddresses(
     user?.user_id || ""
   );
-  const createAddressMutation = useCreateDeliveryAddress();
-  const updateAddressMutation = useUpdateDeliveryAddress();
-  const deleteAddressMutation = useDeleteDeliveryAddress();
+  console.log("isLoading: ", isLoading, addresses);
+  const { mutateAsync: createAddress, isPending: isCreatingAddress } =
+    useCreateDeliveryAddress();
+  const { mutateAsync: updateAddress, isPending: isUpdatingAddress } =
+    useUpdateDeliveryAddress();
+  const {mutateAsync: deleteAddress} = useDeleteDeliveryAddress();
 
   const resetForm = () => {
     setFormData({
@@ -78,28 +83,34 @@ export default function AddressesScreen() {
     if (!user) return;
 
     if (!formData.address_name.trim() || !formData.full_address.trim()) {
+      console.log("error: ");
       showErrorToast("Error", "Please fill in all required fields");
       return;
     }
 
     try {
       if (editingAddress) {
-        await updateAddressMutation.mutateAsync({
+        console.log("editing address....");
+        await updateAddress({
           addressId: editingAddress.id,
           data: formData,
         });
+        console.log("successfully updated address");
         showSuccessToast("Success", "Address updated successfully!");
       } else {
-        await createAddressMutation.mutateAsync({
+        console.log("adding address...");
+        await createAddress({
           userId: user.user_id,
           data: formData,
         });
+        console.log("successfully added address");
         showSuccessToast("Success", "Address added successfully!");
       }
 
       setShowAddModal(false);
       resetForm();
     } catch (error) {
+      console.log("failed to save address");
       showErrorToast("Error", "Failed to save address");
     }
   };
@@ -115,7 +126,7 @@ export default function AddressesScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await deleteAddressMutation.mutateAsync(address.id);
+              await deleteAddress(address.id);
               showSuccessToast("Success", "Address deleted successfully!");
             } catch (error) {
               showErrorToast("Error", "Failed to delete address");
@@ -128,7 +139,7 @@ export default function AddressesScreen() {
 
   const handleSetDefault = async (address: any) => {
     try {
-      await updateAddressMutation.mutateAsync({
+      await updateAddress.mutateAsync({
         addressId: address.id,
         data: { is_default: true },
       });
@@ -257,14 +268,10 @@ export default function AddressesScreen() {
                 </ThemedText>
                 <TouchableOpacity
                   onPress={handleSaveAddress}
-                  disabled={
-                    createAddressMutation.isPending ||
-                    updateAddressMutation.isPending
-                  }
+                  disabled={isCreatingAddress || isUpdatingAddress}
                 >
                   <ThemedText className="text-blue-500 font-semibold">
-                    {createAddressMutation.isPending ||
-                    updateAddressMutation.isPending
+                    {isCreatingAddress || isUpdatingAddress
                       ? "Saving..."
                       : "Save"}
                   </ThemedText>

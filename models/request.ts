@@ -34,6 +34,7 @@ export interface UpdateProfileRequest {
   phone_no?: string;
   profile_image?: string;
   status?: UserStatus;
+  user_type?: UserType;
   student_id?: string;
   vendor_business_name?: string;
   vendor_license_number?: string;

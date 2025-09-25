@@ -1,8 +1,14 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useRegister } from "@/hooks";
+import {
+  useCreateProfile,
+  useLogin,
+  useRegister,
+  useUpdateProfile,
+} from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models";
 import { supabase } from "@/utils/supabase";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import {
@@ -47,6 +53,8 @@ export default function RegisterScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { mutateAsync: registerUser } = useRegister();
+  const { mutateAsync: signIn, isPending: isLoading } = useLogin();
+  const { mutateAsync: updateProfile } = useUpdateProfile();
 
   const {
     control,
@@ -71,17 +79,37 @@ export default function RegisterScreen() {
       return;
     }
 
-    const success = await registerUser({
+    console.log("registering with data: ", data);
+
+    const authResponse = await registerUser({
       first_name: data.name.split(" ")[0],
       last_name: data.name.split(" ")[1] ?? "",
       email: data.email,
       phone_no: data.phone,
-      user_type: 0,
+      user_type: UserType.STUDENT,
       password: data.password,
     });
-    if (success) {
+    if (authResponse.session) {
       showSuccessToast("Success", "Account created successfully!");
-      router.back();
+      console.log("authResponse is: ", authResponse);
+      await updateProfile({
+        userId: authResponse.user.id,
+        data: {
+          first_name: data.name.split(" ")[0],
+          last_name: data.name.split(" ")[1] ?? "",
+          email: data.email,
+          phone_no: data.phone,
+        },
+      });
+      router.push({
+        pathname: "/auth/role-selection",
+        params: {
+          googleUser: JSON.stringify({
+            given_name: "Deepanshu",
+            name: "Depanshu",
+          }),
+        },
+      });
     } else {
       showErrorToast(
         "Registration Failed",

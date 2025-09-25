@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   const isAuthenticated = !!session;
   const { data } = useCurrentUser();
   const user = data?.user;
+  console.log('user is: ', user);
   const { mutateAsync: logout } = useLogout();
 
   const { data: userStats } = useUserStats(user?.user_id || "");
@@ -173,7 +174,7 @@ export default function ProfileScreen() {
                           className="text-2xl font-bold"
                           style={{ color: colors.primary }}
                         >
-                          {user.first_name.charAt(0).toUpperCase()}
+                          {user.first_name?.charAt(0).toUpperCase() ?? 'U'}
                         </ThemedText>
                       </View>
                     )}

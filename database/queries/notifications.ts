@@ -11,7 +11,8 @@ import {
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models";
-import { supabase, TABLES } from "../client";
+import { TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const notificationQueries = {
   // Get notifications for user

@@ -1,20 +1,24 @@
+import { useCurrentUser, useUpdateProfile } from "@/hooks";
 import { UserType } from "@/models";
+import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
   const { googleUser } = useLocalSearchParams<{ googleUser: string }>();
-  const [selectedRole, setSelectedRole] = useState<UserType | null>(null);
+  const [selectedRole, setSelectedRole] = useState<UserType>(UserType.STUDENT);
 
+  const { data } = useCurrentUser();
+  const { mutateAsync: updateProfile } = useUpdateProfile();
   const parsedGoogleUser = googleUser ? JSON.parse(googleUser) : null;
 
   const handleRoleSelection = (role: UserType) => {
@@ -22,10 +26,28 @@ export default function RoleSelectionScreen() {
   };
 
   const handleContinue = async () => {
-    // if (!selectedRole || !parsedGoogleUser) {
-    //   showErrorToast("Role Required", "Please select a role to continue");
-    //   return;
-    // }
+    if (!selectedRole || !parsedGoogleUser) {
+      showErrorToast("Role Required", "Please select a role to continue");
+      return;
+    }
+
+    if (!data?.user || !data.user.user_id) {
+      console.log("cannot update, no user", data.user);
+      return;
+    }
+
+    await updateProfile({
+      userId: data?.user?.user_id,
+      data: {
+        user_type: selectedRole,
+      },
+    });
+
+    if (selectedRole === UserType.STUDENT) {
+      router.replace("/(tabs)");
+    } else if (selectedRole === UserType.VENDOR) {
+      router.replace("/(vendor-tabs)/dashboard");
+    }
     // try {
     //   const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
     //   if (success) {
@@ -46,7 +68,7 @@ export default function RoleSelectionScreen() {
     // }
   };
 
-  if (!parsedGoogleUser) {
+  if (!parsedGoogleUser || !data?.user) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.errorContainer}>
@@ -75,8 +97,11 @@ export default function RoleSelectionScreen() {
 
         <View style={styles.roleContainer}>
           <TouchableOpacity
-            style={[styles.roleCard, selectedRole === 0 && styles.selectedCard]}
-            onPress={() => handleRoleSelection(0)}
+            style={[
+              styles.roleCard,
+              selectedRole === UserType.STUDENT && styles.selectedCard,
+            ]}
+            onPress={() => handleRoleSelection(UserType.STUDENT)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🎓</Text>
@@ -88,8 +113,11 @@ export default function RoleSelectionScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.roleCard, selectedRole === 1 && styles.selectedCard]}
-            onPress={() => handleRoleSelection(1)}
+            style={[
+              styles.roleCard,
+              selectedRole === UserType.VENDOR && styles.selectedCard,
+            ]}
+            onPress={() => handleRoleSelection(UserType.VENDOR)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🏪</Text>

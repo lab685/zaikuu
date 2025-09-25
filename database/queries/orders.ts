@@ -10,7 +10,8 @@ import {
   OrderStatusHistory,
   UpdateOrderRequest,
 } from "@/models";
-import { supabase, TABLES } from "../client";
+import { TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const orderQueries = {
   // Get order by ID

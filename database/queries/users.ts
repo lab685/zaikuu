@@ -4,13 +4,15 @@
 import {
   CreateDeliveryAddressRequest,
   CreateFavoriteRequest,
+  CreateProfileRequest,
   DeliveryAddress,
   Profile,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
   UserFavorite,
 } from "@/models";
-import { STORAGE_BUCKETS, supabase, TABLES } from "../client";
+import { STORAGE_BUCKETS, TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const userQueries = {
   // Profile operations
@@ -25,6 +27,20 @@ export const userQueries = {
     return data;
   },
 
+  async createProfile(
+    userId: string,
+    updates: CreateProfileRequest
+  ): Promise<Profile> {
+    const { data, error } = await supabase
+      .from(TABLES.PROFILES)
+      .insert(updates)
+      .eq("user_id", userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
   async updateProfile(
     userId: string,
     updates: UpdateProfileRequest
@@ -96,7 +112,9 @@ export const userQueries = {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
     return data;
   },
 

@@ -2,11 +2,11 @@
 // USERS HOOKS
 // ==================================================================
 
-import { usersClient } from "@/api";
 import { userQueries } from "@/database/queries/users";
 import { CreateFavoriteRequest } from "@/models";
 import type {
   CreateDeliveryAddressRequest,
+  CreateProfileRequest,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
 } from "@/models";
@@ -20,6 +20,24 @@ export function useUserProfile(userId: string | undefined | null) {
   });
 }
 
+export function useCreateProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      userId,
+      data,
+    }: {
+      userId: string;
+      data: CreateProfileRequest;
+    }) => userQueries.createProfile(userId, data),
+    onSuccess: (data) => {
+      // queryClient.setQueryData(["users", data.id], data);
+      queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
+    },
+  });
+}
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
@@ -30,12 +48,11 @@ export function useUpdateProfile() {
     }: {
       userId: string;
       data: UpdateProfileRequest;
-    }) => usersClient.updateProfile(userId, data),
+    }) => userQueries.updateProfile(userId, data),
     onSuccess: (data) => {
       // queryClient.setQueryData(["users", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["users", data.id] });
       queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
-
     },
   });
 }
@@ -53,11 +70,11 @@ export function useUploadProfileImage() {
   });
 }
 
-export function useDeliveryAddresses(userId: string) {
+export function useDeliveryAddresses(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId, "addresses"],
-    queryFn: () => userQueries.getDeliveryAddresses(userId),
-    enabled: !!userId,
+    queryFn: () => userQueries.getDeliveryAddresses(userId as string),
+    enabled: Boolean(userId),
   });
 }
 
@@ -77,6 +94,9 @@ export function useCreateDeliveryAddress() {
         queryKey: ["users", data.user_id, "addresses"],
       });
     },
+    onError: (error) => {
+      console.log('Error while creating delivery address: ', error);
+    }
   });
 }
 
