@@ -45,11 +45,12 @@ export class UsersClient {
     const { data, error } = await supabase
       .from("users")
       .update(request)
-      .eq("id", userId)
+      .eq("user_id", userId)
       .select()
       .single();
 
     if (error) {
+      console.log("error is: ", error);
       throw new Error(error.message);
     }
 

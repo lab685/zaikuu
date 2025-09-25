@@ -375,13 +375,11 @@ export class AuthClient {
     user: User | null;
     supabaseUser: AuthUser | null;
   }> {
-    try {
       const {
         data: { user },
         error,
       } = await supabase.auth.getUser();
 
-      console.log("user is: ", user);
       if (error) {
         console.log("Auth error:", error.message);
         return { user: null, supabaseUser: null };
@@ -398,18 +396,11 @@ export class AuthClient {
         .eq("user_id", user.id)
         .single();
 
-      console.log("profile is: ", profile);
-
       if (profileError && profileError.code !== "PGRST116") {
-        console.log("Profile error:", profileError.message);
         return { user: null, supabaseUser: user };
       }
 
       return { user: profile, supabaseUser: user };
-    } catch (error) {
-      console.log("Unexpected error in getCurrentUser:", error);
-      return { user: null, supabaseUser: null };
-    }
   }
 }
 

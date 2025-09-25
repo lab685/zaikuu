@@ -49,8 +49,8 @@ interface Order {
 function OrdersScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { data: user } = useCurrentUser();
-  console.log("user in orders is; ", user);
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const { measureOperation } = usePerformanceTracking("OrdersScreen");
 
   const [activeTab, setActiveTab] = useState<"active" | "history">("active");

@@ -214,8 +214,7 @@ export default function ProfileScreen() {
                         </View>
                         <View className="items-center">
                           <ThemedText type="defaultSemiBold">
-                            {userStats.favorite_stores +
-                              userStats.favorite_products}
+                            {userStats.total_favorites}
                           </ThemedText>
                           <ThemedText className="text-xs opacity-60">
                             Favorites

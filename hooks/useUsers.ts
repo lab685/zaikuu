@@ -2,6 +2,7 @@
 // USERS HOOKS
 // ==================================================================
 
+import { usersClient } from "@/api";
 import { userQueries } from "@/database/queries/users";
 import { CreateFavoriteRequest } from "@/models";
 import type {
@@ -11,11 +12,11 @@ import type {
 } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function useUserProfile(userId: string) {
+export function useUserProfile(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId],
-    queryFn: () => userQueries.getProfile(userId),
-    enabled: !!userId,
+    queryFn: () => userQueries.getProfile(userId as string),
+    enabled: Boolean(userId),
   });
 }
 
@@ -29,10 +30,12 @@ export function useUpdateProfile() {
     }: {
       userId: string;
       data: UpdateProfileRequest;
-    }) => userQueries.updateProfile(userId, data),
+    }) => usersClient.updateProfile(userId, data),
     onSuccess: (data) => {
-      queryClient.setQueryData(["users", data.user_id], data);
-      queryClient.invalidateQueries({ queryKey: ["users", data.user_id] });
+      // queryClient.setQueryData(["users", data.id], data);
+      queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
+
     },
   });
 }
@@ -45,6 +48,7 @@ export function useUploadProfileImage() {
       userQueries.uploadProfileImage(userId, file),
     onSuccess: (imageUrl, variables) => {
       queryClient.invalidateQueries({ queryKey: ["users", variables.userId] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
     },
   });
 }
