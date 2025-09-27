@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ProductCategory } from "@/models";
+import { ProductCategoryEnum } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
@@ -15,7 +15,7 @@ import {
 interface ProductFormData {
   name: string;
   description: string;
-  category: ProductCategory;
+  category: ProductCategoryEnum;
   price: string;
   discount_percentage: string;
   is_promoted: boolean;
@@ -31,18 +31,18 @@ interface ProductFormProps {
 }
 
 const PRODUCT_CATEGORIES = [
-  { key: ProductCategory.FOOD, label: "Food" },
-  { key: ProductCategory.BEVERAGES, label: "Beverages" },
-  { key: ProductCategory.SNACKS, label: "Snacks" },
-  { key: ProductCategory.DESSERTS, label: "Desserts" },
-  { key: ProductCategory.GROCERIES, label: "Groceries" },
-  { key: ProductCategory.MEDICINES, label: "Medicines" },
-  { key: ProductCategory.STATIONERY, label: "Stationery" },
-  { key: ProductCategory.CLOTHING, label: "Clothing" },
-  { key: ProductCategory.ELECTRONICS, label: "Electronics" },
-  { key: ProductCategory.BOOKS, label: "Books" },
-  { key: ProductCategory.ACCESSORIES, label: "Accessories" },
-  { key: ProductCategory.OTHER, label: "Other" },
+  { key: ProductCategoryEnum.FOOD, label: "Food" },
+  { key: ProductCategoryEnum.BEVERAGES, label: "Beverages" },
+  { key: ProductCategoryEnum.SNACKS, label: "Snacks" },
+  { key: ProductCategoryEnum.DESSERTS, label: "Desserts" },
+  { key: ProductCategoryEnum.GROCERIES, label: "Groceries" },
+  { key: ProductCategoryEnum.MEDICINES, label: "Medicines" },
+  { key: ProductCategoryEnum.STATIONERY, label: "Stationery" },
+  { key: ProductCategoryEnum.CLOTHING, label: "Clothing" },
+  { key: ProductCategoryEnum.ELECTRONICS, label: "Electronics" },
+  { key: ProductCategoryEnum.BOOKS, label: "Books" },
+  { key: ProductCategoryEnum.ACCESSORIES, label: "Accessories" },
+  { key: ProductCategoryEnum.OTHER, label: "Other" },
 ];
 
 export function ProductForm({

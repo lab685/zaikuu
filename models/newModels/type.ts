@@ -1,7 +1,7 @@
 // types/response.ts
 // Response models for API endpoints - enhanced versions with computed fields and relations
 
-import { OrderStatus, ProductCategory } from "../enums";
+import { OrderStatus, ProductCategoryEnum } from "../enums";
 import {
   AdminSupportTicket,
   ChatMessage,
@@ -372,7 +372,7 @@ export interface AnalyticsResponse {
     revenue: number;
   }[];
   top_categories?: {
-    category: ProductCategory;
+    category: ProductCategoryEnum;
     orders: number;
     revenue: number;
   }[];

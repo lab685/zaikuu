@@ -7,7 +7,7 @@ import {
   MessageType,
   NotificationType,
   OrderStatus,
-  ProductCategory,
+  ProductCategoryEnum,
   StoreCategory,
   SupportTicketCategory,
   SupportTicketPriority,
@@ -94,7 +94,7 @@ export interface CreateProductRequest {
   store_id: string;
   name: string;
   description?: string;
-  category: ProductCategory;
+  category: ProductCategoryEnum;
   product_images?: string[];
   price: number;
   discount_percentage?: number;
@@ -104,7 +104,7 @@ export interface CreateProductRequest {
 export interface UpdateProductRequest {
   name?: string;
   description?: string;
-  category?: ProductCategory;
+  category?: ProductCategoryEnum;
   product_images?: string[];
   price?: number;
   discount_percentage?: number;
@@ -291,7 +291,7 @@ export interface BulkCreateOrderItemsRequest {
 // Search and filter requests
 export interface SearchRequest {
   query?: string;
-  category?: StoreCategory | ProductCategory;
+  category?: StoreCategory | ProductCategoryEnum;
   price_min?: number;
   price_max?: number;
   rating_min?: number;

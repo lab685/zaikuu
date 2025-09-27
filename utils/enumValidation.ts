@@ -9,7 +9,7 @@ import {
   NotificationType,
   OrderStatus,
   PaymentStatus,
-  ProductCategory,
+  ProductCategoryEnum,
   ProductStatus,
   StoreCategory,
   StoreStatus,
@@ -69,8 +69,10 @@ export function isValidProductStatus(value: any): value is ProductStatus {
 /**
  * Validate if a value is a valid ProductCategory
  */
-export function isValidProductCategory(value: any): value is ProductCategory {
-  return Object.values(ProductCategory).includes(value);
+export function isValidProductCategory(
+  value: any
+): value is ProductCategoryEnum {
+  return Object.values(ProductCategoryEnum).includes(value);
 }
 
 /**
@@ -123,7 +125,7 @@ export function getEnumValues(enumType: string): string[] {
     case "ProductStatus":
       return Object.values(ProductStatus);
     case "ProductCategory":
-      return Object.values(ProductCategory);
+      return Object.values(ProductCategoryEnum);
     case "DayOfWeek":
       return Object.values(DayOfWeek);
     case "NotificationType":

@@ -153,20 +153,20 @@ export class ProductsClient {
    */
   async createProduct(
     storeId: string,
-    userId: string,
     request: CreateProductRequest
   ): Promise<Product> {
+    console.log("creatign product with request: ", request, storeId);
     const { data, error } = await supabase
       .from("products")
       .insert({
         store_id: storeId,
-        user_id: userId,
         ...request,
       })
       .select()
       .single();
 
     if (error) {
+      console.log("Error while creatin product: ", error);
       throw new Error(error.message);
     }
 

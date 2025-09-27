@@ -2,13 +2,15 @@
 // PRODUCTS API INTERFACES
 // ==================================================================
 
+import { ProductCategoryEnum } from "@/models";
+
 export interface Product {
   id: string;
   store_id: string;
   user_id: string;
   name: string;
   description?: string;
-  category: string;
+  category: ProductCategoryEnum;
   product_images: string[];
   price: number;
   discount_percentage: number;
@@ -35,7 +37,7 @@ export interface ProductWithStore extends Product {
 export interface CreateProductRequest {
   name: string;
   description?: string;
-  category: string;
+  category: ProductCategoryEnum;
   price: number;
   discount_percentage?: number;
   is_promoted?: boolean;
@@ -44,7 +46,7 @@ export interface CreateProductRequest {
 export interface UpdateProductRequest {
   name?: string;
   description?: string;
-  category?: string;
+  category?: ProductCategoryEnum;
   price?: number;
   discount_percentage?: number;
   is_promoted?: boolean;
@@ -54,7 +56,7 @@ export interface UpdateProductRequest {
 
 export interface ProductSearchFilters {
   query?: string;
-  category?: string;
+  category?: ProductCategoryEnum;
   store_id?: string;
   min_price?: number;
   max_price?: number;

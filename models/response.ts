@@ -17,7 +17,7 @@ import {
   Store,
   SupportMessage,
 } from "./database";
-import { OrderStatus, ProductCategory } from "./enums";
+import { OrderStatus, ProductCategoryEnum } from "./enums";
 
 // Standard API response wrapper
 export interface ApiResponse<T = any> {
@@ -372,7 +372,7 @@ export interface AnalyticsResponse {
     revenue: number;
   }[];
   top_categories?: {
-    category: ProductCategory;
+    category: ProductCategoryEnum;
     orders: number;
     revenue: number;
   }[];

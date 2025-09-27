@@ -31,13 +31,11 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: ({
       storeId,
-      userId,
       data,
     }: {
       storeId: string;
-      userId: string;
       data: CreateProductRequest;
-    }) => productsClient.createProduct(storeId, userId, data),
+    }) => productsClient.createProduct(storeId, data),
     onSuccess: (data) => {
       queryClient.setQueryData(["products", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["products", "list"] });

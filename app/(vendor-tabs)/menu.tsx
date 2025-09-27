@@ -14,7 +14,7 @@ import {
   useUpdateProduct,
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { ProductCategory } from "@/models";
+import { ProductCategoryEnum } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -36,25 +36,25 @@ import { SafeAreaView } from "react-native-safe-area-context";
 interface ProductFormData {
   name: string;
   description: string;
-  category: ProductCategory;
+  category: ProductCategoryEnum;
   price: string;
   discount_percentage: string;
   is_promoted: boolean;
 }
 
 const PRODUCT_CATEGORIES = [
-  { key: ProductCategory.FOOD, label: "Food" },
-  { key: ProductCategory.BEVERAGES, label: "Beverages" },
-  { key: ProductCategory.SNACKS, label: "Snacks" },
-  { key: ProductCategory.DESSERTS, label: "Desserts" },
-  { key: ProductCategory.GROCERIES, label: "Groceries" },
-  { key: ProductCategory.MEDICINES, label: "Medicines" },
-  { key: ProductCategory.STATIONERY, label: "Stationery" },
-  { key: ProductCategory.CLOTHING, label: "Clothing" },
-  { key: ProductCategory.ELECTRONICS, label: "Electronics" },
-  { key: ProductCategory.BOOKS, label: "Books" },
-  { key: ProductCategory.ACCESSORIES, label: "Accessories" },
-  { key: ProductCategory.OTHER, label: "Other" },
+  { key: ProductCategoryEnum.FOOD, label: "Food" },
+  { key: ProductCategoryEnum.BEVERAGES, label: "Beverages" },
+  { key: ProductCategoryEnum.SNACKS, label: "Snacks" },
+  { key: ProductCategoryEnum.DESSERTS, label: "Desserts" },
+  { key: ProductCategoryEnum.GROCERIES, label: "Groceries" },
+  { key: ProductCategoryEnum.MEDICINES, label: "Medicines" },
+  { key: ProductCategoryEnum.STATIONERY, label: "Stationery" },
+  { key: ProductCategoryEnum.CLOTHING, label: "Clothing" },
+  { key: ProductCategoryEnum.ELECTRONICS, label: "Electronics" },
+  { key: ProductCategoryEnum.BOOKS, label: "Books" },
+  { key: ProductCategoryEnum.ACCESSORIES, label: "Accessories" },
+  { key: ProductCategoryEnum.OTHER, label: "Other" },
 ];
 
 export default function VendorMenu() {
@@ -64,7 +64,8 @@ export default function VendorMenu() {
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [bulkMode, setBulkMode] = useState(false);
-  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterCategory, setFilterCategory] =
+    useState<ProductCategoryEnum | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Get vendor's store
@@ -77,22 +78,29 @@ export default function VendorMenu() {
     refetch,
   } = useProductsByStore(store?.id || "");
 
+  console.log("products by store are: ", products);
+  console.log("store is: ", store);
+
   // Mutations
-  const createProductMutation = useCreateProduct();
-  const updateProductMutation = useUpdateProduct();
-  const deleteProductMutation = useDeleteProduct();
-  const toggleAvailabilityMutation = useToggleProductAvailability();
+  const { mutateAsync: createProductMutation, isPending: isCreatingProduct } =
+    useCreateProduct();
+  const { mutateAsync: updateProductMutation, isPending: isUpdatingProduct } =
+    useUpdateProduct();
+  const { mutateAsync: deleteProductMutation } = useDeleteProduct();
+  const { mutateAsync: toggleAvailabilityMutation } =
+    useToggleProductAvailability();
 
   // Bulk mutations
-  const bulkUpdateAvailabilityMutation = useBulkUpdateAvailability();
-  const bulkDeleteMutation = useBulkDeleteProducts();
-  const bulkUpdatePromotionMutation = useBulkUpdatePromotion();
-  const bulkUpdateCategoryMutation = useBulkUpdateCategory();
+  const { mutateAsync: bulkUpdateAvailabilityMutation } =
+    useBulkUpdateAvailability();
+  const { mutateAsync: bulkDeleteMutation } = useBulkDeleteProducts();
+  const { mutateAsync: bulkUpdatePromotionMutation } = useBulkUpdatePromotion();
+  const { mutateAsync: bulkUpdateCategoryMutation } = useBulkUpdateCategory();
 
   const [formData, setFormData] = useState<ProductFormData>({
     name: "",
     description: "",
-    category: ProductCategory.FOOD,
+    category: ProductCategoryEnum.FOOD,
     price: "",
     discount_percentage: "0",
     is_promoted: false,
@@ -104,7 +112,7 @@ export default function VendorMenu() {
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     const matchesCategory =
-      filterCategory === "all" || product.category === filterCategory;
+      filterCategory === null || product.category === filterCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -125,7 +133,7 @@ export default function VendorMenu() {
     setFormData({
       name: "",
       description: "",
-      category: ProductCategory.FOOD,
+      category: ProductCategoryEnum.FOOD,
       price: "",
       discount_percentage: "0",
       is_promoted: false,
@@ -154,7 +162,7 @@ export default function VendorMenu() {
 
     try {
       if (editingProduct) {
-        await updateProductMutation.mutateAsync({
+        await updateProductMutation({
           productId: editingProduct.id,
           data: {
             name: formData.name.trim(),
@@ -167,9 +175,8 @@ export default function VendorMenu() {
         });
         showSuccessToast("Success", "Product updated successfully");
       } else {
-        await createProductMutation.mutateAsync({
+        await createProductMutation({
           storeId: store.id,
-          userId: user?.user_id || "",
           data: {
             name: formData.name.trim(),
             description: formData.description.trim() || undefined,
@@ -216,7 +223,7 @@ export default function VendorMenu() {
           style: "destructive",
           onPress: async () => {
             try {
-              await deleteProductMutation.mutateAsync(productId);
+              await deleteProductMutation(productId);
               showSuccessToast("Success", "Product deleted successfully");
             } catch (error) {
               showErrorToast("Error", "Failed to delete product");
@@ -229,7 +236,7 @@ export default function VendorMenu() {
 
   const handleToggleAvailability = async (productId: string) => {
     try {
-      await toggleAvailabilityMutation.mutateAsync(productId);
+      await toggleAvailabilityMutation(productId);
       showSuccessToast("Success", "Product availability updated");
     } catch (error) {
       showErrorToast("Error", "Failed to update availability");
@@ -243,7 +250,7 @@ export default function VendorMenu() {
     }
 
     try {
-      await bulkUpdateAvailabilityMutation.mutateAsync({
+      await bulkUpdateAvailabilityMutation({
         productIds: selectedProducts,
         isAvailable: available,
       });
@@ -274,7 +281,7 @@ export default function VendorMenu() {
           style: "destructive",
           onPress: async () => {
             try {
-              await bulkDeleteMutation.mutateAsync(selectedProducts);
+              await bulkDeleteMutation(selectedProducts);
               showSuccessToast(
                 "Success",
                 `${selectedProducts.length} products deleted`
@@ -297,7 +304,7 @@ export default function VendorMenu() {
     }
 
     try {
-      await bulkUpdatePromotionMutation.mutateAsync({
+      await bulkUpdatePromotionMutation({
         productIds: selectedProducts,
         isPromoted,
       });
@@ -311,14 +318,14 @@ export default function VendorMenu() {
     }
   };
 
-  const handleBulkUpdateCategory = async (category: ProductCategory) => {
+  const handleBulkUpdateCategory = async (category: ProductCategoryEnum) => {
     if (selectedProducts.length === 0) {
       showErrorToast("Error", "No products selected");
       return;
     }
 
     try {
-      await bulkUpdateCategoryMutation.mutateAsync({
+      await bulkUpdateCategoryMutation({
         productIds: selectedProducts,
         category,
       });
@@ -386,7 +393,8 @@ export default function VendorMenu() {
               </View>
               <View className="flex-row items-center mt-1">
                 <ThemedText className="text-sm text-gray-600 dark:text-gray-400 capitalize">
-                  {product.category.replace("_", " ")}
+                  {/* add mapping to show in ui */}
+                  {product.category}
                 </ThemedText>
                 {product.discount_percentage > 0 && (
                   <View className="bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded-full ml-2">
@@ -536,16 +544,16 @@ export default function VendorMenu() {
             >
               <View className="flex-row">
                 <TouchableOpacity
-                  onPress={() => setFilterCategory("all")}
+                  onPress={() => setFilterCategory(null)}
                   className={`px-3 py-2 rounded-lg mr-2 ${
-                    filterCategory === "all"
+                    filterCategory === null
                       ? "bg-blue-500"
                       : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   <ThemedText
                     className={`text-sm ${
-                      filterCategory === "all"
+                      filterCategory === null
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
                     }`}
@@ -671,7 +679,7 @@ export default function VendorMenu() {
                 No Products Found
               </ThemedText>
               <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
-                {searchQuery || filterCategory !== "all"
+                {searchQuery || filterCategory !== null
                   ? "Try adjusting your search or filter"
                   : "Start by adding your first product"}
               </ThemedText>
@@ -698,9 +706,7 @@ export default function VendorMenu() {
               setShowAddModal(false);
               resetForm();
             }}
-            isLoading={
-              createProductMutation.isPending || updateProductMutation.isPending
-            }
+            isLoading={isCreatingProduct || isUpdatingProduct}
             isEditing={!!editingProduct}
           />
         </Modal>

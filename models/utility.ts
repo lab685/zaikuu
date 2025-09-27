@@ -1,7 +1,12 @@
 // types/utility.ts
 // Utility types, interfaces, and helper types used across the application
 
-import { OrderStatus, ProductCategory, StoreCategory, UserType } from "./enums";
+import {
+  OrderStatus,
+  ProductCategoryEnum,
+  StoreCategory,
+  UserType,
+} from "./enums";
 
 // Utility types for forms and UI components
 export interface SelectOption<T = string | number> {
@@ -42,7 +47,7 @@ export interface CartSummary {
 
 // Search and filtering types
 export interface SearchFilters {
-  category?: StoreCategory | ProductCategory;
+  category?: StoreCategory | ProductCategoryEnum;
   price_min?: number;
   price_max?: number;
   rating_min?: number;

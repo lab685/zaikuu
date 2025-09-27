@@ -7,7 +7,7 @@ import {
   NotificationStatus,
   NotificationType,
   OrderStatus,
-  ProductCategory,
+  ProductCategoryEnum,
   SenderType,
   StoreCategory,
   SupportTicketCategory,
@@ -93,7 +93,7 @@ export interface Product extends BaseEntity {
   store_id: string;
   name: string;
   description?: string;
-  category: ProductCategory;
+  category: ProductCategoryEnum;
   product_images: string[];
   price: number;
   discount_percentage: number;

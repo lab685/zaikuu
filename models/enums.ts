@@ -29,7 +29,7 @@ export enum StoreCategory {
   OTHER = 12,
 }
 
-export enum ProductCategory {
+export enum ProductCategoryEnum {
   FOOD = 0,
   BEVERAGES = 1,
   SNACKS = 2,
