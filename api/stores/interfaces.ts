@@ -2,19 +2,21 @@
 // STORES API INTERFACES
 // ==================================================================
 
+import { StoreCategory } from "@/models";
+
 export interface Store {
   id: string;
   user_id: string;
   name: string;
   description?: string;
-  category: string;
+  category: StoreCategory;
   address: string;
   latitude?: number;
   longitude?: number;
   social_links: SocialLink[];
   opening_time: string;
   closing_time: string;
-  active_days: string[];
+  active_days: number[];
   store_images: string[];
   average_rating: number;
   total_reviews: number;
@@ -32,27 +34,27 @@ export interface SocialLink {
 export interface CreateStoreRequest {
   name: string;
   description?: string;
-  category: string;
+  category: StoreCategory;
   address: string;
   latitude?: number;
   longitude?: number;
   social_links?: SocialLink[];
   opening_time: string;
   closing_time: string;
-  active_days: string[];
+  active_days: number[];
 }
 
 export interface UpdateStoreRequest {
   name?: string;
   description?: string;
-  category?: string;
+  category?: StoreCategory;
   address?: string;
   latitude?: number;
   longitude?: number;
   social_links?: SocialLink[];
   opening_time?: string;
   closing_time?: string;
-  active_days?: string[];
+  active_days?: number[];
   store_images?: string[];
   is_active?: boolean;
 }
@@ -88,7 +90,7 @@ export interface StoreListItem {
 
 export interface StoreSearchFilters {
   query?: string;
-  category?: string;
+  category?: StoreCategory;
   is_open?: boolean;
   min_rating?: number;
   max_distance?: number;

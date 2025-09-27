@@ -8,6 +8,7 @@ import type {
   StoreSearchFilters,
   UpdateStoreRequest,
 } from "@/api/stores/interfaces";
+import { storeQueries } from "@/database/queries/stores";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useStores(filters?: StoreSearchFilters) {
@@ -58,15 +59,16 @@ export function useUpdateStore() {
     onSuccess: (data) => {
       queryClient.setQueryData(["stores", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["stores", "list"] });
+      queryClient.invalidateQueries({ queryKey: ["stores", "user"] });
     },
   });
 }
 
-export function useStoreByUser(userId: string) {
+export function useStoreByUser(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["stores", "user", userId],
-    queryFn: () => storesClient.getStoreByUserId(userId),
-    enabled: !!userId,
+    queryFn: () => storesClient.getStoreByUserId(userId as string),
+    enabled: Boolean(userId),
   });
 }
 
@@ -80,6 +82,7 @@ export function useUploadStoreImages() {
       queryClient.invalidateQueries({
         queryKey: ["stores", variables.storeId],
       });
+      queryClient.invalidateQueries({ queryKey: ["stores", "user"] });
     },
   });
 }
@@ -98,6 +101,9 @@ export function useDeleteStoreImage() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["stores", variables.storeId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["stores", "user"],
       });
     },
   });

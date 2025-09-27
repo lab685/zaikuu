@@ -11,6 +11,7 @@ import type {
   CreateUserProfileRequest,
   GoogleAuthRequest,
   LoginRequest,
+  LoginResponse,
   RefreshTokenRequest,
   RegisterRequest,
   ResetPasswordRequest,
@@ -125,7 +126,7 @@ export class AuthClient {
   /**
    * Sign in with email and password
    */
-  async signIn(request: LoginRequest): Promise<AuthResponse> {
+  async signIn(request: LoginRequest): Promise<LoginResponse> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: request.email,
       password: request.password,
@@ -140,18 +141,18 @@ export class AuthClient {
     }
 
     // Get user profile
-    // const { data: profile, error: profileError } = await supabase
-    //   .from("users")
-    //   .select("*")
-    //   .eq("user_id", data.user.id)
-    //   .single();
+    const { data: profile, error: profileError } = await supabase
+      .from("users")
+      .select("*")
+      .eq("user_id", data.user.id)
+      .single();
 
-    // if (profileError) {
-    //   throw new Error(profileError.message);
-    // }
+    if (profileError) {
+      throw new Error(profileError.message);
+    }
 
     return {
-      user: data.user,
+      user: profile,
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,

@@ -7,6 +7,7 @@ export const compressAndUploadImage = async (
   user: User | null | undefined,
   bucket: string,
   uri: string,
+  folderName?: string,
 ) => {
   try {
     console.log("Starting image compression and upload process...");
@@ -26,7 +27,7 @@ export const compressAndUploadImage = async (
     console.log("Image compressed successfully:", compressedImage.uri);
 
     // Generate a unique filename
-    const filename = `${user.user_id}/${Date.now()}.jpg`;
+    const filename = `${folderName || user.user_id}/${Date.now()}.jpg`;
     console.log("Generated filename:", filename);
 
     // Create a FormData object

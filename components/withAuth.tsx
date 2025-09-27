@@ -29,6 +29,7 @@ export function withAuth<P extends object>(
     const { data, isLoading } = useCurrentUser();
     const router = useRouter();
     const user = data?.user;
+    console.log('user is with auth: ', data, user)
 
     // Show loading while checking authentication
     if (isLoading) {

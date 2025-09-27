@@ -35,7 +35,6 @@ export interface User {
   first_name: string;
   last_name: string;
   phone_no?: string;
-  college_domain?: string;
   profile_image?: string;
   is_email_verified: boolean;
 
@@ -57,6 +56,14 @@ export interface User {
 
 export interface AuthResponse {
   user: AuthUser;
+  session: {
+    access_token: string;
+    refresh_token: string;
+    expires_at: number;
+  };
+}
+export interface LoginResponse {
+  user: User;
   session: {
     access_token: string;
     refresh_token: string;

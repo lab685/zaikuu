@@ -205,9 +205,9 @@ export default function VendorProfile() {
                 {store ? (
                   <View className="w-full mb-4">
                     <View className="flex-row items-center justify-center mb-3">
-                      {store.store_image && (
+                      {store.store_images.length !== 0 && (
                         <OptimizedImage
-                          source={{ uri: store.store_image }}
+                          source={{ uri: store.store_images[0] }}
                           style={{ width: 40, height: 40, borderRadius: 8 }}
                           contentFit="cover"
                           optimization={{
@@ -220,7 +220,7 @@ export default function VendorProfile() {
                       )}
                       <View className="ml-3 flex-1">
                         <ThemedText type="defaultSemiBold" className="mb-1">
-                          {store.store_name}
+                          {store.name}
                         </ThemedText>
                         <ThemedText className="text-sm opacity-70">
                           {store.category}
@@ -230,7 +230,7 @@ export default function VendorProfile() {
                         <View className="flex-row items-center">
                           <IconSymbol name="star" size={16} color="#FFD700" />
                           <ThemedText className="text-sm ml-1 font-medium">
-                            {store.rating?.toFixed(1) || "0.0"}
+                            {store.average_rating?.toFixed(1) || "0.0"}
                           </ThemedText>
                         </View>
                         <View

@@ -7,7 +7,8 @@ import {
   Store,
   UpdateStoreRequest,
 } from "@/models";
-import { STORAGE_BUCKETS, supabase, TABLES } from "../client";
+import { STORAGE_BUCKETS, TABLES } from "../client";
+import { supabase } from "@/utils/supabase";
 
 export const storeQueries = {
   // Get store by ID

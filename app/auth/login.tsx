@@ -4,6 +4,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useLogin } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,14 +48,19 @@ export default function LoginScreen() {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    const success = await signIn({
+    const authResponse = await signIn({
       email: data.email,
       password: data.password,
     });
 
-    if (success) {
+    if (authResponse) {
       showSuccessToast("Success", "Login successful!");
-      router.navigate("/(tabs)");
+      console.log('login response is: ', authResponse);
+      if (authResponse.user.user_type === UserType.VENDOR) {
+        router.navigate("/(vendor-tabs)/dashboard");
+      } else {
+        router.navigate("/(tabs)");
+      }
     } else {
       showErrorToast("Login Failed");
     }
