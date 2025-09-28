@@ -1,7 +1,12 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useCurrentUser } from "@/hooks";
+import {
+  useAddToCart,
+  useCreateOrder,
+  useCurrentUser,
+  useProduct,
+} from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +16,8 @@ import React, { useState } from "react";
 import { Dimensions, ScrollView, TouchableOpacity, View } from "react-native";
 
 const { width, height } = Dimensions.get("window");
+
+//TODO: product details api
 
 interface Review {
   id: string;
@@ -104,10 +111,15 @@ const mockProduct: ProductDetails = {
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
+  const productId = Array.isArray(id) ? id[0] : id;
+
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { data } = useCurrentUser();
   const user = data?.user;
+  const { data: productData } = useProduct(productId);
+  const { mutateAsync: createOrder } = useCreateOrder();
+  const { mutateAsync: addToCart } = useAddToCart();
 
   const [product] = useState<ProductDetails>(mockProduct);
   const [quantity, setQuantity] = useState(1);
@@ -117,35 +129,69 @@ export default function ProductDetailScreen() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFavorited, setIsFavorited] = useState(false);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!user) {
       showInfoToast(
         "Login Required",
         "Please log in to add items to your cart"
       );
-      setTimeout(() => router.push("/(auth)/login"), 1000);
+      setTimeout(() => router.push("/auth/login"), 1000);
       return;
     }
 
-    if (!product.inStock) {
+    if (!productData) {
+      return;
+    }
+
+    if (!productData.is_available) {
+      console.log("productData is: ", productData, productData.is_available);
       showInfoToast("Unavailable", "This item is currently unavailable");
       return;
     }
 
-    showSuccessToast("Success", `${quantity}x ${product.name} added to cart!`);
+    try {
+      await addToCart({
+        userId: user.user_id,
+        storeId: productData.store_id, // Using vendor_id as store_id for demo
+        request: {
+          product_id: productId,
+          quantity: quantity,
+          special_instructions: selectedCustomizations.join(", ") || undefined,
+        },
+      });
+      showSuccessToast(
+        "Success",
+        `${quantity}x ${product.name} added to cart!`
+      );
+    } catch (error) {
+      showInfoToast("Error", "Failed to add item to cart. Please try again.");
+    }
   };
 
-  const handleOrderNow = () => {
+  const handleOrderNow = async () => {
     if (!user) {
       showInfoToast("Login Required", "Please log in to place an order");
-      setTimeout(() => router.push("/(auth)/login"), 1000);
+      setTimeout(() => router.push("/auth/login"), 1000);
       return;
     }
 
-    if (!product.inStock) {
+    if (!productData?.is_available) {
       showInfoToast("Unavailable", "This item is currently unavailable");
       return;
     }
+
+    // if (!productData) {
+    //   console.log("no product data");
+    //   return;
+    // }
+
+    // await createOrder({
+    //   buyerId: user.user_id,
+    //   data: {
+    //     store_id: productData?.store_id,
+    //     items: [{ product_id: productId, quantity: quantity }],
+    //   },
+    // });
 
     // Add to cart and navigate to checkout
     router.push("/cart");

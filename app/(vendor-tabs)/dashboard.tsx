@@ -1,4 +1,4 @@
-import { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
+import { OrderWithDetails } from "@/api/orders/interfaces";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
@@ -13,7 +13,7 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
-import { NotificationType } from "@/models";
+import { NotificationType, OrderStatus, OrderStatusLabels } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
 import { testNotifications } from "@/utils/testNotifications";
@@ -172,7 +172,7 @@ function VendorDashboard() {
       Toast.show({
         type: "success",
         text1: "Order Updated",
-        text2: `Order status changed to ${status.replace("_", " ")}`,
+        text2: `Order status changed to ${OrderStatusLabels[status]}`,
       });
 
       // Refresh data after update
@@ -189,11 +189,9 @@ function VendorDashboard() {
 
   // Handle order actions with confirmation
   const handleOrderAction = (order: OrderWithDetails, action: OrderStatus) => {
-    const actionText = action.replace("_", " ");
-
     Alert.alert(
-      `${actionText.charAt(0).toUpperCase() + actionText.slice(1)} Order`,
-      `Are you sure you want to ${actionText} this order?`,
+      `${OrderStatusLabels[action]} Order`,
+      `Are you sure you want to ${OrderStatusLabels[action]} this order?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -226,7 +224,7 @@ function VendorDashboard() {
                   Dashboard
                 </ThemedText>
                 <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Welcome back, {user.first_name}!
+                  Welcome back, {user?.first_name ?? ""}
                 </ThemedText>
               </View>
               <View className="flex-row items-center gap-3">
@@ -475,7 +473,7 @@ function OrderCard({
           style={{ backgroundColor: "#FEF3C7" }}
         >
           <Text className="text-xs font-medium text-yellow-800">
-            {order.order_status.replace("_", " ").toUpperCase()}
+            {OrderStatusLabels[order.order_status]}
           </Text>
         </View>
       </View>
@@ -483,14 +481,14 @@ function OrderCard({
       {/* Action Buttons */}
       <View className="flex-row gap-2">
         <TouchableOpacity
-          onPress={() => onStatusUpdate(order, "confirmed")}
+          onPress={() => onStatusUpdate(order, OrderStatus.CONFIRMED)}
           className="flex-1 py-2 px-3 rounded-lg"
           style={{ backgroundColor: "#10B981" }}
         >
           <Text className="text-white text-center font-medium">Accept</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => onStatusUpdate(order, "rejected")}
+          onPress={() => onStatusUpdate(order, OrderStatus.REJECTED)}
           className="flex-1 py-2 px-3 rounded-lg"
           style={{ backgroundColor: "#EF4444" }}
         >

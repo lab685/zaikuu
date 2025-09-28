@@ -7,6 +7,7 @@ import {
   useUpdateNotificationPreferences,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -97,38 +98,44 @@ export default function NotificationsScreen() {
     key: string,
     disabled = false,
     onPress?: () => void
-  ) => (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled || !onPress}
-      className="flex-row items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700"
-    >
-      <View className="flex-1 mr-4">
-        <ThemedText
-          type="defaultSemiBold"
-          className={disabled ? "opacity-50" : ""}
-        >
-          {title}
-        </ThemedText>
-        <ThemedText
-          className={`text-sm mt-1 ${disabled ? "opacity-30" : "opacity-70"}`}
-        >
-          {subtitle}
-        </ThemedText>
-      </View>
-      <Switch
-        value={Boolean(preferences?.[key as keyof typeof preferences]) || false}
-        onValueChange={(value) => handleToggle(key, value)}
-        disabled={disabled || updatePreferences.isPending}
-        trackColor={{ false: colors.text + "20", true: colors.tint + "60" }}
-        thumbColor={
-          preferences?.[key as keyof typeof preferences]
-            ? colors.tint
-            : colors.text + "40"
-        }
-      />
-    </TouchableOpacity>
-  );
+  ) => {
+    if (disabled) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled || !onPress}
+        className="flex-row items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700"
+      >
+        <View className="flex-1 mr-4">
+          <ThemedText
+            type="defaultSemiBold"
+            className={disabled ? "opacity-50" : ""}
+          >
+            {title}
+          </ThemedText>
+          <ThemedText
+            className={`text-sm mt-1 ${disabled ? "opacity-30" : "opacity-70"}`}
+          >
+            {subtitle}
+          </ThemedText>
+        </View>
+        <Switch
+          value={
+            Boolean(preferences?.[key as keyof typeof preferences]) || false
+          }
+          onValueChange={(value) => handleToggle(key, value)}
+          disabled={disabled || updatePreferences.isPending}
+          trackColor={{ false: colors.text + "20", true: colors.tint + "60" }}
+          thumbColor={
+            preferences?.[key as keyof typeof preferences]
+              ? colors.tint
+              : colors.text + "40"
+          }
+        />
+      </TouchableOpacity>
+    );
+  };
 
   if (!user) {
     return (
@@ -204,7 +211,8 @@ export default function NotificationsScreen() {
               "New Orders",
               "Get notified about new incoming orders (vendors only)",
               "new_orders",
-              !preferences?.push_notifications || user.user_type !== "vendor"
+              !preferences?.push_notifications ||
+                user.user_type !== UserType.VENDOR
             )}
 
             {renderSettingItem(

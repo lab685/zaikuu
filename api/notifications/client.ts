@@ -206,12 +206,15 @@ export class NotificationsClient {
   ): Promise<NotificationPreferences> {
     const { data, error } = await supabase
       .from("notification_preferences")
-      .upsert([
+      .upsert(
         {
           user_id: userId,
           ...request,
         },
-      ])
+        {
+          onConflict: "user_id",
+        }
+      )
       .select()
       .single();
 

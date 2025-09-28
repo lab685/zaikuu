@@ -3,6 +3,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { useState } from "react";
 import { ScrollView, TextInput, TouchableOpacity, View } from "react-native";
 // Animation library removed for performance optimization
+import { ProductCategoryEnum, getProductCategoryLabel } from "@/models";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 import { AnimatedIcons } from "./ui/AnimatedIcon";
@@ -10,9 +11,9 @@ import { AnimatedIcons } from "./ui/AnimatedIcon";
 interface SearchFilterProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  selectedCategory: string;
-  onCategoryChange: (category: string) => void;
-  categories: string[];
+  selectedCategory: number | null;
+  onCategoryChange: (category: number | null) => void;
+  // categories: string[];
 }
 
 export function SearchFilter({
@@ -20,7 +21,7 @@ export function SearchFilter({
   onSearchChange,
   selectedCategory,
   onCategoryChange,
-  categories,
+  // categories,
 }: SearchFilterProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -78,42 +79,46 @@ export function SearchFilter({
             contentContainerStyle={{ gap: 12 }}
           >
             <TouchableOpacity
-              onPress={() => onCategoryChange("All")}
+              onPress={() => onCategoryChange(null)}
               className={`px-4 py-2 rounded-full border ${
-                selectedCategory === "All"
+                selectedCategory === null
                   ? "bg-primary-500 border-primary-500"
                   : "bg-transparent border-gray-300 dark:border-gray-600"
               }`}
             >
               <ThemedText
                 className={`font-medium ${
-                  selectedCategory === "All" ? "text-white" : ""
+                  selectedCategory === null ? "text-white" : ""
                 }`}
               >
                 All
               </ThemedText>
             </TouchableOpacity>
 
-            {categories.map((category, index) => (
-              <View key={category}>
-                <TouchableOpacity
-                  onPress={() => onCategoryChange(category)}
-                  className={`px-4 py-2 rounded-full border ${
-                    selectedCategory === category
-                      ? "bg-primary-500 border-primary-500"
-                      : "bg-transparent border-gray-300 dark:border-gray-600"
-                  }`}
-                >
-                  <ThemedText
-                    className={`font-medium ${
-                      selectedCategory === category ? "text-white" : ""
+            {Object.values(ProductCategoryEnum)
+              .filter((value) => typeof value === "number")
+              .map((categoryValue) => {
+                const categoryNumber = categoryValue as number;
+                return (
+                  <TouchableOpacity
+                    key={categoryNumber}
+                    onPress={() => onCategoryChange(categoryNumber)}
+                    className={`px-4 py-2 rounded-full border ${
+                      selectedCategory === categoryNumber
+                        ? "bg-primary-500 border-primary-500"
+                        : "bg-transparent border-gray-300 dark:border-gray-600"
                     }`}
                   >
-                    {category}
-                  </ThemedText>
-                </TouchableOpacity>
-              </View>
-            ))}
+                    <ThemedText
+                      className={`font-medium ${
+                        selectedCategory === categoryNumber ? "text-white" : ""
+                      }`}
+                    >
+                      {getProductCategoryLabel(categoryNumber)}
+                    </ThemedText>
+                  </TouchableOpacity>
+                );
+              })}
           </ScrollView>
         </View>
       )}

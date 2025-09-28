@@ -128,3 +128,128 @@ export const STORAGE_BUCKETS = {
 
 export type StorageBucket =
   (typeof STORAGE_BUCKETS)[keyof typeof STORAGE_BUCKETS];
+
+// Add to types/enums.ts
+export enum CartStatus {
+  ACTIVE = 0,
+  ABANDONED = 1,
+  CONVERTED_TO_ORDER = 2,
+  EXPIRED = 3,
+}
+
+// Enum mappings for display purposes
+export const UserTypeLabels = {
+  [UserType.STUDENT]: "Student",
+  [UserType.VENDOR]: "Vendor",
+} as const;
+
+export const UserStatusLabels = {
+  [UserStatus.ACTIVE]: "Active",
+  [UserStatus.INACTIVE]: "Inactive",
+  [UserStatus.SUSPENDED]: "Suspended",
+  [UserStatus.PENDING_VERIFICATION]: "Pending Verification",
+} as const;
+
+export const StoreCategoryLabels = {
+  [StoreCategory.RESTAURANT]: "Restaurant",
+  [StoreCategory.CAFE]: "Cafe",
+  [StoreCategory.FAST_FOOD]: "Fast Food",
+  [StoreCategory.GROCERY]: "Grocery",
+  [StoreCategory.BAKERY]: "Bakery",
+  [StoreCategory.BEVERAGES]: "Beverages",
+  [StoreCategory.SNACKS]: "Snacks",
+  [StoreCategory.PHARMACY]: "Pharmacy",
+  [StoreCategory.STATIONERY]: "Stationery",
+  [StoreCategory.CLOTHING]: "Clothing",
+  [StoreCategory.ELECTRONICS]: "Electronics",
+  [StoreCategory.BOOKS]: "Books",
+  [StoreCategory.OTHER]: "Other",
+} as const;
+
+export const ProductCategoryLabels = {
+  [ProductCategoryEnum.FOOD]: "Food",
+  [ProductCategoryEnum.BEVERAGES]: "Beverages",
+  [ProductCategoryEnum.SNACKS]: "Snacks",
+  [ProductCategoryEnum.DESSERTS]: "Desserts",
+  [ProductCategoryEnum.GROCERIES]: "Groceries",
+  [ProductCategoryEnum.MEDICINES]: "Medicines",
+  [ProductCategoryEnum.STATIONERY]: "Stationery",
+  [ProductCategoryEnum.CLOTHING]: "Clothing",
+  [ProductCategoryEnum.ELECTRONICS]: "Electronics",
+  [ProductCategoryEnum.BOOKS]: "Books",
+  [ProductCategoryEnum.ACCESSORIES]: "Accessories",
+  [ProductCategoryEnum.OTHER]: "Other",
+} as const;
+
+export const OrderStatusLabels = {
+  [OrderStatus.INITIATED]: "Initiated",
+  [OrderStatus.CONFIRMED]: "Confirmed",
+  [OrderStatus.PREPARING]: "Preparing",
+  [OrderStatus.OUT_FOR_DELIVERY]: "Out for Delivery",
+  [OrderStatus.DELIVERED]: "Delivered",
+  [OrderStatus.CANCELLED]: "Cancelled",
+  [OrderStatus.REJECTED]: "Rejected",
+} as const;
+
+export const MessageTypeLabels = {
+  [MessageType.TEXT]: "Text",
+  [MessageType.IMAGE]: "Image",
+  [MessageType.SYSTEM]: "System",
+} as const;
+
+export const SenderTypeLabels = {
+  [SenderType.STUDENT]: "Student",
+  [SenderType.VENDOR]: "Vendor",
+  [SenderType.ADMIN]: "Admin",
+} as const;
+
+export const SupportTicketStatusLabels = {
+  [SupportTicketStatus.OPEN]: "Open",
+  [SupportTicketStatus.IN_PROGRESS]: "In Progress",
+  [SupportTicketStatus.RESOLVED]: "Resolved",
+  [SupportTicketStatus.CLOSED]: "Closed",
+} as const;
+
+export const SupportTicketPriorityLabels = {
+  [SupportTicketPriority.LOW]: "Low",
+  [SupportTicketPriority.MEDIUM]: "Medium",
+  [SupportTicketPriority.HIGH]: "High",
+  [SupportTicketPriority.URGENT]: "Urgent",
+} as const;
+
+export const SupportTicketCategoryLabels = {
+  [SupportTicketCategory.TECHNICAL]: "Technical",
+  [SupportTicketCategory.ORDER]: "Order",
+  [SupportTicketCategory.PAYMENT]: "Payment",
+  [SupportTicketCategory.ACCOUNT]: "Account",
+  [SupportTicketCategory.STORE]: "Store",
+  [SupportTicketCategory.PRODUCT]: "Product",
+  [SupportTicketCategory.OTHER]: "Other",
+} as const;
+
+export const NotificationTypeLabels = {
+  [NotificationType.ORDER_UPDATE]: "Order Update",
+  [NotificationType.NEW_ORDER]: "New Order",
+  [NotificationType.CHAT_MESSAGE]: "Chat Message",
+  [NotificationType.SYSTEM_ANNOUNCEMENT]: "System Announcement",
+  [NotificationType.STORE_UPDATE]: "Store Update",
+  [NotificationType.PAYMENT_UPDATE]: "Payment Update",
+  [NotificationType.REVIEW_RECEIVED]: "Review Received",
+  [NotificationType.PROMOTION]: "Promotion",
+} as const;
+
+export const NotificationStatusLabels = {
+  [NotificationStatus.UNREAD]: "Unread",
+  [NotificationStatus.READ]: "Read",
+  [NotificationStatus.ARCHIVED]: "Archived",
+} as const;
+
+export const DayOfWeekLabels = {
+  [DayOfWeek.MONDAY]: "Monday",
+  [DayOfWeek.TUESDAY]: "Tuesday",
+  [DayOfWeek.WEDNESDAY]: "Wednesday",
+  [DayOfWeek.THURSDAY]: "Thursday",
+  [DayOfWeek.FRIDAY]: "Friday",
+  [DayOfWeek.SATURDAY]: "Saturday",
+  [DayOfWeek.SUNDAY]: "Sunday",
+} as const;

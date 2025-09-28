@@ -13,15 +13,12 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { ErrorHandler } from "@/utils/errorHandler";
-import { imageOptimizer } from "@/utils/imageOptimizer";
-import { offlineManager } from "@/utils/offlineManager";
-import { MemoryMonitor } from "@/utils/performanceMonitor";
 import { getToastConfig } from "@/utils/toastUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+import { CartProvider } from "@/contexts/CartContext";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -106,27 +103,29 @@ function RootLayoutContent() {
 
   return (
     <NotificationProvider>
-      <NavigationThemeProvider
-        value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-      >
-        <Stack
-          screenOptions={{
-            headerShown: false,
-          }}
+      <CartProvider>
+        <NavigationThemeProvider
+          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
         >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="(vendor-tabs)" />
-          <Stack.Screen name="product" />
-          <Stack.Screen name="auth" />
-          <Stack.Screen name="chat" />
-          <Stack.Screen name="support" />
-          <Stack.Screen name="notifications" />
-          <Stack.Screen name="+not-found" />
-        </Stack>
-        <Toast config={toastConfig} />
-        <StatusBar style="auto" />
-      </NavigationThemeProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(vendor-tabs)" />
+            <Stack.Screen name="product" />
+            <Stack.Screen name="auth" />
+            <Stack.Screen name="chat" />
+            <Stack.Screen name="support" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="+not-found" />
+          </Stack>
+          <Toast config={toastConfig} />
+          <StatusBar style="auto" />
+        </NavigationThemeProvider>
+      </CartProvider>
     </NotificationProvider>
   );
 }

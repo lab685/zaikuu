@@ -2,6 +2,7 @@
 // Core database entity types - direct mappings to database tables
 
 import {
+  CartStatus,
   DayOfWeek,
   MessageType,
   NotificationStatus,
@@ -244,4 +245,30 @@ export interface PushNotificationToken extends BaseEntity {
   token: string; // Unique
   platform: string;
   is_active: boolean;
+}
+
+// Add to types/database.ts
+export interface CartBasket extends BaseEntity {
+  user_id: string;
+  store_id: string;
+  status: CartStatus;
+  subtotal: number;
+  delivery_fee: number;
+  tax_amount: number;
+  total_amount: number;
+  delivery_address_id?: string;
+  custom_instructions?: string;
+  expires_at: string;
+  last_activity_at: string;
+}
+
+export interface CartItem extends BaseEntity {
+  cart_id: string;
+  product_id: string;
+  quantity: number;
+  unit_price: number;
+  discounted_price?: number;
+  item_total: number;
+  special_instructions?: string;
+  added_at: string;
 }

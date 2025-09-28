@@ -129,6 +129,8 @@ export default function ProfileScreen() {
     },
   ];
 
+  console.log('isauthenticated, user: ', isAuthenticated, user, Boolean(isAuthenticated))
+
   const handleLogout = async () => {
     await logout();
     showSuccessToast("Success", "Logged out successfully!");

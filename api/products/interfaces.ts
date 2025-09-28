@@ -7,7 +7,7 @@ import { ProductCategoryEnum } from "@/models";
 export interface Product {
   id: string;
   store_id: string;
-  user_id: string;
+  // user_id: string;
   name: string;
   description?: string;
   category: ProductCategoryEnum;

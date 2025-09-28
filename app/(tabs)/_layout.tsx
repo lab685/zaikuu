@@ -3,15 +3,17 @@ import NotificationBadge from "@/components/NotificationBadge";
 import { StaticBottomTabIcon } from "@/components/StaticBottomTabIcon";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { Colors } from "@/constants/Colors";
+import { useCartBadge } from "@/contexts/CartContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const themeColors = Colors[colorScheme ?? "light"];
+  const cartCount = useCartBadge();
 
   return (
     <Tabs
@@ -45,11 +47,20 @@ export default function TabLayout() {
           title: "Home",
           tabBarIcon: ({ color, focused }) => (
             <StaticBottomTabIcon focused={focused}>
-              <Ionicons
-                name={focused ? "home" : "home-outline"}
-                color={color}
-                size={24}
-              />
+              <View className="relative">
+                <Ionicons
+                  name={focused ? "home" : "home-outline"}
+                  color={color}
+                  size={24}
+                />
+                {cartCount > 0 && (
+                  <View className="absolute -top-2 -right-2 bg-red-500 rounded-full min-w-[18px] h-[18px] items-center justify-center">
+                    <Text className="text-white text-xs font-bold">
+                      {cartCount > 99 ? "99+" : cartCount}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </StaticBottomTabIcon>
           ),
         }}

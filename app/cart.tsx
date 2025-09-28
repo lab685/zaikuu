@@ -1,7 +1,13 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useCurrentUser } from "@/hooks";
+import {
+  useClearCart,
+  useCurrentUser,
+  useRemoveCartItem,
+  useUpdateCartItem,
+  useUserCarts,
+} from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -73,24 +79,34 @@ export default function CartScreen() {
   const { data, isLoading } = useCurrentUser();
   const user = data?.user;
 
-  const [cartItems, setCartItems] = useState<CartItem[]>(mockCartItems);
-  const updateQuantity = (itemId: string, newQuantity: number) => {
+  const {
+    data: userCarts,
+    isLoading: cartsLoading,
+    refetch,
+  } = useUserCarts(user?.user_id || "");
+  const { mutateAsync: updateCartItem } = useUpdateCartItem();
+  const { mutateAsync: removeCartItem } = useRemoveCartItem();
+  const { mutateAsync: clearCart } = useClearCart();
+
+  // Use actual cart data or fallback to mock data for demo
+  const cartItems = userCarts?.active_carts || [];
+  const [localCartItems, setLocalCartItems] =
+    useState<CartItem[]>(mockCartItems);
+  const updateQuantity = async (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) {
       removeItem(itemId);
       return;
     }
 
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId
-          ? {
-              ...item,
-              quantity: newQuantity,
-              total: item.price * newQuantity,
-            }
-          : item
-      )
-    );
+    try {
+      await updateCartItem({
+        itemId,
+        request: { quantity: newQuantity },
+      });
+      showSuccessToast("Updated", "Item quantity updated");
+    } catch (error) {
+      showErrorToast("Error", "Failed to update item quantity");
+    }
   };
 
   const removeItem = (itemId: string) => {
@@ -102,16 +118,20 @@ export default function CartScreen() {
         {
           text: "Remove",
           style: "destructive",
-          onPress: () => {
-            setCartItems((prev) => prev.filter((item) => item.id !== itemId));
-            showSuccessToast("Success", "Item removed from cart");
+          onPress: async () => {
+            try {
+              await removeCartItem(itemId);
+              showSuccessToast("Success", "Item removed from cart");
+            } catch (error) {
+              showErrorToast("Error", "Failed to remove item");
+            }
           },
         },
       ]
     );
   };
 
-  const clearCart = () => {
+  const clearAllCarts = () => {
     Alert.alert(
       "Clear Cart",
       "Are you sure you want to remove all items from your cart?",
@@ -120,9 +140,16 @@ export default function CartScreen() {
         {
           text: "Clear",
           style: "destructive",
-          onPress: () => {
-            setCartItems([]);
-            showSuccessToast("Success", "Cart cleared");
+          onPress: async () => {
+            try {
+              // Clear all active carts
+              for (const cart of cartItems) {
+                await clearCart(cart.cart_id);
+              }
+              showSuccessToast("Success", "Cart cleared");
+            } catch (error) {
+              showErrorToast("Error", "Failed to clear cart");
+            }
           },
         },
       ]
@@ -291,7 +318,7 @@ export default function CartScreen() {
           </View>
 
           {cartItems.length > 0 && (
-            <TouchableOpacity onPress={clearCart}>
+            <TouchableOpacity onPress={clearAllCarts}>
               <ThemedText
                 className="font-medium"
                 style={{ color: colors.primary }}

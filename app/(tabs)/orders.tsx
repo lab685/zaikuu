@@ -10,6 +10,7 @@ import {
 import { Colors } from "@/constants/Colors";
 import { useBuyerOrders, useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { OrderStatus } from "@/models";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { usePerformanceTracking } from "@/utils/performanceMonitor";
 import { showSuccessToast } from "@/utils/toastUtils";
@@ -63,21 +64,22 @@ function OrdersScreen() {
     refetch,
     isRefetching,
   } = useBuyerOrders(user?.user_id || "", undefined);
+  console.log("orders are: ", orders);
 
   const getStatusColor = useCallback(
-    (status: string) => {
+    (status: OrderStatus) => {
       switch (status) {
-        case "initiated":
+        case OrderStatus.INITIATED:
           return "#6B7280";
-        case "confirmed":
+        case OrderStatus.CONFIRMED:
           return "#3B82F6";
-        case "preparing":
+        case OrderStatus.PREPARING:
           return "#F59E0B";
-        case "out_for_delivery":
+        case OrderStatus.OUT_FOR_DELIVERY:
           return "#8B5CF6";
-        case "delivered":
+        case OrderStatus.DELIVERED:
           return "#10B981";
-        case "cancelled":
+        case OrderStatus.CANCELLED:
           return "#EF4444";
         default:
           return colors.text;
@@ -86,19 +88,19 @@ function OrdersScreen() {
     [colors.text]
   );
 
-  const getStatusText = useCallback((status: string) => {
+  const getStatusText = useCallback((status: OrderStatus) => {
     switch (status) {
-      case "initiated":
+      case OrderStatus.INITIATED:
         return "Order Placed";
-      case "confirmed":
+      case OrderStatus.CONFIRMED:
         return "Confirmed";
-      case "preparing":
+      case OrderStatus.PREPARING:
         return "Being Prepared";
-      case "out_for_delivery":
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "Out for Delivery";
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "Delivered";
-      case "cancelled":
+      case  OrderStatus.CANCELLED:
         return "Cancelled";
       default:
         return status;
@@ -222,7 +224,7 @@ function OrdersScreen() {
                   {item.product?.name || "Product"} x{item.quantity}
                 </ThemedText>
                 <ThemedText className="text-sm opacity-70">
-                  ${item.price.toFixed(2)}
+                  ${item.unit_price.toFixed(2)}
                 </ThemedText>
               </View>
             ))}
@@ -265,7 +267,7 @@ function OrdersScreen() {
                 </View>
               )}
 
-              {order.order_status === "delivered" && (
+              {order.order_status === OrderStatus.DELIVERED && (
                 <TouchableOpacity
                   onPress={() => handleReorder(order)}
                   className="border px-3 py-1 rounded-lg"

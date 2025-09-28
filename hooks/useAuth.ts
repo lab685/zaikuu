@@ -33,7 +33,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: (request: LoginRequest) => authClient.signIn(request),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data.user);
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
       queryClient.setQueryData(["auth", "session"], data.session);
       // Don't store custom token, let Supabase handle session persistence
     },
@@ -46,8 +46,8 @@ export function useRegister() {
   return useMutation({
     mutationFn: (request: RegisterRequest) => authClient.register(request),
     onSuccess: (data) => {
-      console.log('logged in successfully: ', data);
-      queryClient.setQueryData(["auth", "user"], data.user);
+      console.log("logged in successfully: ", data);
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
       queryClient.setQueryData(["auth", "session"], data.session);
       // Don't store custom token, let Supabase handle session persistence
     },

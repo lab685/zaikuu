@@ -2,14 +2,7 @@
 // ORDERS API INTERFACES
 // ==================================================================
 
-export type OrderStatus =
-  | "initiated"
-  | "confirmed"
-  | "preparing"
-  | "out_for_delivery"
-  | "delivered"
-  | "cancelled"
-  | "rejected";
+import { OrderStatus } from "@/models";
 
 export interface Order {
   id: string;
