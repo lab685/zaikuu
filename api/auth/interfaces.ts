@@ -10,7 +10,6 @@ export interface GoogleAuthRequest {
   access_token: string;
   refresh_token?: string;
   user_type: UserType;
-  college_domain?: string; // Optional - no domain restrictions
 }
 
 export interface LoginRequest {
