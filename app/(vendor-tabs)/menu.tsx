@@ -15,12 +15,14 @@ import {
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
 import { ProductCategoryEnum } from "@/models";
+import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -40,6 +42,7 @@ interface ProductFormData {
   price: string;
   discount_percentage: string;
   is_promoted: boolean;
+  product_images: string[];
 }
 
 const PRODUCT_CATEGORIES = [
@@ -78,9 +81,6 @@ export default function VendorMenu() {
     refetch,
   } = useProductsByStore(store?.id || "");
 
-  console.log("products by store are: ", products);
-  console.log("store is: ", store);
-
   // Mutations
   const { mutateAsync: createProductMutation, isPending: isCreatingProduct } =
     useCreateProduct();
@@ -104,6 +104,7 @@ export default function VendorMenu() {
     price: "",
     discount_percentage: "0",
     is_promoted: false,
+    product_images: [],
   });
 
   // Filter products based on search and category
@@ -137,6 +138,7 @@ export default function VendorMenu() {
       price: "",
       discount_percentage: "0",
       is_promoted: false,
+      product_images: [],
     });
     setEditingProduct(null);
   };
@@ -162,6 +164,25 @@ export default function VendorMenu() {
 
     try {
       if (editingProduct) {
+        // Editing existing product
+        let uploadedImages: string[] = [];
+
+        if (formData.product_images.length > 0) {
+          const uploadPromises = formData.product_images.map(async (uri) => {
+            // Only upload if it's a local URI (starts with file://)
+            if (uri.startsWith("file://")) {
+              return await compressAndUploadImage(
+                user,
+                "product-images",
+                uri,
+                editingProduct.id
+              );
+            }
+            return uri; // Return existing URL if it's already uploaded
+          });
+          uploadedImages = await Promise.all(uploadPromises);
+        }
+
         await updateProductMutation({
           productId: editingProduct.id,
           data: {
@@ -171,21 +192,49 @@ export default function VendorMenu() {
             price,
             discount_percentage: discountPercentage,
             is_promoted: formData.is_promoted,
+            product_images: uploadedImages,
           },
         });
         showSuccessToast("Success", "Product updated successfully");
       } else {
-        await createProductMutation({
+        // Creating new product
+        const productData = {
+          name: formData.name.trim(),
+          description: formData.description.trim() || undefined,
+          category: formData.category,
+          price,
+          discount_percentage: discountPercentage,
+          is_promoted: formData.is_promoted,
+        };
+
+        // Create product first
+        const newProduct = await createProductMutation({
           storeId: store.id,
-          data: {
-            name: formData.name.trim(),
-            description: formData.description.trim() || undefined,
-            category: formData.category,
-            price,
-            discount_percentage: discountPercentage,
-            is_promoted: formData.is_promoted,
-          },
+          data: productData,
         });
+
+        // If there are images, upload them and update the product
+        if (formData.product_images.length > 0) {
+          const uploadPromises = formData.product_images.map(async (uri) => {
+            return await compressAndUploadImage(
+              user,
+              "product-images",
+              uri,
+              newProduct.id
+            );
+          });
+
+          const uploadedImages = await Promise.all(uploadPromises);
+
+          // Update the product with images
+          await updateProductMutation({
+            productId: newProduct.id,
+            data: {
+              product_images: uploadedImages,
+            },
+          });
+        }
+
         showSuccessToast("Success", "Product added successfully");
       }
 
@@ -208,6 +257,7 @@ export default function VendorMenu() {
       price: product.price.toString(),
       discount_percentage: product.discount_percentage.toString(),
       is_promoted: product.is_promoted,
+      product_images: product.product_images || [],
     });
     setShowAddModal(true);
   };
@@ -355,6 +405,23 @@ export default function VendorMenu() {
     setSelectedProducts([]);
   };
 
+  const handleImageSelected = (uri: string, type: string, name: string) => {
+    if (formData.product_images.length >= 3) {
+      showErrorToast("Image Limit", "You can add up to 3 images per product.");
+      return;
+    }
+
+    const updatedImages = [...formData.product_images, uri];
+    setFormData((prev) => ({ ...prev, product_images: updatedImages }));
+  };
+
+  const handleDeleteImage = (imageUrl: string) => {
+    const updatedImages = formData.product_images.filter(
+      (img) => img !== imageUrl
+    );
+    setFormData((prev) => ({ ...prev, product_images: updatedImages }));
+  };
+
   const renderProductItem = ({ item: product }: { item: any }) => (
     <ThemedView className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 border border-gray-200 dark:border-gray-700">
       <View className="flex-row items-center justify-between">
@@ -373,10 +440,19 @@ export default function VendorMenu() {
                   }
                   size={24}
                   color={
-                    selectedProducts.includes(product.id) ? "#007AFF" : "#666"
+                    selectedProducts.includes(product.id) ? "#E65100" : "#666"
                   }
                 />
               </Pressable>
+            )}
+            {product.product_images && product.product_images.length > 0 && (
+              <View className="w-16 h-16 rounded-lg overflow-hidden mr-3">
+                <Image
+                  source={{ uri: product.product_images[0] }}
+                  className="w-full h-full"
+                  resizeMode="cover"
+                />
+              </View>
             )}
             <View className="flex-1">
               <View className="flex-row items-center">
@@ -428,8 +504,8 @@ export default function VendorMenu() {
               <Switch
                 value={product.is_available}
                 onValueChange={() => handleToggleAvailability(product.id)}
-                trackColor={{ false: "#767577", true: "#81b0ff" }}
-                thumbColor={product.is_available ? "#007AFF" : "#f4f3f4"}
+                trackColor={{ false: "#767577", true: "#FFB74D" }}
+                thumbColor={product.is_available ? "#E65100" : "#f4f3f4"}
               />
               <ThemedText className="ml-2 text-sm">
                 {product.is_available ? "Available" : "Unavailable"}
@@ -442,7 +518,7 @@ export default function VendorMenu() {
                   onPress={() => handleEdit(product)}
                   className="p-2 mr-2"
                 >
-                  <Ionicons name="pencil" size={20} color="#007AFF" />
+                  <Ionicons name="pencil" size={20} color="#E65100" />
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => handleDelete(product.id)}
@@ -505,7 +581,7 @@ export default function VendorMenu() {
               <TouchableOpacity
                 onPress={() => setBulkMode(!bulkMode)}
                 className={`px-3 py-2 rounded-lg mr-2 ${
-                  bulkMode ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
+                  bulkMode ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"
                 }`}
               >
                 <ThemedText
@@ -518,7 +594,7 @@ export default function VendorMenu() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setShowAddModal(true)}
-                className="bg-blue-500 px-4 py-2 rounded-lg flex-row items-center"
+                className="bg-orange-500 px-4 py-2 rounded-lg flex-row items-center"
               >
                 <Ionicons name="add" size={20} color="white" />
                 <Text className="text-white font-medium ml-1">Add Product</Text>
@@ -527,8 +603,8 @@ export default function VendorMenu() {
           </View>
 
           {/* Search and Filter */}
-          <View className="flex-row mb-4">
-            <View className="flex-1 mr-2">
+          {/* <View className="flex-col mb-4"> */}
+          {/* <View className="flex-1 mr-2">
               <TextInput
                 placeholder="Search products..."
                 value={searchQuery}
@@ -536,71 +612,91 @@ export default function VendorMenu() {
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg text-gray-900 dark:text-white"
                 placeholderTextColor="#666"
               />
+            </View> */}
+
+          <View className="flex-row items-center mb-4">
+            <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
+              <Ionicons name="search-outline" size={20} color={"white"} />
+              <TextInput
+                className="flex-1 ml-2 text-base"
+                // style={{ color: textColor }}
+                placeholder="Search orders, customers, products..."
+                // placeholderTextColor={textColor + "80"}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="flex-shrink-0"
+            <TouchableOpacity
+              className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
+              // onPress={() => setShowFilters(!showFilters)}
             >
-              <View className="flex-row">
-                <TouchableOpacity
-                  onPress={() => setFilterCategory(null)}
-                  className={`px-3 py-2 rounded-lg mr-2 ${
+              <Ionicons name="filter-outline" size={20} color={"orange"} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="flex-shrink-0"
+          >
+            <View className="flex-row">
+              <TouchableOpacity
+                onPress={() => setFilterCategory(null)}
+                className={`px-3 py-2 rounded-lg mr-2 ${
+                  filterCategory === null
+                    ? "bg-orange-500"
+                    : "bg-gray-100 dark:bg-gray-700"
+                }`}
+              >
+                <ThemedText
+                  className={`text-sm ${
                     filterCategory === null
-                      ? "bg-blue-500"
+                      ? "text-white"
+                      : "text-gray-700 dark:text-gray-300"
+                  }`}
+                >
+                  All
+                </ThemedText>
+              </TouchableOpacity>
+              {PRODUCT_CATEGORIES.map((category) => (
+                <TouchableOpacity
+                  key={category.key}
+                  onPress={() => setFilterCategory(category.key)}
+                  className={`px-3 py-2 rounded-lg mr-2 ${
+                    filterCategory === category.key
+                      ? "bg-orange-500"
                       : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   <ThemedText
                     className={`text-sm ${
-                      filterCategory === null
+                      filterCategory === category.key
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
                     }`}
                   >
-                    All
+                    {category.label}
                   </ThemedText>
                 </TouchableOpacity>
-                {PRODUCT_CATEGORIES.map((category) => (
-                  <TouchableOpacity
-                    key={category.key}
-                    onPress={() => setFilterCategory(category.key)}
-                    className={`px-3 py-2 rounded-lg mr-2 ${
-                      filterCategory === category.key
-                        ? "bg-blue-500"
-                        : "bg-gray-100 dark:bg-gray-700"
-                    }`}
-                  >
-                    <ThemedText
-                      className={`text-sm ${
-                        filterCategory === category.key
-                          ? "text-white"
-                          : "text-gray-700 dark:text-gray-300"
-                      }`}
-                    >
-                      {category.label}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </ScrollView>
-          </View>
+              ))}
+            </View>
+          </ScrollView>
+          {/* </View> */}
 
           {/* Bulk Actions */}
           {bulkMode && (
-            <View className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+            <View className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
               <View className="flex-row items-center justify-between mb-3">
                 <View className="flex-row items-center">
                   <TouchableOpacity
                     onPress={selectAllProducts}
                     className="mr-4"
                   >
-                    <ThemedText className="text-blue-600 font-medium">
+                    <ThemedText className="text-orange-600 font-medium">
                       Select All
                     </ThemedText>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={deselectAllProducts}>
-                    <ThemedText className="text-blue-600 font-medium">
+                    <ThemedText className="text-orange-600 font-medium">
                       Deselect All
                     </ThemedText>
                   </TouchableOpacity>
@@ -708,6 +804,8 @@ export default function VendorMenu() {
             }}
             isLoading={isCreatingProduct || isUpdatingProduct}
             isEditing={!!editingProduct}
+            onImageSelected={handleImageSelected}
+            onDeleteImage={handleDeleteImage}
           />
         </Modal>
       </ThemedView>

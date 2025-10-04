@@ -9,8 +9,8 @@ import {
   useNotifications,
   useUpdateNotification,
 } from "@/hooks/useNotifications";
-import { NotificationStatus, NotificationType } from "@/models";
 import type { Notification } from "@/models";
+import { NotificationStatus, NotificationType } from "@/models";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -265,7 +265,7 @@ export default function NotificationsScreen() {
             onPress={handleMarkAllAsRead}
             disabled={markAllAsRead.isPending}
           >
-            <ThemedText className="text-blue-500 font-medium">
+            <ThemedText className="text-orange-500 font-medium">
               Mark All Read
             </ThemedText>
           </TouchableOpacity>
@@ -276,7 +276,9 @@ export default function NotificationsScreen() {
           <TouchableOpacity
             onPress={() => setFilter("all")}
             className={`px-4 py-2 rounded-full mr-3 ${
-              filter === "all" ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
+              filter === "all"
+                ? "bg-orange-500"
+                : "bg-gray-200 dark:bg-gray-700"
             }`}
           >
             <Text
@@ -294,7 +296,7 @@ export default function NotificationsScreen() {
             onPress={() => setFilter("unread")}
             className={`px-4 py-2 rounded-full ${
               filter === "unread"
-                ? "bg-blue-500"
+                ? "bg-orange-500"
                 : "bg-gray-200 dark:bg-gray-700"
             }`}
           >

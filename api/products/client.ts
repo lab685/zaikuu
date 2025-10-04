@@ -13,6 +13,7 @@ import type {
   TrendingProduct,
   UpdateProductRequest,
 } from "./interfaces";
+import { ProductCategoryEnum } from "@/models";
 
 export class ProductsClient {
   /**
@@ -509,7 +510,7 @@ export class ProductsClient {
    */
   async bulkUpdateCategory(
     productIds: string[],
-    category: string
+    category: ProductCategoryEnum
   ): Promise<void> {
     const { error } = await supabase
       .from("products")

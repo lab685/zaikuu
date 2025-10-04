@@ -8,6 +8,7 @@ import type {
   ProductSearchFilters,
   UpdateProductRequest,
 } from "@/api/products/interfaces";
+import { ProductCategoryEnum } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useProducts(filters?: ProductSearchFilters) {
@@ -232,7 +233,7 @@ export function useBulkUpdateCategory() {
       category,
     }: {
       productIds: string[];
-      category: string;
+      category: ProductCategoryEnum;
     }) => productsClient.bulkUpdateCategory(productIds, category),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });

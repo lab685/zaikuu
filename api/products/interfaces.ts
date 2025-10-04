@@ -41,6 +41,7 @@ export interface CreateProductRequest {
   price: number;
   discount_percentage?: number;
   is_promoted?: boolean;
+  product_images?: string[];
 }
 
 export interface UpdateProductRequest {
@@ -52,6 +53,7 @@ export interface UpdateProductRequest {
   is_promoted?: boolean;
   is_available?: boolean;
   is_active?: boolean;
+  product_images?: string[];
 }
 
 export interface ProductSearchFilters {

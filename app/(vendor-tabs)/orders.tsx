@@ -357,7 +357,7 @@ Full report data available in app.
                 key={period}
                 className={`px-4 py-2 rounded-full ${
                   selectedPeriod === period
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setSelectedPeriod(period)}
@@ -557,7 +557,7 @@ Full report data available in app.
               <TouchableOpacity
                 className={`p-2 rounded-lg ${
                   viewMode === "list"
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setViewMode("list")}
@@ -571,7 +571,7 @@ Full report data available in app.
               <TouchableOpacity
                 className={`p-2 rounded-lg ${
                   viewMode === "analytics"
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setViewMode("analytics")}
@@ -618,7 +618,7 @@ Full report data available in app.
                       key={tab}
                       className={`px-4 py-2 rounded-full ${
                         activeTab === tab
-                          ? "bg-blue-500"
+                          ? "bg-orange-500"
                           : "bg-gray-200 dark:bg-gray-700"
                       }`}
                       onPress={() => setActiveTab(tab)}
@@ -648,7 +648,7 @@ Full report data available in app.
                           key={option}
                           className={`px-3 py-1 rounded-full ${
                             sortBy === option
-                              ? "bg-blue-500"
+                              ? "bg-orange-500"
                               : "bg-gray-200 dark:bg-gray-700"
                           }`}
                           onPress={() => setSortBy(option)}

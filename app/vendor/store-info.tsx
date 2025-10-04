@@ -12,7 +12,6 @@ import { StoreCategory } from "@/models";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -23,7 +22,6 @@ import {
   ScrollView,
   TextInput,
 } from "react-native";
-import { StretchInX } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface StoreFormData {
@@ -238,16 +236,15 @@ export default function StoreInfoScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1">
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-        <ThemedText className="mt-4">Loading store information...</ThemedText>
-      </ThemedView>
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" />
+          <ThemedText className="mt-4">Loading store information...</ThemedText>
+        </ThemedView>
       </SafeAreaView>
     );
   }
 
   return (
-
     <ThemedView className="flex-1">
       <ScrollView className="flex-1 p-4">
         {/* Store Images Section */}
@@ -356,7 +353,7 @@ export default function StoreInfoScreen() {
               {isEditing && (
                 <Pressable
                   onPress={addSocialLink}
-                  className="bg-blue-500 px-3 py-1 rounded-lg"
+                  className="bg-orange-500 px-3 py-1 rounded-lg"
                 >
                   <ThemedText className="text-white text-sm">
                     Add Link
@@ -404,7 +401,7 @@ export default function StoreInfoScreen() {
           {!isEditing ? (
             <Pressable
               onPress={() => setIsEditing(true)}
-              className="flex-1 bg-blue-500 py-3 rounded-lg"
+              className="flex-1 bg-orange-500 py-3 rounded-lg"
             >
               <ThemedText className="text-white font-semibold text-center">
                 Edit Information
