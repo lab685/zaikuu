@@ -1,6 +1,5 @@
 import type {
   OrderSearchFilters,
-  OrderStatus,
   OrderWithDetails,
   TimePeriod,
 } from "@/api/orders/interfaces";
@@ -15,7 +14,7 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { UserType } from "@/models";
+import { OrderStatus, UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {

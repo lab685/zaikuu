@@ -1,9 +1,5 @@
-// ==================================================================
-// AUTH API INTERFACES
-// ==================================================================
-
-import { UserStatus, UserType } from "@/models";
 import { AuthUser } from "@supabase/supabase-js";
+import { UserStatus, UserType } from "./enums";
 
 export interface GoogleAuthRequest {
   id_token: string;
@@ -89,7 +85,6 @@ export interface VerifyEmailRequest {
 
 export interface RoleSelectionRequest {
   user_type: UserType;
-  college_domain?: string; // Optional - no domain restrictions
   student_id?: string;
   vendor_business_name?: string;
   vendor_license_number?: string;

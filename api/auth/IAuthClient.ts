@@ -1,0 +1,36 @@
+import {
+  AuthResponse,
+  CreateUserProfileRequest,
+  GoogleAuthRequest,
+  LoginRequest,
+  LoginResponse,
+  RefreshTokenRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  RoleSelectionRequest,
+  UpdatePasswordRequest,
+  User,
+} from "@/models/authModels";
+import { UserProfile } from "../users/interfaces";
+import { UserType } from "@/models";
+import { AuthUser, Session } from "@supabase/supabase-js";
+
+export interface IAuthClient {
+  signInWithGoogle: (request: GoogleAuthRequest) => Promise<AuthResponse>;
+  sigIn: (request: LoginRequest) => Promise<LoginResponse>;
+  register: (request: RegisterRequest) => Promise<AuthResponse>;
+  updateUserRole: (request: RoleSelectionRequest) => Promise<void>;
+  createUserProfile: (
+    request: CreateUserProfileRequest
+  ) => Promise<UserProfile>;
+  validateUserRole: (userId: string, userType: UserType) => Promise<boolean>;
+  signOut: () => Promise<void>;
+  refreshSession: (request: RefreshTokenRequest) => Promise<AuthResponse>;
+  resetPassword: (request: ResetPasswordRequest) => Promise<void>;
+  updatePassword: (request: UpdatePasswordRequest) => Promise<void>;
+  getCurrentSession: () => Promise<Session | null>;
+  getCurrentUser: () => Promise<{
+    user: User | null;
+    supabaseUser: AuthUser | null;
+  }>;
+}

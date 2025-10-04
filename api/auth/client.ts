@@ -3,22 +3,20 @@
 // ==================================================================
 
 import type { UserProfile } from "@/api/users/interfaces";
-import { UserType } from "@/models";
-import { supabase } from "@/utils/supabase";
-import { AuthUser } from "@supabase/supabase-js";
-import type {
-  AuthResponse,
-  CreateUserProfileRequest,
+import { AuthResponse, UserType } from "@/models";
+import {
   GoogleAuthRequest,
   LoginRequest,
   LoginResponse,
-  RefreshTokenRequest,
   RegisterRequest,
-  ResetPasswordRequest,
   RoleSelectionRequest,
+  CreateUserProfileRequest,
+  ResetPasswordRequest,
   UpdatePasswordRequest,
-  User,
-} from "./interfaces";
+} from "@/models/authModels";
+import { supabase } from "@/utils/supabase";
+import { AuthUser, User } from "@supabase/supabase-js";
+import { RefreshTokenRequest } from "expo-auth-session";
 
 export class AuthClient {
   /**

@@ -3,14 +3,14 @@
 // ==================================================================
 
 import { authClient } from "@/api/auth/client";
-import type {
+import {
   GoogleAuthRequest,
   LoginRequest,
   RegisterRequest,
-  ResetPasswordRequest,
   RoleSelectionRequest,
+  ResetPasswordRequest,
   UpdatePasswordRequest,
-} from "@/api/auth/interfaces";
+} from "@/models/authModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useGoogleAuth() {

@@ -424,7 +424,7 @@ export class CartClient {
       .from("orders")
       .insert({
         buyer_id: cart.user_id,
-        seller_id: cart.store?.user_id,
+        seller_id: cart.store?.user_id, // TODO; add seller id in store details
         store_id: cart.store_id,
         delivery_address_id:
           request.delivery_address_id || cart.delivery_address_id,

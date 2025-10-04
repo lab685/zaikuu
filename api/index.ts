@@ -4,7 +4,7 @@
 
 // Auth
 export { authClient } from "./auth/client";
-export * from "./auth/interfaces";
+export * from "./auth/IAuthClient";
 
 // Users
 export { usersClient } from "./users/client";
