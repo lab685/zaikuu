@@ -8,12 +8,19 @@ import {
   useProduct,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { getProductCategoryLabel } from "@/models";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { Dimensions, ScrollView, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Dimensions,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const { width, height } = Dimensions.get("window");
 
@@ -117,7 +124,8 @@ export default function ProductDetailScreen() {
   const colors = Colors[colorScheme ?? "light"];
   const { data } = useCurrentUser();
   const user = data?.user;
-  const { data: productData } = useProduct(productId);
+  const { data: productData, isLoading: isLoadingProduct } =
+    useProduct(productId);
   const { mutateAsync: createOrder } = useCreateOrder();
   const { mutateAsync: addToCart } = useAddToCart();
 
@@ -222,11 +230,20 @@ export default function ProductDetailScreen() {
     );
   };
 
-  const finalPrice = product.discount
-    ? product.price - (product.price * product.discount) / 100
-    : product.price;
+  if (isLoadingProduct) {
+    return <ActivityIndicator />;
+  }
+  const finalPrice = productData?.discount_percentage
+    ? productData.price -
+      (productData.price * productData.discount_percentage) / 100
+    : productData?.price;
 
-  const totalPrice = finalPrice * quantity;
+  const totalPrice = (finalPrice ?? 0) * quantity;
+
+  const productImages =
+    productData && productData?.product_images.length > 0
+      ? productData?.product_images
+      : product.images;
 
   return (
     <ThemedView className="flex-1">
@@ -244,7 +261,7 @@ export default function ProductDetailScreen() {
               setCurrentImageIndex(index);
             }}
           >
-            {product.images.map((image, index) => (
+            {productImages.map((image, index) => (
               <Image
                 key={index}
                 source={{ uri: image }}
@@ -277,26 +294,26 @@ export default function ProductDetailScreen() {
           {/* Stock Status */}
           <View
             className={`absolute bottom-4 right-4 px-3 py-2 rounded-full ${
-              product.inStock ? "bg-green-500" : "bg-red-500"
+              productData?.is_available ? "bg-green-500" : "bg-red-500"
             }`}
           >
             <ThemedText className="text-white font-medium">
-              {product.inStock ? "In Stock" : "Out of Stock"}
+              {productData?.is_available ? "In Stock" : "Out of Stock"}
             </ThemedText>
           </View>
 
           {/* Discount Badge */}
-          {product.discount && (
+          {productData?.discount_percentage && (
             <View className="absolute bottom-4 left-4 bg-orange-500 px-3 py-2 rounded-full">
               <ThemedText className="text-white font-medium">
-                {product.discount}% OFF
+                {productData.discount_percentage}% OFF
               </ThemedText>
             </View>
           )}
 
           {/* Image Indicators */}
           <View className="absolute bottom-16 left-0 right-0 flex-row justify-center">
-            {product.images.map((_, index) => (
+            {productImages.map((_, index) => (
               <View
                 key={index}
                 className={`w-2 h-2 rounded-full mx-1 ${
@@ -313,40 +330,42 @@ export default function ProductDetailScreen() {
           <View className="flex-row justify-between items-start mb-4">
             <View className="flex-1">
               <ThemedText type="title" className="mb-2">
-                {product.name}
+                {productData?.name}
               </ThemedText>
               <TouchableOpacity onPress={handleViewVendor}>
                 <ThemedText
                   className="opacity-70 mb-2"
                   style={{ color: colors.primary }}
                 >
-                  by {product.vendor} →
+                  by {productData?.store?.name} →
                 </ThemedText>
               </TouchableOpacity>
               <ThemedText className="text-sm opacity-60">
-                {product.category} • {product.vendorLocation}
+                {getProductCategoryLabel(productData?.category)} •{" "}
+                {productData?.store?.address}
               </ThemedText>
             </View>
 
             <View className="items-end">
-              {product.discount ? (
+              {productData?.discount_percentage ? (
                 <View>
                   <ThemedText className="text-sm line-through opacity-60">
-                    ₹{product.price}
+                    ₹{productData.price}
                   </ThemedText>
                   <ThemedText type="title" style={{ color: colors.primary }}>
-                    ₹{finalPrice}
+                    ₹{productData.discounted_price}
                   </ThemedText>
                 </View>
               ) : (
                 <ThemedText type="title" style={{ color: colors.primary }}>
-                  ₹{product.price}
+                  ₹{productData?.price}
                 </ThemedText>
               )}
             </View>
           </View>
 
           {/* Rating and Reviews */}
+          {/* TODO: add ratings in product table for individual product  */}
           <View className="flex-row items-center mb-6">
             <View className="flex-row items-center bg-primary-100 dark:bg-primary-900/30 px-3 py-2 rounded-full mr-4">
               <Ionicons name="star" size={16} color={colors.primary} />
@@ -432,7 +451,7 @@ export default function ProductDetailScreen() {
               Description
             </ThemedText>
             <ThemedText className="opacity-80 leading-6">
-              {product.description}
+              {productData?.description}
             </ThemedText>
           </View>
 

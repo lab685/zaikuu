@@ -15,21 +15,21 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Get user's carts
-export function useUserCarts(userId: string) {
+export function useUserCarts(userId: string | undefined) {
   return useQuery({
     queryKey: ["carts", "user", userId],
-    queryFn: () => cartClient.getUserCarts(userId),
-    enabled: !!userId,
+    queryFn: () => cartClient.getUserCarts(userId as string),
+    enabled: Boolean(userId),
     staleTime: 30 * 1000, // 30 seconds
   });
 }
 
 // Get specific cart
-export function useCart(cartId: string) {
+export function useCart(cartId: string | undefined) {
   return useQuery({
     queryKey: ["carts", cartId],
-    queryFn: () => cartClient.getCart(cartId),
-    enabled: !!cartId,
+    queryFn: () => cartClient.getCart(cartId as string),
+    enabled: Boolean(cartId),
     staleTime: 10 * 1000, // 10 seconds
   });
 }

@@ -20,33 +20,6 @@ import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface OrderItem {
-  id: string;
-  name: string;
-  quantity: number;
-  price: number;
-  image: string;
-}
-
-interface Order {
-  id: string;
-  items: OrderItem[];
-  total: number;
-  status:
-    | "initiated"
-    | "confirmed"
-    | "preparing"
-    | "out_for_delivery"
-    | "delivered"
-    | "cancelled";
-  vendor: string;
-  vendor_image: string;
-  orderTime: string;
-  estimatedTime?: string;
-  delivery_address: string;
-  payment_method: string;
-}
-
 function OrdersScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -81,6 +54,8 @@ function OrdersScreen() {
           return "#10B981";
         case OrderStatus.CANCELLED:
           return "#EF4444";
+        case OrderStatus.REJECTED:
+          return "#EF4444";
         default:
           return colors.text;
       }
@@ -100,8 +75,10 @@ function OrdersScreen() {
         return "Out for Delivery";
       case OrderStatus.DELIVERED:
         return "Delivered";
-      case  OrderStatus.CANCELLED:
+      case OrderStatus.CANCELLED:
         return "Cancelled";
+      case OrderStatus.REJECTED:
+        return "Rejected";
       default:
         return status;
     }
@@ -110,14 +87,25 @@ function OrdersScreen() {
   // Memoized filtered orders for better performance
   const { activeOrders, historyOrders } = useMemo(() => {
     const active = orders.filter((order: OrderWithDetails) =>
-      ["initiated", "confirmed", "preparing", "out_for_delivery"].includes(
-        order.order_status
-      )
+      [
+        OrderStatus.INITIATED,
+        OrderStatus.CONFIRMED,
+        OrderStatus.PREPARING,
+        OrderStatus.OUT_FOR_DELIVERY,
+      ].includes(order.order_status)
     );
 
+    console.log("active orders are: ", active);
+
     const history = orders.filter((order: OrderWithDetails) =>
-      ["delivered", "cancelled"].includes(order.order_status)
+      [
+        OrderStatus.DELIVERED,
+        OrderStatus.CANCELLED,
+        OrderStatus.REJECTED,
+      ].includes(order.order_status)
     );
+
+    console.log("history orders are: ", history);
 
     return { activeOrders: active, historyOrders: history };
   }, [orders]);

@@ -1,6 +1,13 @@
 // types/index.ts
 // Main export file for all TypeScript types and interfaces
 
+import {
+  OrderStatus,
+  ProductCategoryEnum,
+  StoreCategory,
+  UserType,
+} from "./enums";
+
 // Export all enums
 export * from "./enums";
 
@@ -76,7 +83,10 @@ export const isValidURL = (url: string): url is URL => {
 };
 
 // Enum helper functions
-export const getUserTypeLabel = (userType: number): string => {
+export const getUserTypeLabel = (userType: UserType | undefined): string => {
+  if (userType === undefined) {
+    return "Other";
+  }
   switch (userType) {
     case 0:
       return "Student";
@@ -87,7 +97,13 @@ export const getUserTypeLabel = (userType: number): string => {
   }
 };
 
-export const getOrderStatusLabel = (status: number): string => {
+export const getOrderStatusLabel = (
+  status: OrderStatus | undefined
+): string => {
+  if (status === undefined) {
+    return "Other";
+  }
+
   const labels = [
     "Initiated",
     "Confirmed",
@@ -100,7 +116,13 @@ export const getOrderStatusLabel = (status: number): string => {
   return labels[status] || "Unknown";
 };
 
-export const getStoreCategoryLabel = (category: number): string => {
+export const getStoreCategoryLabel = (
+  category: StoreCategory | undefined
+): string => {
+  if (category === undefined) {
+    return "Other";
+  }
+
   const labels = [
     "Restaurant",
     "Cafe",
@@ -119,7 +141,12 @@ export const getStoreCategoryLabel = (category: number): string => {
   return labels[category] || "Other";
 };
 
-export const getProductCategoryLabel = (category: number): string => {
+export const getProductCategoryLabel = (
+  category: ProductCategoryEnum | undefined
+): string => {
+  if (category === undefined) {
+    return "Other";
+  }
   const labels = [
     "Food",
     "Beverages",

@@ -37,11 +37,13 @@ export function ProductCard({
       >
         <ThemedView className="rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
           {/* Product Image */}
+          {/* TODO: add a carousel */}
           <View className="relative">
             <OptimizedImage
               source={{
-                uri: "https://picsum.photos/300/200?random=1",
-                // product.product_images[0],
+                uri:
+                  product.product_images[0] ??
+                  "https://picsum.photos/300/200?random=1",
               }}
               style={{ width: "100%", height: 140 }}
               contentFit="cover"

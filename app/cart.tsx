@@ -1,7 +1,9 @@
+import { CartItemResponse, CartSummaryResponse } from "@/api/cart/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import {
+  useCart,
   useClearCart,
   useCurrentUser,
   useRemoveCartItem,
@@ -84,12 +86,14 @@ export default function CartScreen() {
     isLoading: cartsLoading,
     refetch,
   } = useUserCarts(user?.user_id || "");
+  const { data: cartData } = useCart(userCarts?.active_carts[0].cart_id);
   const { mutateAsync: updateCartItem } = useUpdateCartItem();
   const { mutateAsync: removeCartItem } = useRemoveCartItem();
   const { mutateAsync: clearCart } = useClearCart();
 
+  console.log("user carts are: ", userCarts);
   // Use actual cart data or fallback to mock data for demo
-  const cartItems = userCarts?.active_carts || [];
+  const cartItems = cartData?.items || [];
   const [localCartItems, setLocalCartItems] =
     useState<CartItem[]>(mockCartItems);
   const updateQuantity = async (itemId: string, newQuantity: number) => {
@@ -159,7 +163,11 @@ export default function CartScreen() {
   const availableItems = cartItems.filter((item) => item.is_available);
   const unavailableItems = cartItems.filter((item) => !item.is_available);
 
-  const subtotal = availableItems.reduce((sum, item) => sum + item.total, 0);
+  const subtotal = availableItems.reduce(
+    (sum, item) => sum + (item?.discounted_price ?? 0),
+    0
+  );
+  // const subtotal = cartData?.subtotal || 0;
   const deliveryFee = subtotal > 0 ? 20 : 0;
   const tax = subtotal * 0.05; // 5% tax
   const total = subtotal + deliveryFee + tax;
@@ -173,13 +181,16 @@ export default function CartScreen() {
     // Group items by store for checkout
     const itemsByStore = availableItems.reduce(
       (acc, item) => {
-        if (!acc[item.store_id]) {
-          acc[item.store_id] = [];
+        if (item.product && item.product.store_id) {
+          if (!acc[item.product?.store_id]) {
+            acc[item.product?.store_id] = [];
+          }
+          acc[item.product?.store_id].push(item);
         }
-        acc[item.store_id].push(item);
+
         return acc;
       },
-      {} as Record<string, CartItem[]>
+      {} as Record<string, CartItemResponse[]>
     );
 
     // Navigate to checkout with cart data
@@ -192,11 +203,11 @@ export default function CartScreen() {
     });
   };
 
-  const renderCartItem = ({ item }: { item: CartItem }) => (
+  const renderCartItem = ({ item }: { item: CartItemResponse }) => (
     <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-4 border border-gray-200 dark:border-gray-700">
       <View className="flex-row">
         <Image
-          source={{ uri: item.image }}
+          source={{ uri: item.product?.product_images[0] }}
           style={{ width: 80, height: 80 }}
           className="rounded-xl"
           contentFit="cover"
@@ -206,16 +217,16 @@ export default function CartScreen() {
           <View className="flex-row justify-between items-start mb-2">
             <View className="flex-1">
               <ThemedText type="defaultSemiBold" className="mb-1">
-                {item.name}
+                {item.product?.name}
               </ThemedText>
               <ThemedText className="text-sm opacity-70 mb-1">
-                {item.vendor}
+                {item.product?.store_id}
               </ThemedText>
               <ThemedText
                 className="text-sm font-medium"
                 style={{ color: colors.primary }}
               >
-                ₹{item.price} each
+                ₹{item?.discounted_price} each
               </ThemedText>
             </View>
 
@@ -273,7 +284,7 @@ export default function CartScreen() {
                 opacity: item.is_available ? 1 : 0.5,
               }}
             >
-              ₹{item.total}
+              ₹{item.discounted_price}
             </ThemedText>
           </View>
         </View>
