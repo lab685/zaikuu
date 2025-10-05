@@ -1,12 +1,8 @@
-// ==================================================================
-// CHAT API INTERFACES
-// ==================================================================
-
 export interface ChatMessage {
   id: string;
-  order_id: string;
+  room_id: string;
   sender_id: string;
-  sender_type: "student" | "vendor" | "admin";
+  sender_type: "student" | "vendor";
   message: string;
   message_type: "text" | "image" | "system";
   image_url?: string;
@@ -54,7 +50,7 @@ export interface ChatRoomWithDetails extends ChatRoom {
 export interface SendMessageRequest {
   order_id: string;
   message: string;
-  message_type?: "text" | "image";
+  message_type?: "text" | "image" | "system";
   image_file?: File;
 }
 
@@ -63,9 +59,9 @@ export interface AdminSupportTicket {
   user_id: string;
   subject: string;
   description: string;
-  status: "open" | "in_progress" | "resolved" | "closed";
+  category: string;
   priority: "low" | "medium" | "high" | "urgent";
-  category: "technical" | "order" | "payment" | "account" | "other";
+  status: "open" | "in_progress" | "resolved" | "closed";
   created_at: string;
   updated_at: string;
 }
@@ -73,7 +69,7 @@ export interface AdminSupportTicket {
 export interface CreateSupportTicketRequest {
   subject: string;
   description: string;
-  category: "technical" | "order" | "payment" | "account" | "other";
+  category: string;
   priority?: "low" | "medium" | "high" | "urgent";
 }
 
@@ -83,6 +79,5 @@ export interface SupportMessage {
   sender_id: string;
   sender_type: "user" | "admin";
   message: string;
-  attachments?: string[];
   created_at: string;
 }

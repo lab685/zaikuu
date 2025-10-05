@@ -8,7 +8,7 @@ import {
   ProductWithStore,
   TrendingProduct,
   UpdateProductRequest,
-} from "./interfaces";
+} from "@/models/productsModels";
 
 export interface IProductsClient {
   getProducts: (filters?: ProductSearchFilters) => Promise<ProductWithStore[]>;

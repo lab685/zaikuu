@@ -13,7 +13,7 @@ import {
   TimePeriod,
   UpdateOrderStatusRequest,
   VendorAnalytics,
-} from "./interfaces";
+} from "@/models/ordersModels";
 
 export interface IOrdersClient {
   createOrder: (

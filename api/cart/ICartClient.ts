@@ -1,18 +1,18 @@
 import {
-  AddToCartRequest,
-  BulkAddToCartRequest,
-  BulkUpdateCartItemsRequest,
-  CartAnalyticsResponse,
+  UserCartsResponse,
   CartResponse,
-  CheckoutValidationResponse,
-  ConvertCartToOrderRequest,
-  ConvertCartToOrderResponse,
+  AddToCartRequest,
   QuickAddToCartRequest,
   QuickAddToCartResponse,
   UpdateCartItemRequest,
   UpdateCartRequest,
-  UserCartsResponse,
-} from "./interfaces";
+  CheckoutValidationResponse,
+  ConvertCartToOrderRequest,
+  ConvertCartToOrderResponse,
+  CartAnalyticsResponse,
+  BulkAddToCartRequest,
+  BulkUpdateCartItemsRequest,
+} from "@/models/cartModels";
 
 export interface ICartClient {
   getUserCarts: (userId: string) => Promise<UserCartsResponse>;

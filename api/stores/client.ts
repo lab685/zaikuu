@@ -2,7 +2,7 @@
 // STORES API CLIENT
 // ==================================================================
 
-import { supabase } from "@/utils/supabase";
+import { OrderStatus } from "@/models";
 import type {
   CreateStoreRequest,
   Store,
@@ -11,7 +11,8 @@ import type {
   StoreStats,
   StoreWithDetails,
   UpdateStoreRequest,
-} from "./interfaces";
+} from "@/models/storesModels";
+import { supabase } from "@/utils/supabase";
 
 export class StoresClient {
   /**
@@ -74,11 +75,6 @@ export class StoresClient {
     // Calculate if stores are currently open
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
-    const currentDay = now
-      .toLocaleDateString("en-US", {
-        weekday: "long",
-      })
-      .toLowerCase();
 
     return (data || []).map((store) => ({
       ...store,
@@ -304,7 +300,7 @@ export class StoresClient {
       .from("orders")
       .select("total_amount")
       .eq("store_id", storeId)
-      .eq("order_status", "delivered");
+      .eq("order_status", OrderStatus.DELIVERED);
 
     // Get review stats
     const { data: store } = await supabase
@@ -366,11 +362,11 @@ export class StoresClient {
   private isStoreCurrentlyOpen(store: Store): boolean {
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5);
-    const currentDay = now
-      .toLocaleDateString("en-US", {
-        weekday: "long",
-      })
-      .toLowerCase();
+
+    // Convert JavaScript day (0=Sunday, 1=Monday, ..., 6=Saturday)
+    // to our enum format (0=Monday, 1=Tuesday, ..., 6=Sunday)
+    const jsDay = now.getDay();
+    const currentDay = jsDay === 0 ? 6 : jsDay - 1; // Convert Sunday from 0 to 6, others shift down by 1
 
     const isActiveDay = store.active_days.includes(currentDay);
     const isOpenHours = this.isStoreOpen(

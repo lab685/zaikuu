@@ -3,13 +3,12 @@
 // ==================================================================
 
 import { userQueries } from "@/database/queries/users";
-import { CreateFavoriteRequest } from "@/models";
+import { CreateFavoriteRequest, CreateProfileRequest } from "@/models";
 import type {
   CreateDeliveryAddressRequest,
-  CreateProfileRequest,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
-} from "@/models";
+} from "@/models/usersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useUserProfile(userId: string | undefined | null) {
@@ -95,8 +94,8 @@ export function useCreateDeliveryAddress() {
       });
     },
     onError: (error) => {
-      console.log('Error while creating delivery address: ', error);
-    }
+      console.log("Error while creating delivery address: ", error);
+    },
   });
 }
 

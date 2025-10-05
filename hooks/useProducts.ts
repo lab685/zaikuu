@@ -7,7 +7,7 @@ import type {
   CreateProductRequest,
   ProductSearchFilters,
   UpdateProductRequest,
-} from "@/api/products/interfaces";
+} from "@/models/productsModels";
 import { ProductCategoryEnum } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 

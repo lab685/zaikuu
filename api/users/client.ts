@@ -15,7 +15,7 @@ import type {
   UserProfile,
   UserRoleValidationRequest,
   UserStats,
-} from "./interfaces";
+} from "@/models/usersModels";
 
 export class UsersClient {
   /**

@@ -10,7 +10,7 @@ import type {
   CreateSupportTicketRequest,
   SendMessageRequest,
   SupportMessage,
-} from "./interfaces";
+} from "@/models/chatModels";
 
 export class ChatClient {
   /**

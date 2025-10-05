@@ -6,7 +6,7 @@ import {
   UserProfile,
   UserRoleValidationRequest,
   UserStats,
-} from "./interfaces";
+} from "@/models/usersModels";
 
 export interface IUsersClient {
   getProfile: (userId: string) => Promise<UserProfile>;

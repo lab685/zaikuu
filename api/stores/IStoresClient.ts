@@ -6,7 +6,7 @@ import {
   StoreStats,
   StoreWithDetails,
   UpdateStoreRequest,
-} from "./interfaces";
+} from "@/models/storesModels";
 
 export interface IStoresClient {
   getStores: (filters?: StoreSearchFilters) => Promise<StoreListItem[]>;

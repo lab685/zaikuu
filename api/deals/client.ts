@@ -9,7 +9,7 @@ import type {
   SpecialDeal,
   SpecialDealWithProduct,
   UpdateSpecialDealRequest,
-} from "./interfaces";
+} from "@/models/dealsModels";
 
 export class DealsClient {
   /**

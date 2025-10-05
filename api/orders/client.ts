@@ -23,7 +23,7 @@ import type {
   UpdateOrderStatusRequest,
   VendorAnalytics,
   WeeklySales,
-} from "./interfaces";
+} from "@/models/ordersModels";
 import { OrderStatus } from "@/models";
 
 export class OrdersClient {

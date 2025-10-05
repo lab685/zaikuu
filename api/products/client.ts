@@ -12,7 +12,7 @@ import type {
   ProductWithStore,
   TrendingProduct,
   UpdateProductRequest,
-} from "./interfaces";
+} from "@/models/productsModels";
 import { ProductCategoryEnum } from "@/models";
 
 export class ProductsClient {

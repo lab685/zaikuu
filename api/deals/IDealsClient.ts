@@ -4,7 +4,7 @@ import {
   SpecialDeal,
   SpecialDealWithProduct,
   UpdateSpecialDealRequest,
-} from "./interfaces";
+} from "@/models/dealsModels";
 
 export interface IDealsClient {
   getStoreDeals: (storeId: string) => Promise<SpecialDealWithProduct[]>;

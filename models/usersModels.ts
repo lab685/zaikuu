@@ -1,7 +1,3 @@
-// ==================================================================
-// USERS API INTERFACES
-// ==================================================================
-
 import { UserStatus, UserType } from "@/models";
 
 export interface UserProfile {

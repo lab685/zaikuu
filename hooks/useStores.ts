@@ -7,7 +7,7 @@ import type {
   CreateStoreRequest,
   StoreSearchFilters,
   UpdateStoreRequest,
-} from "@/api/stores/interfaces";
+} from "@/models/storesModels";
 import { storeQueries } from "@/database/queries/stores";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 

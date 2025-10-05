@@ -1,7 +1,3 @@
-// ==================================================================
-// PRODUCTS API INTERFACES
-// ==================================================================
-
 import { ProductCategoryEnum } from "@/models";
 
 export interface Product {

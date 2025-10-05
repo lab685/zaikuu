@@ -16,7 +16,7 @@ import type {
   RegisterPushTokenResponse,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
-} from "./interfaces";
+} from "@/models/notificationsModels";
 
 export class NotificationsClient {
   // ===== NOTIFICATIONS CRUD =====

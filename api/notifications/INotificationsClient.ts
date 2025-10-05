@@ -11,7 +11,7 @@ import {
   RegisterPushTokenResponse,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
-} from "./interfaces";
+} from "@/models/notificationsModels";
 
 export interface INotificationsClient {
   getNotifications: (

@@ -3,15 +3,16 @@
 // ==================================================================
 
 import { cartClient } from "@/api/cart/client";
-import type {
+import {
   AddToCartRequest,
-  BulkAddToCartRequest,
-  BulkUpdateCartItemsRequest,
-  ConvertCartToOrderRequest,
   QuickAddToCartRequest,
   UpdateCartItemRequest,
   UpdateCartRequest,
-} from "@/api/cart/interfaces";
+  ConvertCartToOrderRequest,
+  BulkAddToCartRequest,
+  BulkUpdateCartItemsRequest,
+} from "@/models/cartModels";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Get user's carts

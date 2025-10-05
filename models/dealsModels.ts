@@ -1,7 +1,3 @@
-// ==================================================================
-// DEALS API INTERFACES
-// ==================================================================
-
 export interface SpecialDeal {
   id: string;
   store_id: string;
@@ -18,6 +14,17 @@ export interface SpecialDeal {
   updated_at: string;
 }
 
+export interface SpecialDealWithProduct extends SpecialDeal {
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    product_images: string[];
+    category: number;
+  };
+  discount_percentage: number;
+}
+
 export interface CreateSpecialDealRequest {
   product_id: string;
   deal_title: string;
@@ -31,20 +38,9 @@ export interface UpdateSpecialDealRequest {
   deal_title?: string;
   deal_description?: string;
   special_price?: number;
-  discount_percentage?: number;
   start_date?: string;
   end_date?: string;
   is_active?: boolean;
-}
-
-export interface SpecialDealWithProduct extends SpecialDeal {
-  product: {
-    id: string;
-    name: string;
-    price: number;
-    product_images: string[];
-    category: string;
-  };
 }
 
 export interface DealStats {

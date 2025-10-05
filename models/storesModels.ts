@@ -1,8 +1,4 @@
-// ==================================================================
-// STORES API INTERFACES
-// ==================================================================
-
-import { StoreCategory } from "@/models";
+import { DayOfWeek, StoreCategory } from "./enums";
 
 export interface Store {
   id: string;
@@ -16,7 +12,7 @@ export interface Store {
   social_links: SocialLink[];
   opening_time: string;
   closing_time: string;
-  active_days: number[];
+  active_days: DayOfWeek[];
   store_images: string[];
   average_rating: number;
   total_reviews: number;
@@ -41,7 +37,7 @@ export interface CreateStoreRequest {
   social_links?: SocialLink[];
   opening_time: string;
   closing_time: string;
-  active_days: number[];
+  active_days: DayOfWeek[];
 }
 
 export interface UpdateStoreRequest {
@@ -54,7 +50,7 @@ export interface UpdateStoreRequest {
   social_links?: SocialLink[];
   opening_time?: string;
   closing_time?: string;
-  active_days?: number[];
+  active_days?: DayOfWeek[];
   store_images?: string[];
   is_active?: boolean;
 }

@@ -1,7 +1,3 @@
-// ==================================================================
-// CART API INTERFACES
-// ==================================================================
-
 import { CartBasket, CartItem } from "@/models/database";
 import { CartStatus } from "@/models/enums";
 
@@ -95,12 +91,12 @@ export interface CheckoutValidationResponse {
   is_valid: boolean;
   errors: {
     unavailable_items: string[];
-    price_changes: Array<{
+    price_changes: {
       item_id: string;
       product_name: string;
       old_price: number;
       new_price: number;
-    }>;
+    }[];
     store_closed: boolean;
     delivery_address_required: boolean;
     minimum_order_not_met?: {
@@ -131,19 +127,19 @@ export interface ConvertCartToOrderResponse {
 
 // Bulk operations
 export interface BulkAddToCartRequest {
-  items: Array<{
+  items: {
     product_id: string;
     quantity: number;
     special_instructions?: string;
-  }>;
+  }[];
 }
 
 export interface BulkUpdateCartItemsRequest {
-  updates: Array<{
+  updates: {
     item_id: string;
     quantity: number;
     special_instructions?: string;
-  }>;
+  }[];
 }
 
 // Cart analytics (for store owners)
@@ -161,17 +157,17 @@ export interface CartAnalyticsResponse {
     average_cart_value: number;
     average_items_per_cart: number;
   };
-  top_abandoned_products: Array<{
+  top_abandoned_products: {
     product_id: string;
     product_name: string;
     abandonment_count: number;
     abandonment_rate: number;
-  }>;
-  cart_abandonment_reasons: Array<{
+  }[];
+  cart_abandonment_reasons: {
     stage: string;
     count: number;
     percentage: number;
-  }>;
+  }[];
 }
 
 // Error types

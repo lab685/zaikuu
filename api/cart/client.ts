@@ -2,8 +2,7 @@
 // CART API CLIENT
 // ==================================================================
 
-import { supabase } from "@/utils/supabase";
-import type {
+import {
   AddToCartRequest,
   BulkAddToCartRequest,
   BulkUpdateCartItemsRequest,
@@ -17,7 +16,8 @@ import type {
   UpdateCartItemRequest,
   UpdateCartRequest,
   UserCartsResponse,
-} from "./interfaces";
+} from "@/models/cartModels";
+import { supabase } from "@/utils/supabase";
 
 export class CartClient {
   /**
