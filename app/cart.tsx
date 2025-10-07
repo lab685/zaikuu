@@ -1,4 +1,3 @@
-import { CartItemResponse, CartSummaryResponse } from "@/api/cart/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -11,69 +10,27 @@ import {
   useUserCarts,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { CartItemResponse } from "@/models/cartModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import { Alert, FlatList, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface CartItem {
-  id: string;
-  product_id: string;
-  name: string;
-  price: number;
-  image: string;
-  vendor: string;
-  store_id: string;
-  quantity: number;
-  total: number;
-  is_available: boolean;
-}
-
-// Mock cart data - replace with actual cart state management
-const mockCartItems: CartItem[] = [
-  {
-    id: "1",
-    product_id: "1",
-    name: "Fresh Samosa",
-    price: 15,
-    image:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
-    vendor: "Sharma Snacks",
-    store_id: "store1",
-    quantity: 2,
-    total: 30,
-    is_available: true,
-  },
-  {
-    id: "2",
-    product_id: "2",
-    name: "Masala Chai",
-    price: 10,
-    image:
-      "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
-    vendor: "Chai Corner",
-    store_id: "store2",
-    quantity: 1,
-    total: 10,
-    is_available: true,
-  },
-  {
-    id: "3",
-    product_id: "3",
-    name: "Veg Thali",
-    price: 80,
-    image:
-      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop",
-    vendor: "Home Kitchen",
-    store_id: "store3",
-    quantity: 1,
-    total: 80,
-    is_available: false,
-  },
-];
+// interface CartItem {
+//   id: string;
+//   product_id: string;
+//   name: string;
+//   price: number;
+//   image: string;
+//   vendor: string;
+//   store_id: string;
+//   quantity: number;
+//   total: number;
+//   is_available: boolean;
+// }
 
 export default function CartScreen() {
   const colorScheme = useColorScheme();
@@ -86,16 +43,17 @@ export default function CartScreen() {
     isLoading: cartsLoading,
     refetch,
   } = useUserCarts(user?.user_id || "");
-  const { data: cartData } = useCart(userCarts?.active_carts[0].cart_id);
+  const { data: cartData, isLoading: loadingCartData } = useCart(
+    userCarts?.active_carts && userCarts?.active_carts.length > 0
+      ? userCarts?.active_carts[0].cart_id
+      : undefined
+  );
   const { mutateAsync: updateCartItem } = useUpdateCartItem();
   const { mutateAsync: removeCartItem } = useRemoveCartItem();
   const { mutateAsync: clearCart } = useClearCart();
 
-  console.log("user carts are: ", userCarts);
   // Use actual cart data or fallback to mock data for demo
   const cartItems = cartData?.items || [];
-  const [localCartItems, setLocalCartItems] =
-    useState<CartItem[]>(mockCartItems);
   const updateQuantity = async (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) {
       removeItem(itemId);
@@ -197,7 +155,7 @@ export default function CartScreen() {
     router.push({
       pathname: "/checkout",
       params: {
-        cartData: JSON.stringify(itemsByStore),
+        cartId: JSON.stringify(cartData?.id),
         total: total.toString(),
       },
     });

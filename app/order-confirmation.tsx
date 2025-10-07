@@ -4,8 +4,8 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
-import { ScrollView, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrderConfirmationScreen() {
@@ -14,7 +14,12 @@ export default function OrderConfirmationScreen() {
   const colors = Colors[colorScheme ?? "light"];
 
   const parsedOrderIds = orderIds ? JSON.parse(orderIds as string) : [];
+  console.log("parsedOrderIds are: ", parsedOrderIds);
   const orderTotal = parseFloat((total as string) || "0");
+
+  const [expandedOrderIds, setExpandedOrderIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const handleTrackOrder = () => {
     if (parsedOrderIds.length > 0) {
@@ -29,6 +34,58 @@ export default function OrderConfirmationScreen() {
   const handleContinueShopping = () => {
     router.push("/(tabs)");
   };
+
+  const handleCopyOrderId = (orderId: string) => {
+    // For now, just show the full order ID in an alert
+    // In a real app, you'd implement proper clipboard functionality
+    Alert.alert("Order ID", orderId, [{ text: "OK", style: "default" }]);
+  };
+
+  const toggleOrderIdExpansion = (orderId: string) => {
+    const newExpanded = new Set(expandedOrderIds);
+    if (newExpanded.has(orderId)) {
+      newExpanded.delete(orderId);
+    } else {
+      newExpanded.add(orderId);
+    }
+    setExpandedOrderIds(newExpanded);
+  };
+
+  const getDisplayOrderId = (orderId: string) => {
+    const isExpanded = expandedOrderIds.has(orderId);
+    if (isExpanded) {
+      return orderId.toUpperCase();
+    }
+    // Get first 8 characters (up to first dash in UUID)
+    const shortId = orderId.split("-")[0];
+    return shortId.toUpperCase() + "...";
+  };
+
+  const renderOrderIdItem = (id: string) => (
+    <View key={id} className="flex-row items-center justify-end gap-1 mb-1">
+      <ThemedText className="font-mono text-sm">
+        #{getDisplayOrderId(id)}
+      </ThemedText>
+
+      <TouchableOpacity
+        onPress={() => toggleOrderIdExpansion(id)}
+        className="p-1 bg-gray-100 dark:bg-gray-700 rounded-md ml-2"
+      >
+        <Ionicons
+          name={expandedOrderIds.has(id) ? "chevron-up" : "chevron-down"}
+          size={14}
+          color={colors.text}
+        />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => handleCopyOrderId(id)}
+        className="p-1 bg-primary-100 dark:bg-primary-900/30 rounded-md"
+      >
+        <Ionicons name="copy-outline" size={14} color={colors.primary} />
+      </TouchableOpacity>
+    </View>
+  );
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -50,8 +107,9 @@ export default function OrderConfirmationScreen() {
             </ThemedText>
 
             <ThemedText className="text-center opacity-70 mb-8 leading-6">
-              Thank you for your order. We've received your order and will start
-              preparing it soon. You'll receive updates on your order status.
+              Thank you for your order. We&apos;ve received your order and will
+              start preparing it soon. You&apos;ll receive updates on your order
+              status.
             </ThemedText>
 
             {/* Order Details Card */}
@@ -61,14 +119,14 @@ export default function OrderConfirmationScreen() {
               </ThemedText>
 
               <View className="gap-y-3">
-                <View className="flex-row justify-between items-center">
+                <View className="flex-row justify-between items-start">
                   <ThemedText className="opacity-70">Order ID(s)</ThemedText>
                   <View className="items-end">
-                    {parsedOrderIds.map((id: string, index: number) => (
-                      <ThemedText key={id} className="font-mono text-sm">
-                        #{id.toUpperCase()}
-                      </ThemedText>
-                    ))}
+                    {Array.isArray(parsedOrderIds)
+                      ? parsedOrderIds.map((id: string) =>
+                          renderOrderIdItem(id)
+                        )
+                      : renderOrderIdItem(parsedOrderIds)}
                   </View>
                 </View>
 

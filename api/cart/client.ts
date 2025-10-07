@@ -96,6 +96,8 @@ export class CartClient {
       throw new Error(cartError.message);
     }
 
+    console.log('cartData is: ', cartData);
+
     // Get cart items with product details
     const { data: itemsData, error: itemsError } = await supabase
       .from("cart_items_detailed")
@@ -361,15 +363,16 @@ export class CartClient {
     cartId: string
   ): Promise<CheckoutValidationResponse> {
     const cart = await this.getCart(cartId);
+    console.log("validating cart: ", cart);
 
     const errors = {
       unavailable_items: [] as string[],
-      price_changes: [] as Array<{
+      price_changes: [] as {
         item_id: string;
         product_name: string;
         old_price: number;
         new_price: number;
-      }>,
+      }[],
       store_closed: false,
       delivery_address_required: !cart.delivery_address_id,
     };
@@ -393,6 +396,14 @@ export class CartClient {
       !errors.store_closed &&
       !errors.delivery_address_required;
 
+    console.log(
+      "IsValid: ",
+      errors.unavailable_items.length === 0,
+      errors.price_changes.length === 0,
+      !errors.store_closed,
+      !errors.delivery_address_required
+    );
+
     return {
       is_valid: isValid,
       errors,
@@ -412,19 +423,25 @@ export class CartClient {
     request: ConvertCartToOrderRequest
   ): Promise<ConvertCartToOrderResponse> {
     // Validate cart first
+    await this.updateCart(request.cart_id, {
+      custom_instructions: request.custom_instructions,
+      delivery_address_id: request.delivery_address_id,
+    });
     const validation = await this.validateCartForCheckout(request.cart_id);
     if (!validation.is_valid) {
+      console.log("cart validation failed");
       throw new Error("Cart validation failed");
     }
 
     const cart = await this.getCart(request.cart_id);
+    console.log("inside interace: cart is: ", cart);
 
     // Create order
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         buyer_id: cart.user_id,
-        seller_id: cart.store?.user_id, // TODO; add seller id in store details
+        seller_id: cart.store?.user_id,
         store_id: cart.store_id,
         delivery_address_id:
           request.delivery_address_id || cart.delivery_address_id,
@@ -439,7 +456,10 @@ export class CartClient {
       .select()
       .single();
 
+    console.log("successfuly placed orders");
+
     if (orderError) {
+      console.log("orders error is : ", orderError);
       throw new Error(orderError.message);
     }
 
@@ -456,14 +476,18 @@ export class CartClient {
       .insert(orderItems);
 
     if (itemsError) {
+      console.log("items error: ", itemsError);
       throw new Error(itemsError.message);
     }
 
+    console.log("marking cart as converted");
     // Mark cart as converted
     await supabase
       .from("cart_baskets")
       .update({ status: 2 }) // CONVERTED_TO_ORDER
       .eq("id", request.cart_id);
+
+    console.log("marked cart as converted");
 
     return {
       order_id: order.id,

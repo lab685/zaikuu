@@ -2,9 +2,9 @@
 // AUTH API CLIENT
 // ==================================================================
 
-import type { UserProfile } from "@/api/users/interfaces";
-import { AuthResponse, UserType } from "@/models";
+import { UserType } from "@/models";
 import {
+  AuthResponse,
   GoogleAuthRequest,
   LoginRequest,
   LoginResponse,
@@ -13,10 +13,12 @@ import {
   CreateUserProfileRequest,
   ResetPasswordRequest,
   UpdatePasswordRequest,
+  User,
+  RefreshTokenRequest,
 } from "@/models/authModels";
+import { UserProfile } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
-import { AuthUser, User } from "@supabase/supabase-js";
-import { RefreshTokenRequest } from "expo-auth-session";
+import { AuthUser } from "@supabase/supabase-js";
 
 export class AuthClient {
   /**
@@ -64,7 +66,6 @@ export class AuthClient {
           data.user.user_metadata?.name?.split(" ").slice(1).join(" ") ||
           "",
         phone_no: data.user.user_metadata?.phone_number,
-        college_domain: request.college_domain,
         profile_image: data.user.user_metadata?.avatar_url,
         is_email_verified: data.user.email_confirmed_at !== null,
         google_id:
@@ -202,7 +203,6 @@ export class AuthClient {
       .from("users")
       .update({
         user_type: request.user_type,
-        college_domain: request.college_domain,
         student_id: request.student_id,
         vendor_business_name: request.vendor_business_name,
         vendor_license_number: request.vendor_license_number,
@@ -259,7 +259,7 @@ export class AuthClient {
     }
 
     // Additional validation based on user type
-    if (userType === "vendor" && !data.vendor_business_name) {
+    if (userType === UserType.VENDOR && !data.vendor_business_name) {
       return false;
     }
 
@@ -308,6 +308,7 @@ export class AuthClient {
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
+
         expires_at: data.session.expires_at!,
       },
     };

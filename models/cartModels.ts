@@ -27,6 +27,7 @@ export interface CreateCartRequest {
 export interface CartResponse extends CartBasket {
   store?: {
     id: string;
+    user_id: string; // seller id
     name: string;
     store_images: string[];
     address: string;

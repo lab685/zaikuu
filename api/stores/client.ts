@@ -195,15 +195,49 @@ export class StoresClient {
   }
 
   /**
-   * Get store by user ID (vendor's own store)
+   * Get store by user ID or store ID
+   * @param userId - The user ID to find the store for (vendor's own store)
+   * @param storeId - The store ID to find directly
+   * @returns Store object if found, null if not found
+   * @throws Error if neither userId nor storeId is provided, or if there's a database error
    */
-  async getStoreByUserId(userId: string): Promise<Store | null> {
-    const { data, error } = await supabase
-      .from("stores")
-      .select("*")
-      .eq("user_id", userId)
-      .single();
+  async getStoreByUserId(
+    userId?: string,
+    storeId?: string
+  ): Promise<Store | null> {
+    let data = null;
+    let error = null;
 
+    // If userId is provided, try to find by user_id first
+    if (userId) {
+      const result = await supabase
+        .from("stores")
+        .select("*")
+        .eq("user_id", userId)
+        .single();
+
+      data = result.data;
+      error = result.error;
+    }
+
+    // If not found by user_id or userId not provided, try to find by store id
+    if ((!data || error) && storeId) {
+      const result = await supabase
+        .from("stores")
+        .select("*")
+        .eq("id", storeId)
+        .single();
+
+      data = result.data;
+      error = result.error;
+    }
+
+    // If still no data and no specific ID provided, throw error
+    if (!userId && !storeId) {
+      throw new Error("Either userId or storeId must be provided");
+    }
+
+    // Only throw error if it's not a "not found" error
     if (error && error.code !== "PGRST116") {
       throw new Error(error.message);
     }

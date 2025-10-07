@@ -3,7 +3,8 @@
 
 // Database table names
 export const TABLES = {
-  PROFILES: "users", // Using existing table name
+  PUBLIC_PROFILES: "users", // Using existing table name
+  USERS: "users",
   DELIVERY_ADDRESSES: "delivery_addresses",
   STORES: "stores",
   PRODUCTS: "products",

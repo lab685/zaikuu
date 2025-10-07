@@ -21,11 +21,11 @@ export class UsersClient {
   /**
    * Get user profile by ID
    */
-  async getProfile(userId: string): Promise<UserProfile> {
+  async getPublicProfile(userId: string): Promise<UserProfile> {
     const { data, error } = await supabase
-      .from("users")
+      .from("profiles") // TODO: get from profiles
       .select("*")
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {

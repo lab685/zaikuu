@@ -11,7 +11,7 @@ import type {
 } from "@/models/usersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function useUserProfile(userId: string | undefined | null) {
+export function useUserPublicProfile(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId],
     queryFn: () => userQueries.getProfile(userId as string),

@@ -8,7 +8,7 @@ export function RoleBasedRouter() {
   const { data, isLoading } = useCurrentUser();
   const user = data?.user;
 
-  console.log('user in index is: ', user);
+  console.log("user in index is: ", user);
 
   //TODO: make below screen better or add a splash screen here.
   if (isLoading) {

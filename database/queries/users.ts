@@ -5,20 +5,19 @@ import {
   CreateDeliveryAddressRequest,
   CreateFavoriteRequest,
   CreateProfileRequest,
-  DeliveryAddress,
-  Profile,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
-  UserFavorite,
 } from "@/models";
-import { STORAGE_BUCKETS, TABLES } from "../client";
+import { Profile, UserFavorite } from "@/models/database";
+import { DeliveryAddress } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
+import { STORAGE_BUCKETS, TABLES } from "../client";
 
 export const userQueries = {
   // Profile operations
   async getProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .select("*")
       .eq("user_id", userId)
       .single();
@@ -32,7 +31,7 @@ export const userQueries = {
     updates: CreateProfileRequest
   ): Promise<Profile> {
     const { data, error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .insert(updates)
       .eq("user_id", userId)
       .select()
@@ -46,7 +45,7 @@ export const userQueries = {
     updates: UpdateProfileRequest
   ): Promise<Profile> {
     const { data, error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .update(updates)
       .eq("user_id", userId)
       .select()
@@ -255,7 +254,7 @@ export const userQueries = {
   // User status operations
   async updateUserStatus(userId: string, status: number): Promise<Profile> {
     const { data, error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .update({ status })
       .eq("user_id", userId)
       .select()
@@ -267,7 +266,7 @@ export const userQueries = {
 
   async verifyUserEmail(userId: string): Promise<void> {
     const { error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .update({
         is_email_verified: true,
         email_verified_at: new Date().toISOString(),
@@ -279,7 +278,7 @@ export const userQueries = {
 
   async verifyUserPhone(userId: string): Promise<void> {
     const { error } = await supabase
-      .from(TABLES.PROFILES)
+      .from(TABLES.USERS)
       .update({
         phone_verified_at: new Date().toISOString(),
       })

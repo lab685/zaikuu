@@ -7,7 +7,7 @@ import { Dimensions, TouchableOpacity, View } from "react-native";
 import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { Product } from "@/api";
+import { Product } from "@/models/productsModels";
 
 const { width } = Dimensions.get("window");
 const cardWidth = (width - 48) / 2; // 2 columns with padding
@@ -67,15 +67,16 @@ export function ProductCard({
             </View>
 
             {/* Rating */}
-            {/* TODO: add avergae ratign colum in db */}
-            {/* <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
+            {/* TODO: add average rating colum in db */}
+            <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
               <StaticBottomTabIcon focused={false} size={12}>
                 <Ionicons name="star" size={12} color="#FFD700" />
               </StaticBottomTabIcon>
               <ThemedText className="text-white text-xs ml-1 font-medium">
-                {product.average_rating.toFixed(1)}
+                {/* {product.average_rating.toFixed(1)} */}
+                {"4.8"}
               </ThemedText>
-            </View> */}
+            </View>
           </View>
 
           {/* Product Info */}

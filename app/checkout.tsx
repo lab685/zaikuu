@@ -1,21 +1,25 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import {
+  useConvertCartToOrder,
+  useCreateOrder,
+  useCurrentUser,
+  useDeliveryAddresses,
+} from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import {
+  CartItemResponse,
+  ConvertCartToOrderRequest,
+} from "@/models/cartModels";
+import { CreateOrderRequest } from "@/models/ordersModels";
+import { DeliveryAddress } from "@/models/usersModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import { ScrollView, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface DeliveryAddress {
-  id: string;
-  name: string;
-  address: string;
-  phone: string;
-  isDefault: boolean;
-}
 
 interface PaymentMethod {
   id: string;
@@ -24,23 +28,23 @@ interface PaymentMethod {
   details: string;
   icon: string;
 }
-
-const mockAddresses: DeliveryAddress[] = [
-  {
-    id: "1",
-    name: "Hostel Room 204",
-    address: "Boys Hostel Block A, Room 204, University Campus",
-    phone: "+91 9876543210",
-    isDefault: true,
-  },
-  {
-    id: "2",
-    name: "Library Study Area",
-    address: "Central Library, 2nd Floor, Near Reference Section",
-    phone: "+91 9876543210",
-    isDefault: false,
-  },
-];
+// TODO: option to add phone no. as well (if someone wants to send or someone else (he/she should be able to add a no. as well.))
+// const mockAddresses: DeliveryAddress[] = [
+//   {
+//     id: "1",
+//     name: "Hostel Room 204",
+//     address: "Boys Hostel Block A, Room 204, University Campus",
+//     phone: "+91 9876543210",
+//     isDefault: true,
+//   },
+//   {
+//     id: "2",
+//     name: "Library Study Area",
+//     address: "Central Library, 2nd Floor, Near Reference Section",
+//     phone: "+91 9876543210",
+//     isDefault: false,
+//   },
+// ];
 
 const paymentMethods: PaymentMethod[] = [
   {
@@ -74,22 +78,32 @@ const paymentMethods: PaymentMethod[] = [
 ];
 
 export default function CheckoutScreen() {
-  const { cartData, total } = useLocalSearchParams();
+  const { cartId, total } = useLocalSearchParams();
   const colorScheme = useColorScheme();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colors = Colors[colorScheme ?? "light"];
 
-  const [selectedAddress, setSelectedAddress] = useState<string>(
-    mockAddresses.find((addr) => addr.isDefault)?.id || mockAddresses[0]?.id
+  // mockAddresses.find((addr) => addr.isDefault)?.id || mockAddresses[0]?.id
+  const { data: deliveryAddresses } = useDeliveryAddresses(user?.user_id);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(
+    deliveryAddresses?.find((address) => address.is_default)?.id ||
+      deliveryAddresses?.[0]?.id ||
+      ""
   );
+  // const { mutateAsync: createOrder } = useCreateOrder();
+  const { mutateAsync: convertCartToOrder, isPending: loading } =
+    useConvertCartToOrder();
+  console.log("delivery address of user are: ", deliveryAddresses);
   const [selectedPayment, setSelectedPayment] = useState<string>("cod");
-  const [instructions, setInstructions] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [customInstructions, setCustomInstructions] = useState("");
 
-  const parsedCartData = cartData ? JSON.parse(cartData as string) : {};
+  const parsedCartId: string = cartId ? JSON.parse(cartId as string) : {};
+  console.log("parsedCartData is: ", parsedCartId);
   const orderTotal = parseFloat((total as string) || "0");
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
+    if (!selectedAddressId) {
       showErrorToast("Error", "Please select a delivery address");
       return;
     }
@@ -99,16 +113,36 @@ export default function CheckoutScreen() {
       return;
     }
 
-    setLoading(true);
+    if (!user?.user_id) {
+      return;
+    }
+
+    // const orderRequest: CreateOrderRequest = {
+    //   store_id: "",
+    //   items: [],
+    //   delivery_address_id: selectedAddressId,
+    //   custom_instructions: customInstructions,
+    // };
+
+    const convertCartToOrderRequest: ConvertCartToOrderRequest = {
+      cart_id: parsedCartId,
+      custom_instructions: customInstructions,
+      delivery_address_id: selectedAddressId,
+      payment_method: selectedPayment,
+    };
 
     try {
       // Simulate order placement
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      // await new Promise((resolve) => setTimeout(resolve, 2000));
 
       // Create order for each store
-      const orderIds = Object.keys(parsedCartData).map(() =>
-        Math.random().toString(36).substr(2, 9)
-      );
+      // const orderIds = Object.keys(parsedCartData).map(() =>
+      //   Math.random().toString(36).substr(2, 9)
+      // );
+
+      // await createOrder({ buyerId: user.user_id, data: orderRequest });
+      const orderResponse = await convertCartToOrder(convertCartToOrderRequest);
+      console.log("order response is: ", orderResponse);
 
       showSuccessToast("Success", "Order placed successfully!");
 
@@ -116,23 +150,21 @@ export default function CheckoutScreen() {
       router.replace({
         pathname: "/order-confirmation",
         params: {
-          orderIds: JSON.stringify(orderIds),
+          orderIds: JSON.stringify(orderResponse.order_id),
           total: total as string,
         },
       });
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to place order. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
   const renderAddressItem = (address: DeliveryAddress) => (
     <TouchableOpacity
       key={address.id}
-      onPress={() => setSelectedAddress(address.id)}
+      onPress={() => setSelectedAddressId(address.id)}
       className={`p-4 rounded-2xl border-2 mb-3 ${
-        selectedAddress === address.id
+        selectedAddressId === address.id
           ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
           : "border-gray-200 dark:border-gray-700"
       }`}
@@ -140,29 +172,31 @@ export default function CheckoutScreen() {
       <View className="flex-row items-start justify-between">
         <View className="flex-1">
           <View className="flex-row items-center mb-2">
-            <ThemedText type="defaultSemiBold">{address.name}</ThemedText>
-            {address.isDefault && (
+            <ThemedText type="defaultSemiBold">
+              {address.address_name}
+            </ThemedText>
+            {address.is_default && (
               <View className="ml-2 bg-primary-500 px-2 py-1 rounded-full">
                 <ThemedText className="text-white text-xs">Default</ThemedText>
               </View>
             )}
           </View>
           <ThemedText className="text-sm opacity-70 mb-1">
-            {address.address}
+            {address.full_address}
           </ThemedText>
           <ThemedText className="text-sm opacity-70">
-            {address.phone}
+            {/* {address.phone} */}
           </ThemedText>
         </View>
 
         <View
           className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
-            selectedAddress === address.id
+            selectedAddressId === address.id
               ? "border-primary-500 bg-primary-500"
               : "border-gray-300 dark:border-gray-600"
           }`}
         >
-          {selectedAddress === address.id && (
+          {selectedAddressId === address.id && (
             <Ionicons name="checkmark" size={14} color="white" />
           )}
         </View>
@@ -241,7 +275,7 @@ export default function CheckoutScreen() {
               </TouchableOpacity>
             </View>
 
-            {mockAddresses.map(renderAddressItem)}
+            {deliveryAddresses?.map(renderAddressItem)}
           </View>
 
           {/* Payment Method Section */}
@@ -260,8 +294,8 @@ export default function CheckoutScreen() {
             </ThemedText>
 
             <TextInput
-              value={instructions}
-              onChangeText={setInstructions}
+              value={customInstructions}
+              onChangeText={setCustomInstructions}
               placeholder="Any special instructions for the vendor..."
               placeholderTextColor={colors.text + "80"}
               multiline

@@ -59,15 +59,15 @@ export interface Profile extends BaseEntity {
   google_refresh_token?: string;
 }
 
-// Delivery addresses table
-export interface DeliveryAddress extends BaseEntity {
-  user_id: string;
-  address_name: string;
-  full_address: string;
-  latitude?: number;
-  longitude?: number;
-  is_default: boolean;
-}
+// // Delivery addresses table
+// export interface DeliveryAddress extends BaseEntity {
+//   user_id: string;
+//   address_name: string;
+//   full_address: string;
+//   latitude?: number;
+//   longitude?: number;
+//   is_default: boolean;
+// }
 
 // Stores table
 export interface Store extends BaseEntity {

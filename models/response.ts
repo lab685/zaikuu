@@ -58,16 +58,16 @@ export interface AuthResponse {
     access_token: string;
     refresh_token: string;
     expires_in: number;
-    expires_at: string;
+    expires_at: number;
   };
-  profile_complete: boolean; // Whether user has completed profile setup
+  profile_complete?: boolean; // Whether user has completed profile setup
 }
 
 export interface RefreshTokenResponse {
   access_token: string;
   refresh_token: string;
   expires_in: number;
-  expires_at: string;
+  expires_at: number;
 }
 
 // Profile responses
