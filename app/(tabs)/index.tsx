@@ -1,4 +1,3 @@
-import { Product } from "@/api";
 import CartFloatingButton from "@/components/CartFloatingButton";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { HeroSection } from "@/components/HeroSection";
@@ -10,6 +9,7 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useProducts, useQuickAddToCart } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProductCategoryEnum } from "@/models";
+import { Product } from "@/models/productsModels";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";

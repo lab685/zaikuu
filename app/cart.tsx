@@ -19,19 +19,6 @@ import React from "react";
 import { Alert, FlatList, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// interface CartItem {
-//   id: string;
-//   product_id: string;
-//   name: string;
-//   price: number;
-//   image: string;
-//   vendor: string;
-//   store_id: string;
-//   quantity: number;
-//   total: number;
-//   is_available: boolean;
-// }
-
 export default function CartScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];

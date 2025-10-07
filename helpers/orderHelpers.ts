@@ -45,7 +45,7 @@ export const getStatusText = (status: OrderStatus): string => {
     case OrderStatus.REJECTED:
       return "Rejected";
     default:
-      return status.toString();
+      return "Unknown";
   }
 };
 
