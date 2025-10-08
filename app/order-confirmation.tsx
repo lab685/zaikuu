@@ -1,14 +1,13 @@
+import { SuccessState } from "@/components/Common";
 import {
-  OrderSuccessIcon,
-  OrderSuccessMessage,
+  OrderConfirmationActions,
   OrderDetailsCard,
   OrderStepsCard,
-  OrderConfirmationActions,
 } from "@/components/OrderConfirmation";
 import { ThemedView } from "@/components/ThemedView";
 import { useLocalSearchParams } from "expo-router";
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrderConfirmationScreen() {
@@ -24,15 +23,16 @@ export default function OrderConfirmationScreen() {
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
         >
-          <View className="flex-1 justify-center items-center px-6 py-12">
-            <OrderSuccessIcon />
-            <OrderSuccessMessage />
+          <SuccessState
+            title="Order Placed Successfully!"
+            message="Thank you for your order. We've received your order and will start preparing it soon. You'll receive updates on your order status."
+          >
             <OrderDetailsCard
               orderIds={parsedOrderIds}
               orderTotal={orderTotal}
             />
             <OrderStepsCard />
-          </View>
+          </SuccessState>
         </ScrollView>
 
         <OrderConfirmationActions orderIds={parsedOrderIds} />

@@ -9,7 +9,6 @@ import {
   useNotifications,
   useUpdateNotification,
 } from "@/hooks/useNotifications";
-import type { Notification } from "@/models";
 import { NotificationStatus, NotificationType } from "@/models";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";

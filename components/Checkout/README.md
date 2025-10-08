@@ -1,42 +1,22 @@
 # Checkout Components
 
-This folder contains modular components for the checkout functionality, making the checkout screen more maintainable and reusable.
+This folder contains focused, reusable components for the checkout functionality. Components are consolidated to avoid over-modularization while maintaining reusability.
 
 ## Components
 
-### CheckoutHeader
-
-Header component with back navigation for the checkout screen.
-
-- **Features**: Back navigation, checkout title
-
 ### DeliveryAddressSection
 
-Section component for selecting delivery addresses.
+Section component for selecting delivery addresses using the general `SelectableItem` component.
 
 - **Props**: `addresses`, `selectedAddressId`, `onSelectAddress`, `onAddNew`
-- **Features**: Address list, selection functionality, add new address option
-
-### AddressItem
-
-Individual address item component with selection functionality.
-
-- **Props**: `address`, `isSelected`, `onSelect`
-- **Features**: Address display, default badge, selection indicator
+- **Features**: Address list with selection, default badges, add new address option
 
 ### PaymentMethodSection
 
-Section component for selecting payment methods.
+Section component for selecting payment methods using the general `SelectableItem` component.
 
 - **Props**: `paymentMethods`, `selectedPayment`, `onSelectPayment`
-- **Features**: Payment method list, selection functionality
-
-### PaymentMethodItem
-
-Individual payment method item component.
-
-- **Props**: `method`, `isSelected`, `onSelect`
-- **Features**: Payment method display with icon, selection indicator
+- **Features**: Payment method list with icons, selection functionality
 
 ### SpecialInstructionsSection
 
@@ -54,7 +34,7 @@ Order summary component with pricing breakdown.
 
 ### PlaceOrderButton
 
-Place order button component with loading state.
+Place order button using the general `ActionButton` component.
 
 - **Props**: `onPress`, `loading`, `orderTotal`
 - **Features**: Loading state, disabled state, order total display
@@ -63,19 +43,20 @@ Place order button component with loading state.
 
 ```tsx
 import {
-  CheckoutHeader,
   DeliveryAddressSection,
   PaymentMethodSection,
   SpecialInstructionsSection,
   CheckoutOrderSummary,
   PlaceOrderButton,
 } from "@/components/Checkout";
+
+// Use general components for headers and buttons
+import { ScreenHeader, ActionButton } from "@/components/Common";
 ```
 
-## Benefits
+## Design Philosophy
 
-1. **Modularity**: Each component handles a specific checkout functionality
-2. **Reusability**: Components can be reused in other checkout flows
-3. **Maintainability**: Easier to update and debug individual sections
-4. **Testing**: Each component can be tested independently
-5. **Consistency**: Uniform styling and behavior across checkout flow
+- **Consolidated Components**: Merged similar components (AddressItem, PaymentMethodItem) into a general `SelectableItem`
+- **Reusable Patterns**: Uses general components like `ScreenHeader`, `ActionButton`, and `SelectableItem`
+- **Focused Responsibility**: Each component handles a specific section of checkout flow
+- **Reduced File Count**: Fewer files with more meaningful, reusable components

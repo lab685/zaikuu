@@ -1,11 +1,11 @@
 import {
-  CheckoutHeader,
+  CheckoutOrderSummary,
   DeliveryAddressSection,
   PaymentMethodSection,
-  SpecialInstructionsSection,
-  CheckoutOrderSummary,
   PlaceOrderButton,
+  SpecialInstructionsSection,
 } from "@/components/Checkout";
+import { ScreenHeader } from "@/components/Common";
 import { ThemedView } from "@/components/ThemedView";
 import {
   useConvertCartToOrder,
@@ -136,7 +136,7 @@ export default function CheckoutScreen() {
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        <CheckoutHeader />
+        <ScreenHeader title="Checkout" />
 
         <ScrollView showsVerticalScrollIndicator={false}>
           <DeliveryAddressSection

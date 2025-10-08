@@ -1,10 +1,10 @@
+import SelectableItem from "@/components/Common/SelectableItem";
 import { ThemedText } from "@/components/ThemedText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { DeliveryAddress } from "@/models/usersModels";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
-import AddressItem from "./AddressItem";
 
 interface DeliveryAddressSectionProps {
   addresses: DeliveryAddress[];
@@ -39,11 +39,13 @@ export default function DeliveryAddressSection({
       </View>
 
       {addresses?.map((address) => (
-        <AddressItem
+        <SelectableItem
           key={address.id}
-          address={address}
           isSelected={selectedAddressId === address.id}
-          onSelect={onSelectAddress}
+          onSelect={() => onSelectAddress(address.id)}
+          title={address.address_name}
+          subtitle={address.full_address}
+          badge={address.is_default ? "Default" : undefined}
         />
       ))}
     </View>
