@@ -240,6 +240,7 @@ export interface PushNotificationPayload {
   icon?: string;
   image?: string;
   badge?: number;
+  sound?: boolean | string;
   data?: Record<string, any>;
   action_buttons?: {
     title: string;

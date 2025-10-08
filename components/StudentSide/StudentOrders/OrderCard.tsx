@@ -100,7 +100,7 @@ export function OrderCard({
                 {item.product?.name || "Product"} x{item.quantity}
               </ThemedText>
               <ThemedText className="text-sm opacity-70">
-                ${item.unit_price.toFixed(2)}
+                ₹{item.unit_price.toFixed(2)}
               </ThemedText>
             </View>
           ))}
@@ -114,7 +114,7 @@ export function OrderCard({
         {/* Order Footer */}
         <View className="flex-row justify-between items-center">
           <ThemedText type="defaultSemiBold" style={{ color: colors.primary }}>
-            ${order.total_amount.toFixed(2)}
+            ₹{order.total_amount.toFixed(2)}
           </ThemedText>
 
           <View className="flex-row items-center gap-x-2">

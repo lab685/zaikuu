@@ -1,0 +1,51 @@
+import { ThemedText } from "@/components/ThemedText";
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { DeliveryAddress } from "@/models/usersModels";
+import React from "react";
+import { TouchableOpacity, View } from "react-native";
+import AddressItem from "./AddressItem";
+
+interface DeliveryAddressSectionProps {
+  addresses: DeliveryAddress[];
+  selectedAddressId: string;
+  onSelectAddress: (addressId: string) => void;
+  onAddNew?: () => void;
+}
+
+export default function DeliveryAddressSection({
+  addresses,
+  selectedAddressId,
+  onSelectAddress,
+  onAddNew,
+}: DeliveryAddressSectionProps) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+
+  return (
+    <View className="px-4 py-6">
+      <View className="flex-row items-center justify-between mb-4">
+        <ThemedText type="subtitle">Delivery Address</ThemedText>
+        {onAddNew && (
+          <TouchableOpacity onPress={onAddNew}>
+            <ThemedText
+              className="font-medium"
+              style={{ color: colors.primary }}
+            >
+              Add New
+            </ThemedText>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {addresses?.map((address) => (
+        <AddressItem
+          key={address.id}
+          address={address}
+          isSelected={selectedAddressId === address.id}
+          onSelect={onSelectAddress}
+        />
+      ))}
+    </View>
+  );
+}

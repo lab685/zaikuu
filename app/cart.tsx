@@ -1,6 +1,13 @@
-import { ThemedText } from "@/components/ThemedText";
+import {
+  CartEmptyState,
+  CartHeader,
+  CartItem,
+  CartLoadingState,
+  CartOrderSummary,
+  CartSignInPrompt,
+  CartUnavailableItemsNotice,
+} from "@/components/Cart";
 import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
 import {
   useCart,
   useClearCart,
@@ -9,38 +16,34 @@ import {
   useUpdateCartItem,
   useUserCarts,
 } from "@/hooks";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { CartItemResponse } from "@/models/cartModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
-import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import React from "react";
-import { Alert, FlatList, TouchableOpacity, View } from "react-native";
+import { Alert, FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CartScreen() {
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
-  const { data, isLoading } = useCurrentUser();
+  const { data, isLoading: userLoading } = useCurrentUser();
   const user = data?.user;
 
-  const {
-    data: userCarts,
-    isLoading: cartsLoading,
-    refetch,
-  } = useUserCarts(user?.user_id || "");
+  const { data: userCarts, isLoading: cartsLoading } = useUserCarts(
+    user?.user_id || ""
+  );
   const { data: cartData, isLoading: loadingCartData } = useCart(
     userCarts?.active_carts && userCarts?.active_carts.length > 0
       ? userCarts?.active_carts[0].cart_id
       : undefined
   );
-  const { mutateAsync: updateCartItem } = useUpdateCartItem();
-  const { mutateAsync: removeCartItem } = useRemoveCartItem();
-  const { mutateAsync: clearCart } = useClearCart();
+  const { mutateAsync: updateCartItem, isPending: isUpdating } =
+    useUpdateCartItem();
+  const { mutateAsync: removeCartItem, isPending: isRemoving } =
+    useRemoveCartItem();
+  const { mutateAsync: clearCart, isPending: isClearing } = useClearCart();
 
-  // Use actual cart data or fallback to mock data for demo
   const cartItems = cartData?.items || [];
+  const isProcessing = isUpdating || isRemoving || isClearing;
+
   const updateQuantity = async (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) {
       removeItem(itemId);
@@ -53,7 +56,7 @@ export default function CartScreen() {
         request: { quantity: newQuantity },
       });
       showSuccessToast("Updated", "Item quantity updated");
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to update item quantity");
     }
   };
@@ -71,7 +74,7 @@ export default function CartScreen() {
             try {
               await removeCartItem(itemId);
               showSuccessToast("Success", "Item removed from cart");
-            } catch (error) {
+            } catch {
               showErrorToast("Error", "Failed to remove item");
             }
           },
@@ -91,12 +94,13 @@ export default function CartScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              // Clear all active carts
-              for (const cart of cartItems) {
-                await clearCart(cart.cart_id);
+              if (userCarts?.active_carts) {
+                for (const cart of userCarts.active_carts) {
+                  await clearCart(cart.cart_id);
+                }
               }
               showSuccessToast("Success", "Cart cleared");
-            } catch (error) {
+            } catch {
               showErrorToast("Error", "Failed to clear cart");
             }
           },
@@ -123,21 +127,6 @@ export default function CartScreen() {
       return;
     }
 
-    // Group items by store for checkout
-    const itemsByStore = availableItems.reduce(
-      (acc, item) => {
-        if (item.product && item.product.store_id) {
-          if (!acc[item.product?.store_id]) {
-            acc[item.product?.store_id] = [];
-          }
-          acc[item.product?.store_id].push(item);
-        }
-
-        return acc;
-      },
-      {} as Record<string, CartItemResponse[]>
-    );
-
     // Navigate to checkout with cart data
     router.push({
       pathname: "/checkout",
@@ -149,163 +138,32 @@ export default function CartScreen() {
   };
 
   const renderCartItem = ({ item }: { item: CartItemResponse }) => (
-    <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-4 border border-gray-200 dark:border-gray-700">
-      <View className="flex-row">
-        <Image
-          source={{ uri: item.product?.product_images[0] }}
-          style={{ width: 80, height: 80 }}
-          className="rounded-xl"
-          contentFit="cover"
-        />
-
-        <View className="flex-1 ml-4">
-          <View className="flex-row justify-between items-start mb-2">
-            <View className="flex-1">
-              <ThemedText type="defaultSemiBold" className="mb-1">
-                {item.product?.name}
-              </ThemedText>
-              <ThemedText className="text-sm opacity-70 mb-1">
-                {item.product?.store_id}
-              </ThemedText>
-              <ThemedText
-                className="text-sm font-medium"
-                style={{ color: colors.primary }}
-              >
-                ₹{item?.discounted_price} each
-              </ThemedText>
-            </View>
-
-            <TouchableOpacity
-              onPress={() => removeItem(item.id)}
-              className="p-2"
-            >
-              <Ionicons name="trash-outline" size={20} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          {!item.is_available && (
-            <View className="bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded-lg mb-2">
-              <ThemedText className="text-red-600 dark:text-red-400 text-xs">
-                Currently unavailable
-              </ThemedText>
-            </View>
-          )}
-
-          <View className="flex-row justify-between items-center">
-            <View className="flex-row items-center bg-gray-100 dark:bg-gray-700 rounded-lg">
-              <TouchableOpacity
-                onPress={() => updateQuantity(item.id, item.quantity - 1)}
-                className="p-2"
-                disabled={!item.is_available}
-              >
-                <Ionicons
-                  name="remove"
-                  size={16}
-                  color={item.is_available ? colors.primary : colors.text}
-                />
-              </TouchableOpacity>
-
-              <ThemedText className="px-4 font-medium">
-                {item.quantity}
-              </ThemedText>
-
-              <TouchableOpacity
-                onPress={() => updateQuantity(item.id, item.quantity + 1)}
-                className="p-2"
-                disabled={!item.is_available}
-              >
-                <Ionicons
-                  name="add"
-                  size={16}
-                  color={item.is_available ? colors.primary : colors.text}
-                />
-              </TouchableOpacity>
-            </View>
-
-            <ThemedText
-              type="defaultSemiBold"
-              style={{
-                color: item.is_available ? colors.primary : colors.text,
-                opacity: item.is_available ? 1 : 0.5,
-              }}
-            >
-              ₹{item.discounted_price}
-            </ThemedText>
-          </View>
-        </View>
-      </View>
-    </ThemedView>
+    <CartItem
+      item={item}
+      onUpdateQuantity={updateQuantity}
+      onRemoveItem={removeItem}
+    />
   );
 
+  // Show loading state while fetching user data
+  if (userLoading || cartsLoading || loadingCartData) {
+    return <CartLoadingState />;
+  }
+
+  // Show sign in prompt if user is not authenticated
   if (!user) {
-    return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
-        <ThemedView className="flex-1 justify-center items-center px-4">
-          <Ionicons name="cart-outline" size={64} color={colors.text} />
-          <ThemedText type="title" className="mt-4 mb-2 text-center">
-            Sign in to view your cart
-          </ThemedText>
-          <ThemedText className="text-center opacity-70 mb-6">
-            Please sign in to add items to your cart and place orders
-          </ThemedText>
-          <TouchableOpacity
-            onPress={() => router.push("/auth/login")}
-            className="bg-primary-500 px-8 py-3 rounded-2xl"
-          >
-            <ThemedText className="text-white font-semibold">
-              Sign In
-            </ThemedText>
-          </TouchableOpacity>
-        </ThemedView>
-      </SafeAreaView>
-    );
+    return <CartSignInPrompt />;
   }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        {/* Header */}
-        <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <View className="flex-row items-center">
-            <TouchableOpacity onPress={() => router.back()} className="mr-4">
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
-            </TouchableOpacity>
-            <ThemedText type="title">My Cart</ThemedText>
-          </View>
-
-          {cartItems.length > 0 && (
-            <TouchableOpacity onPress={clearAllCarts}>
-              <ThemedText
-                className="font-medium"
-                style={{ color: colors.primary }}
-              >
-                Clear All
-              </ThemedText>
-            </TouchableOpacity>
-          )}
-        </View>
+        <CartHeader itemCount={cartItems.length} onClearAll={clearAllCarts} />
 
         {cartItems.length === 0 ? (
-          <View className="flex-1 justify-center items-center px-4">
-            <Ionicons name="cart-outline" size={64} color={colors.text} />
-            <ThemedText type="title" className="mt-4 mb-2 text-center">
-              Your cart is empty
-            </ThemedText>
-            <ThemedText className="text-center opacity-70 mb-6">
-              Add some delicious items from our vendors to get started
-            </ThemedText>
-            <TouchableOpacity
-              onPress={() => router.push("/(tabs)")}
-              className="bg-primary-500 px-8 py-3 rounded-2xl"
-            >
-              <ThemedText className="text-white font-semibold">
-                Start Shopping
-              </ThemedText>
-            </TouchableOpacity>
-          </View>
+          <CartEmptyState />
         ) : (
           <>
-            {/* Cart Items */}
             <FlatList
               data={cartItems}
               renderItem={renderCartItem}
@@ -313,79 +171,21 @@ export default function CartScreen() {
               contentContainerStyle={{ padding: 16 }}
               showsVerticalScrollIndicator={false}
               ListFooterComponent={
-                unavailableItems.length > 0 ? (
-                  <View className="mt-4 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-2xl">
-                    <ThemedText className="font-medium text-orange-600 dark:text-orange-400 mb-2">
-                      ⚠️ Some items are currently unavailable
-                    </ThemedText>
-                    <ThemedText className="text-sm text-orange-600 dark:text-orange-400">
-                      Unavailable items will not be included in your order
-                    </ThemedText>
-                  </View>
-                ) : null
+                <CartUnavailableItemsNotice
+                  unavailableItemsCount={unavailableItems.length}
+                />
               }
             />
 
-            {/* Order Summary */}
-            <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
-              <ThemedView className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 mb-4">
-                <ThemedText type="subtitle" className="mb-3">
-                  Order Summary
-                </ThemedText>
-
-                <View className="gap-y-2">
-                  <View className="flex-row justify-between">
-                    <ThemedText>
-                      Subtotal ({availableItems.length} items)
-                    </ThemedText>
-                    <ThemedText>₹{subtotal.toFixed(2)}</ThemedText>
-                  </View>
-
-                  <View className="flex-row justify-between">
-                    <ThemedText>Delivery Fee</ThemedText>
-                    <ThemedText>₹{deliveryFee.toFixed(2)}</ThemedText>
-                  </View>
-
-                  <View className="flex-row justify-between">
-                    <ThemedText>Tax (5%)</ThemedText>
-                    <ThemedText>₹{tax.toFixed(2)}</ThemedText>
-                  </View>
-
-                  <View className="border-t border-gray-200 dark:border-gray-600 pt-2 mt-2">
-                    <View className="flex-row justify-between">
-                      <ThemedText type="defaultSemiBold">Total</ThemedText>
-                      <ThemedText
-                        type="defaultSemiBold"
-                        style={{ color: colors.primary }}
-                      >
-                        ₹{total.toFixed(2)}
-                      </ThemedText>
-                    </View>
-                  </View>
-                </View>
-              </ThemedView>
-
-              {/* Checkout Button */}
-              <TouchableOpacity
-                onPress={handleCheckout}
-                disabled={availableItems.length === 0 || isLoading}
-                className={`py-4 rounded-2xl ${
-                  availableItems.length === 0
-                    ? "bg-gray-300 dark:bg-gray-600"
-                    : "bg-primary-500"
-                }`}
-              >
-                <ThemedText
-                  className={`text-center font-semibold ${
-                    availableItems.length === 0 ? "text-gray-500" : "text-white"
-                  }`}
-                >
-                  {isLoading
-                    ? "Processing..."
-                    : `Proceed to Checkout • ₹${total.toFixed(2)}`}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
+            <CartOrderSummary
+              availableItemsCount={availableItems.length}
+              subtotal={subtotal}
+              deliveryFee={deliveryFee}
+              tax={tax}
+              total={total}
+              isLoading={isProcessing}
+              onCheckout={handleCheckout}
+            />
           </>
         )}
       </ThemedView>

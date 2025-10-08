@@ -25,7 +25,7 @@ export const testNotifications = {
       id: `test-order-${Date.now()}`,
       type: NotificationType.NEW_ORDER,
       title: "New Order Received!",
-      body: "Order #123456 - $25.99 from John Doe",
+      body: "Order #123456 - ₹25.99 from John Doe",
       timestamp: new Date().toISOString(),
       data: { order_id: "123456" },
       autoHide: true,
@@ -56,7 +56,6 @@ export const testNotifications = {
         type: NotificationType.SYSTEM_ANNOUNCEMENT,
         id: "test-push",
       },
-      sound: true,
     });
   },
 };

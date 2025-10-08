@@ -85,7 +85,7 @@ export function UserStatusCard({
                   </View>
                   <View className="items-center">
                     <ThemedText type="defaultSemiBold">
-                      ${userStats.total_spent.toFixed(2)}
+                      ₹{userStats.total_spent.toFixed(2)}
                     </ThemedText>
                     <ThemedText className="text-xs opacity-60">
                       Spent
