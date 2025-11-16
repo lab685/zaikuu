@@ -2,6 +2,7 @@
 // Utility types, interfaces, and helper types used across the application
 
 import {
+  NotificationType,
   OrderStatus,
   ProductCategoryEnum,
   StoreCategory,
@@ -255,6 +256,18 @@ export interface NotificationTemplate {
   body_template: string;
   variables: string[];
   channels: ("push" | "email" | "sms")[];
+}
+
+export interface InAppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  timestamp: string;
+  data?: Record<string, any>;
+  onPress?: () => void;
+  autoHide?: boolean;
+  duration?: number;
 }
 
 // Error handling types

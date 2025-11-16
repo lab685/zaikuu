@@ -3,12 +3,14 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
-import { NotificationType } from "@/models";
 import type {
   InAppNotification,
-  NotificationPreferences,
+  // NotificationPreferences,
   PushNotificationPayload,
 } from "@/models";
+import { NotificationType } from "@/models";
+import { NotificationPreferences } from "@/models/notificationsModels";
+import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
@@ -17,7 +19,6 @@ import { Platform } from "react-native";
 // Configure notification behavior
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
     shouldShowBanner: true,
@@ -96,8 +97,12 @@ export class NotificationService {
       }
 
       // Get push token
+      const projectId =
+        process.env.EXPO_PUBLIC_PROJECT_ID ||
+        Constants.expoConfig?.extra?.eas?.projectId;
+
       const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId: process.env.EXPO_PUBLIC_PROJECT_ID,
+        projectId,
       });
 
       this.pushToken = tokenData.data;
@@ -162,6 +167,7 @@ export class NotificationService {
   private async handleForegroundNotification(
     notification: Notifications.Notification
   ): Promise<void> {
+    console.log("foreground notification; ", notification);
     const { title, body, data } = notification.request.content;
 
     // Check if notifications are enabled and not in quiet hours
@@ -195,10 +201,14 @@ export class NotificationService {
     response: Notifications.NotificationResponse
   ): void {
     const data = response.notification.request.content.data;
+    console.log("handleNOtificatoinTap: response: ", response);
+    console.log("handleNOtificatoinTap: notification: ", response.notification);
+
     this.handleNotificationAction(data as Record<string, any>);
   }
 
   private handleNotificationAction(data: Record<string, any>): void {
+    console.log("handle ntoification action: data is: ", data);
     if (!data) return;
 
     // Handle different notification types

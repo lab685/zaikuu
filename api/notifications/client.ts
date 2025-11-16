@@ -197,6 +197,7 @@ export class NotificationsClient {
       );
     }
 
+    console.log("get notification preferences Data: ", data);
     return data;
   }
 

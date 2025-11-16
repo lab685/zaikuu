@@ -4,6 +4,7 @@
 
 import { NotificationType } from "@/models";
 import { notificationService } from "./notificationService";
+import { pushNotificationService } from "@/api/notifications/pushService";
 
 export const testNotifications = {
   // Test in-app notification
@@ -57,5 +58,43 @@ export const testNotifications = {
         id: "test-push",
       },
     });
+  },
+
+  // Test Supabase push function
+  testSupabasePushFunction: async (pushToken: string) => {
+    try {
+      const result = await pushNotificationService.sendToTokens(
+        [pushToken],
+        "Test from Supabase Function",
+        "This notification was sent via Supabase Edge Function!",
+        {
+          type: NotificationType.SYSTEM_ANNOUNCEMENT,
+          source: "supabase_function",
+          timestamp: new Date().toISOString(),
+        }
+      );
+
+      console.log("Supabase push result:", result);
+      return result;
+    } catch (error) {
+      console.error("Supabase push test failed:", error);
+      throw error;
+    }
+  },
+
+  // Test system announcement to all users
+  testSystemAnnouncement: async () => {
+    try {
+      const result = await pushNotificationService.sendSystemAnnouncement(
+        "System Maintenance",
+        "The app will be under maintenance from 2:00 AM to 4:00 AM UTC."
+      );
+
+      console.log("System announcement result:", result);
+      return result;
+    } catch (error) {
+      console.error("System announcement test failed:", error);
+      throw error;
+    }
   },
 };

@@ -249,25 +249,33 @@ export default function NotificationsScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </TouchableOpacity>
 
-          <View className="flex-row items-center">
-            <ThemedText type="subtitle" className="mr-2">
-              Notifications
-            </ThemedText>
-            <NotificationBadge size="small" />
+            <View className="flex-row items-center">
+              <ThemedText type="subtitle" className="mr-2">
+                Notifications
+              </ThemedText>
+              <NotificationBadge size="small" />
+            </View>
           </View>
-
-          <TouchableOpacity
-            onPress={handleMarkAllAsRead}
-            disabled={markAllAsRead.isPending}
-          >
-            <ThemedText className="text-orange-500 font-medium">
-              Mark All Read
-            </ThemedText>
-          </TouchableOpacity>
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity
+              onPress={handleMarkAllAsRead}
+              disabled={markAllAsRead.isPending}
+            >
+              <ThemedText className="text-orange-500 font-medium">
+                Mark All Read
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push("/profile/notifications")}
+            >
+              <Ionicons name="settings" size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Filter Tabs */}

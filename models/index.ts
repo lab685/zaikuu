@@ -23,6 +23,9 @@ export * from "./response";
 // Export all utility types
 export * from "./utility";
 
+// Export notification types
+export * from "./notificationsModels";
+
 // Re-export commonly used types for convenience
 // export type {
 // ApiResponse,

@@ -10,6 +10,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { CartProvider } from "@/contexts/CartContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -18,7 +19,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-import { CartProvider } from "@/contexts/CartContext";
+import { useNotificationSetup } from "@/hooks/useNotificationSetup";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -100,6 +101,9 @@ export default function RootLayout() {
 function RootLayoutContent() {
   const colorScheme = useColorScheme();
   const toastConfig = getToastConfig(colorScheme ?? "light");
+
+  // Initialize notifications for authenticated users
+  useNotificationSetup();
 
   return (
     <NotificationProvider>

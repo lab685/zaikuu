@@ -70,7 +70,7 @@ export const getMenuOptions = (isAuthenticated: boolean): MenuOption[] => [
     icon: "notifications",
     action: () =>
       isAuthenticated
-        ? router.push("/profile/notifications")
+        ? router.push("/notifications")
         : handleAuthAction("notifications"),
     requiresAuth: true,
   },

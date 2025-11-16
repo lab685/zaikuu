@@ -169,9 +169,11 @@ export default function NotificationsScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <ThemedText type="subtitle">Notifications</ThemedText>
-          <TouchableOpacity onPress={() => router.push("/notifications")}>
+          {/* <TouchableOpacity
+            onPress={() => router.push("/notifications")}
+          >
             <Ionicons name="list" size={24} color={colors.text} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>

@@ -4,16 +4,19 @@ import {
   ProfileHeader,
   UserStatusCard,
 } from "@/components/StudentSide/StudentProfile";
+import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useCurrentSession, useCurrentUser, useLogout } from "@/hooks";
 import { useUserStats } from "@/hooks/useUsers";
 import { showSuccessToast } from "@/utils/toastUtils";
+import { useRouter } from "expo-router";
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   const { data: session } = useCurrentSession();
+  const router = useRouter();
   const isAuthenticated = !!session;
   const { data } = useCurrentUser();
   const user = data?.user;
@@ -42,6 +45,16 @@ export default function ProfileScreen() {
           <MenuOptionsList isAuthenticated={isAuthenticated} />
 
           <AppInfo />
+
+          <TouchableOpacity
+            onPress={() => router.push("/test-notifications")}
+            className="bg-red-500 px-8 py-3 rounded-2xl"
+            activeOpacity={0.8}
+          >
+            <ThemedText className="text-white font-semibold">
+              Test Notifications
+            </ThemedText>
+          </TouchableOpacity>
 
           <View className="h-6" />
         </ScrollView>
