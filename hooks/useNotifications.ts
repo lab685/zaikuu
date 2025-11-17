@@ -1,5 +1,5 @@
 // ==================================================================
-// NOTIFICATIONS HOOKS
+// NOTIFICATIONS HOOKS WITH REALTIME
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
@@ -11,19 +11,46 @@ import type {
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models/notificationsModels";
+import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 // ===== NOTIFICATIONS QUERIES =====
 
 export function useNotifications(
   userId: string,
-  filters?: NotificationSearchFilters
+  filters?: NotificationSearchFilters,
 ) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for new notifications
+  useEffect(() => {
+    if (!userId) return;
+
+    const unsubscribe = realtimeService.subscribeToNotifications(
+      userId,
+      (payload) => {
+        console.log("[Realtime] New notification:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["notifications", userId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["notifications", "stats", userId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [userId, queryClient]);
+
   return useQuery({
     queryKey: ["notifications", userId, filters],
     queryFn: () => notificationsClient.getNotifications(userId, filters),
     enabled: !!userId,
-    staleTime: 30 * 1000, // 30 seconds
   });
 }
 
@@ -37,21 +64,72 @@ export function useNotification(notificationId: string, userId: string) {
 }
 
 export function useNotificationStats(userId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for notification stats
+  useEffect(() => {
+    if (!userId) return;
+
+    const unsubscribe = realtimeService.subscribeToNotifications(
+      userId,
+      (payload) => {
+        // Update stats when new notifications arrive
+        queryClient.invalidateQueries({
+          queryKey: ["notifications", "stats", userId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [userId, queryClient]);
+
   return useQuery({
     queryKey: ["notifications", "stats", userId],
     queryFn: () => notificationsClient.getNotificationStats(userId),
     enabled: !!userId,
-    staleTime: 30 * 1000, // 30 seconds
   });
 }
 
 export function useUnreadNotifications(userId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for unread notifications
+  useEffect(() => {
+    if (!userId) return;
+
+    // Subscribe to new notifications
+    const unsubscribeNew = realtimeService.subscribeToNotifications(
+      userId,
+      (payload) => {
+        queryClient.invalidateQueries({
+          queryKey: ["notifications", userId, { status: "unread" }],
+        });
+      },
+    );
+
+    // Subscribe to notification updates (when marked as read)
+    const unsubscribeUpdates = realtimeService.subscribeToNotificationUpdates(
+      userId,
+      (payload) => {
+        queryClient.invalidateQueries({
+          queryKey: ["notifications", userId, { status: "unread" }],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribeNew();
+      unsubscribeUpdates();
+    };
+  }, [userId, queryClient]);
+
   return useQuery({
     queryKey: ["notifications", userId, { status: "unread" }],
     queryFn: () =>
-      notificationsClient.getNotifications(userId, { status: "read" }),
+      notificationsClient.getNotifications(userId, { status: "unread" }),
     enabled: !!userId,
-    staleTime: 15 * 1000, // 15 seconds for more frequent updates
   });
 }
 
@@ -81,7 +159,7 @@ export function useUpdateNotificationPreferences() {
     onSuccess: (data, variables) => {
       queryClient.setQueryData(
         ["notification-preferences", variables.userId],
-        data
+        data,
       );
       queryClient.invalidateQueries({
         queryKey: ["notification-preferences", variables.userId],
@@ -169,7 +247,7 @@ export function useUpdateNotification() {
     onSuccess: (data, variables) => {
       queryClient.setQueryData(
         ["notifications", variables.notificationId, variables.userId],
-        data
+        data,
       );
       queryClient.invalidateQueries({
         queryKey: ["notifications", variables.userId],
