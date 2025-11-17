@@ -6,13 +6,13 @@ import { ordersClient } from "@/api/orders/client";
 import type {
   CreateOrderRequest,
   OrderSearchFilters,
-  OrderStatus,
   OrderWithDetails,
   TimePeriod,
   UpdateOrderStatusRequest,
-} from "@/api/orders/interfaces";
+} from "@/models/ordersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
+import { OrderStatus } from "@/models/enums";
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();

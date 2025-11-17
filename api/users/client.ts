@@ -2,7 +2,7 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { UserStatus } from "@/models/common";
+import { UserStatus } from "@/models";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,
@@ -15,17 +15,17 @@ import type {
   UserProfile,
   UserRoleValidationRequest,
   UserStats,
-} from "./interfaces";
+} from "@/models/usersModels";
 
 export class UsersClient {
   /**
    * Get user profile by ID
    */
-  async getProfile(userId: string): Promise<UserProfile> {
+  async getPublicProfile(userId: string): Promise<UserProfile> {
     const { data, error } = await supabase
-      .from("users")
+      .from("profiles") // TODO: get from profiles
       .select("*")
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {
@@ -38,23 +38,24 @@ export class UsersClient {
   /**
    * Update user profile
    */
-  async updateProfile(
-    userId: string,
-    request: UpdateProfileRequest
-  ): Promise<UserProfile> {
-    const { data, error } = await supabase
-      .from("users")
-      .update(request)
-      .eq("id", userId)
-      .select()
-      .single();
+  // async updateProfile(
+  //   userId: string,
+  //   request: UpdateProfileRequest
+  // ): Promise<UserProfile> {
+  //   const { data, error } = await supabase
+  //     .from("users")
+  //     .update(request)
+  //     .eq("user_id", userId)
+  //     .select()
+  //     .single();
 
-    if (error) {
-      throw new Error(error.message);
-    }
+  //   if (error) {
+  //     console.log("error is: ", error);
+  //     throw new Error(error.message);
+  //   }
 
-    return data;
-  }
+  //   return data;
+  // }
 
   /**
    * Upload profile image
@@ -163,128 +164,137 @@ export class UsersClient {
     }
   }
 
+  // In database folder (working)
+
   /**
    * Get user delivery addresses
    */
-  async getDeliveryAddresses(userId: string): Promise<DeliveryAddress[]> {
-    const { data, error } = await supabase
-      .from("delivery_addresses")
-      .select("*")
-      .eq("user_id", userId)
-      .order("is_default", { ascending: false })
-      .order("created_at", { ascending: false });
+  // async getDeliveryAddresses(userId: string): Promise<DeliveryAddress[]> {
+  //   const { data, error } = await supabase
+  //     .from("delivery_addresses")
+  //     .select("*")
+  //     .eq("user_id", userId)
+  //     .order("is_default", { ascending: false })
+  //     .order("created_at", { ascending: false });
 
-    if (error) {
-      throw new Error(error.message);
-    }
+  //   if (error) {
+  //     throw new Error(error.message);
+  //   }
 
-    return data || [];
-  }
+  //   return data || [];
+  // }
 
-  /**
-   * Create delivery address
-   */
-  async createDeliveryAddress(
-    userId: string,
-    request: CreateDeliveryAddressRequest
-  ): Promise<DeliveryAddress> {
-    // If this is set as default, unset other defaults
-    if (request.is_default) {
-      await supabase
-        .from("delivery_addresses")
-        .update({ is_default: false })
-        .eq("user_id", userId);
-    }
+  // In database folder (working)
 
-    const { data, error } = await supabase
-      .from("delivery_addresses")
-      .insert({
-        user_id: userId,
-        ...request,
-      })
-      .select()
-      .single();
+  // /**
+  //  * Create delivery address
+  //  */
+  // async createDeliveryAddress(
+  //   userId: string,
+  //   request: CreateDeliveryAddressRequest
+  // ): Promise<DeliveryAddress> {
+  //   // If this is set as default, unset other defaults
+  //   console.log('inside crte delivery address clietn...')
+  //   console.log('request nin client; ', request);
+  //   if (request.is_default) {
+  //     console.log('result is default');
+  //     await supabase
+  //       .from("delivery_addresses")
+  //       .update({ is_default: false })
+  //       .eq("user_id", userId);
+  //   }
 
-    if (error) {
-      throw new Error(error.message);
-    }
+  //   const { data, error } = await supabase
+  //     .from("delivery_addresses")
+  //     .insert({
+  //       user_id: userId,
+  //       ...request,
+  //     })
+  //     .select()
+  //     .single();
 
-    return data;
-  }
+  //   if (error) {
+  //     console.log('error in client: ', error)
+  //     throw new Error(error.message);
+  //   }
 
+  //   return data;
+  // }
+
+  // In database folder (working)
   /**
    * Update delivery address
    */
-  async updateDeliveryAddress(
-    addressId: string,
-    request: UpdateDeliveryAddressRequest
-  ): Promise<DeliveryAddress> {
-    // If this is set as default, unset other defaults for the same user
-    if (request.is_default) {
-      const { data: address } = await supabase
-        .from("delivery_addresses")
-        .select("user_id")
-        .eq("id", addressId)
-        .single();
+  // async updateDeliveryAddress(
+  //   addressId: string,
+  //   request: UpdateDeliveryAddressRequest
+  // ): Promise<DeliveryAddress> {
+  //   // If this is set as default, unset other defaults for the same user
+  //   if (request.is_default) {
+  //     const { data: address } = await supabase
+  //       .from("delivery_addresses")
+  //       .select("user_id")
+  //       .eq("id", addressId)
+  //       .single();
 
-      if (address) {
-        await supabase
-          .from("delivery_addresses")
-          .update({ is_default: false })
-          .eq("user_id", address.user_id);
-      }
-    }
+  //     if (address) {
+  //       await supabase
+  //         .from("delivery_addresses")
+  //         .update({ is_default: false })
+  //         .eq("user_id", address.user_id);
+  //     }
+  //   }
 
-    const { data, error } = await supabase
-      .from("delivery_addresses")
-      .update(request)
-      .eq("id", addressId)
-      .select()
-      .single();
+  //   const { data, error } = await supabase
+  //     .from("delivery_addresses")
+  //     .update(request)
+  //     .eq("id", addressId)
+  //     .select()
+  //     .single();
 
-    if (error) {
-      throw new Error(error.message);
-    }
+  //   if (error) {
+  //     throw new Error(error.message);
+  //   }
 
-    return data;
-  }
+  //   return data;
+  // }
 
   /**
    * Delete delivery address
    */
-  async deleteDeliveryAddress(addressId: string): Promise<void> {
-    const { error } = await supabase
-      .from("delivery_addresses")
-      .delete()
-      .eq("id", addressId);
+  // async deleteDeliveryAddress(addressId: string): Promise<void> {
+  //   const { error } = await supabase
+  //     .from("delivery_addresses")
+  //     .delete()
+  //     .eq("id", addressId);
 
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
+  //   if (error) {
+  //     throw new Error(error.message);
+  //   }
+  // }
 
   /**
    * Get user favorites
    */
-  async getFavorites(userId: string): Promise<UserFavorite[]> {
-    const { data, error } = await supabase
-      .from("user_favorites")
-      .select(
-        `
-        *,
-        store:stores(*),
-        product:products(*)
-      `
-      )
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+  // async getFavorites(userId: string): Promise<UserFavorite[]> {
+  //   const { data, error } = await supabase
+  //     .from("user_favorites")
+  //     .select(
+  //       `
+  //       *,
+  //       store:stores(*),
+  //       product:products(*)
+  //     `
+  //     )
+  //     .eq("user_id", userId)
+  //     .order("created_at", { ascending: false });
 
-    if (error) {
-      throw new Error(error.message);
-    }
+  //   if (error) {
+  //     throw new Error(error.message);
+  //   }
 
-    return data || [];
-  }
+  //   return data || [];
+  // }
 
   /**
    * Add favorite

@@ -37,4 +37,23 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# Firebase & Google Services
+google-services.json
+GoogleService-Info.plist
+zenith-b43ea-firebase-adminsdk-fbsvc-e2d35f9e88.json
+
 app-example
+
+# Supabase
+.supabase/
+supabase/.temp/
+supabase/logs/
+supabase/volumes/
+supabase/.branches/
+supabase/.env.local
+
+# Keep these Supabase files
+!supabase/config.toml
+!supabase/seed.sql
+!supabase/migrations/
+!supabase/functions/

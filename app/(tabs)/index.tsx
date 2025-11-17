@@ -1,14 +1,15 @@
+import CartFloatingButton from "@/components/CartFloatingButton";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import { HeroSection } from "@/components/HeroSection";
-import { Product, ProductCard } from "@/components/ProductCard";
-import { RoleBasedNavigationTest } from "@/components/RoleBasedNavigationTest";
-import { RoleSwitcherTest } from "@/components/RoleSwitcherTest";
+import { ProductCard } from "@/components/ProductCard";
 import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useProducts, useQuickAddToCart } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { ProductCategoryEnum } from "@/models";
+import { Product } from "@/models/productsModels";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -16,89 +17,27 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlatGrid } from "react-native-super-grid";
 
-// Mock data - replace with actual API calls
-const mockProducts: Product[] = [
-  {
-    id: "1",
-    name: "Fresh Samosa",
-    price: 15,
-    image: "https://picsum.photos/300/200?random=1",
-    vendor: "Sharma Snacks",
-    category: "Snacks",
-    rating: 4.5,
-    inStock: true,
-    description: "Crispy and delicious samosas made fresh daily",
-  },
-  {
-    id: "2",
-    name: "Masala Chai",
-    price: 10,
-    image: "https://picsum.photos/300/200?random=2",
-    vendor: "Chai Corner",
-    category: "Beverages",
-    rating: 4.8,
-    inStock: true,
-    description: "Authentic Indian tea with perfect spice blend",
-  },
-  {
-    id: "3",
-    name: "Veg Thali",
-    price: 80,
-    image: "https://picsum.photos/300/200?random=3",
-    vendor: "Home Kitchen",
-    category: "Meals",
-    rating: 4.3,
-    inStock: false,
-    description: "Complete vegetarian meal with rice, dal, and vegetables",
-  },
-  {
-    id: "4",
-    name: "Pani Puri",
-    price: 25,
-    image: "https://picsum.photos/300/200?random=4",
-    vendor: "Street Delights",
-    category: "Street Food",
-    rating: 4.6,
-    inStock: true,
-    description: "Crispy puris with tangy flavored water",
-  },
-  {
-    id: "5",
-    name: "Fresh Fruit Juice",
-    price: 30,
-    image: "https://picsum.photos/300/200?random=5",
-    vendor: "Juice Junction",
-    category: "Beverages",
-    rating: 4.4,
-    inStock: true,
-    description: "Fresh seasonal fruit juices without preservatives",
-  },
-  {
-    id: "6",
-    name: "Chicken Biryani",
-    price: 120,
-    image: "https://picsum.photos/300/200?random=6",
-    vendor: "Biryani House",
-    category: "Meals",
-    rating: 4.7,
-    inStock: true,
-    description: "Aromatic basmati rice with tender chicken pieces",
-  },
-];
-
-const categories = ["Snacks", "Beverages", "Meals", "Street Food", "Desserts"];
-
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { isAuthenticated } = useAuth();
+  const { data: currentUser } = useCurrentUser();
+  const isAuthenticated = !!currentUser?.user;
 
-  const [products, setProducts] = useState<Product[]>(mockProducts);
-  const [filteredProducts, setFilteredProducts] =
-    useState<Product[]>(mockProducts);
+  const { data: productsData, isLoading } = useProducts();
+  console.log("products are: ", productsData);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] =
+    useState<ProductCategoryEnum | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (productsData) {
+      setProducts(productsData);
+    }
+  }, [productsData]);
 
   // Filter products based on search and category
   useEffect(() => {
@@ -107,13 +46,15 @@ export default function HomeScreen() {
     if (searchQuery) {
       filtered = filtered.filter(
         (product) =>
-          product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.vendor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.category.toLowerCase().includes(searchQuery.toLowerCase())
+          product.name.toLowerCase().includes(searchQuery.toLowerCase())
+        // product.vendor.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        // product.category.toLowerCase().includes(searchQuery.toLowerCase())
+
+        //TODO: make above search filters working
       );
     }
 
-    if (selectedCategory !== "All") {
+    if (selectedCategory !== null) {
       filtered = filtered.filter(
         (product) => product.category === selectedCategory
       );
@@ -127,17 +68,33 @@ export default function HomeScreen() {
     router.push(`/product/${product.id}`);
   };
 
-  const handleAddToCart = (product: Product) => {
-    if (!isAuthenticated) {
+  const { mutateAsync: quickAddToCart, isPending: isAddingToCart } =
+    useQuickAddToCart();
+
+  const handleAddToCart = async (product: Product) => {
+    if (!isAuthenticated || !currentUser?.user?.user_id) {
       // Show login prompt for non-authenticated users
       showInfoToast(
         "Login Required",
         "Please log in to add items to your cart"
       );
       setTimeout(() => router.push("/auth/login"), 1000);
-    } else {
-      // Add to cart logic for authenticated users
-      showSuccessToast("Success", `${product.name} added to cart!`);
+      return;
+    }
+
+    try {
+      const result = await quickAddToCart({
+        userId: currentUser.user.user_id,
+        request: {
+          product_id: product.id,
+          quantity: 1,
+        },
+      });
+
+      showSuccessToast("Added to Cart", result.message);
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      showInfoToast("Error", "Failed to add item to cart. Please try again.");
     }
   };
 
@@ -162,12 +119,6 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          {/* Role-based Navigation Test */}
-          <View className="px-4 pt-4">
-            <RoleBasedNavigationTest />
-            <RoleSwitcherTest />
-          </View>
-
           {/* Hero Section */}
           <View className="pt-4">
             <HeroSection onExplorePress={handleExplorePress} />
@@ -179,13 +130,13 @@ export default function HomeScreen() {
             onSearchChange={setSearchQuery}
             selectedCategory={selectedCategory}
             onCategoryChange={setSelectedCategory}
-            categories={categories}
+            // categories={categories}
           />
 
           {/* Products Section */}
           <ThemedView className="px-4">
             <ThemedText type="title" className="mb-4">
-              {selectedCategory === "All" ? "All Products" : selectedCategory}
+              {selectedCategory === null ? "All Products" : selectedCategory}
             </ThemedText>
 
             {filteredProducts.length === 0 ? (
@@ -216,6 +167,7 @@ export default function HomeScreen() {
           </ThemedView>
         </ScrollView>
       </ThemedView>
+      <CartFloatingButton />
       <ChatFloatingButton />
     </SafeAreaView>
   );

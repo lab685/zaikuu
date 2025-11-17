@@ -1,13 +1,12 @@
 import type {
   OrderSearchFilters,
-  OrderStatus,
   OrderWithDetails,
   TimePeriod,
 } from "@/api/orders/interfaces";
 import { OrderDetailModal } from "@/components/OrderDetailModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useGenerateReport,
   useOrderExport,
@@ -15,7 +14,7 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { UserType } from "@/models/common";
+import { OrderStatus, UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
@@ -34,7 +33,8 @@ type SortOption = "date" | "amount" | "status";
 type ViewMode = "list" | "analytics";
 
 export default function VendorOrders() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [sortBy, setSortBy] = useState<SortOption>("date");
@@ -58,10 +58,10 @@ export default function VendorOrders() {
     data: orders = [],
     isLoading: ordersLoading,
     error: ordersError,
-  } = useVendorOrders(user?.id || "");
+  } = useVendorOrders(user?.user_id || "");
 
   const { data: analytics, isLoading: analyticsLoading } = useVendorAnalytics(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod,
     dateRange.from,
     dateRange.to
@@ -72,10 +72,10 @@ export default function VendorOrders() {
 
   // Build search filters
   const searchFilters = useMemo((): OrderSearchFilters => {
-    if (!user?.id) return {};
+    if (!user?.user_id) return {};
 
     const filters: OrderSearchFilters = {
-      seller_id: user.id,
+      seller_id: user.user_id,
       sort_by:
         sortBy === "date"
           ? "created_at"
@@ -105,18 +105,7 @@ export default function VendorOrders() {
     if (dateRange.to) filters.date_to = dateRange.to;
 
     return filters;
-  }, [user?.id, activeTab, sortBy, dateRange]);
-
-  // Redirect if not vendor - after hooks
-  if (user?.user_type !== UserType.VENDOR) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center p-4">
-        <ThemedText className="text-lg text-center">
-          Access denied. This section is for vendors only.
-        </ThemedText>
-      </ThemedView>
-    );
-  }
+  }, [user?.user_id, activeTab, sortBy, dateRange]);
 
   // Filter orders based on search and filters
   const filteredOrders = useMemo(() => {
@@ -187,7 +176,7 @@ export default function VendorOrders() {
   ) => {
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user.id,
+        sellerId: user?.id,
         reportType,
         period: selectedPeriod,
         customDateFrom: dateRange.from,
@@ -279,6 +268,17 @@ Full report data available in app.
     }
   };
 
+  // Redirect if not vendor - after hooks
+  if (user?.user_type !== UserType.VENDOR) {
+    return (
+      <ThemedView className="flex-1 justify-center items-center p-4">
+        <ThemedText className="text-lg text-center">
+          Access denied. This section is for vendors only.
+        </ThemedText>
+      </ThemedView>
+    );
+  }
+
   const renderOrderItem = ({ item: order }: { item: OrderWithDetails }) => (
     <TouchableOpacity
       className="bg-white dark:bg-gray-800 p-4 mb-3 rounded-lg border border-gray-200 dark:border-gray-700"
@@ -356,7 +356,7 @@ Full report data available in app.
                 key={period}
                 className={`px-4 py-2 rounded-full ${
                   selectedPeriod === period
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setSelectedPeriod(period)}
@@ -534,7 +534,6 @@ Full report data available in app.
     </ScrollView>
   );
 
-
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
@@ -557,7 +556,7 @@ Full report data available in app.
               <TouchableOpacity
                 className={`p-2 rounded-lg ${
                   viewMode === "list"
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setViewMode("list")}
@@ -571,7 +570,7 @@ Full report data available in app.
               <TouchableOpacity
                 className={`p-2 rounded-lg ${
                   viewMode === "analytics"
-                    ? "bg-blue-500"
+                    ? "bg-orange-500"
                     : "bg-gray-200 dark:bg-gray-700"
                 }`}
                 onPress={() => setViewMode("analytics")}
@@ -618,7 +617,7 @@ Full report data available in app.
                       key={tab}
                       className={`px-4 py-2 rounded-full ${
                         activeTab === tab
-                          ? "bg-blue-500"
+                          ? "bg-orange-500"
                           : "bg-gray-200 dark:bg-gray-700"
                       }`}
                       onPress={() => setActiveTab(tab)}
@@ -648,7 +647,7 @@ Full report data available in app.
                           key={option}
                           className={`px-3 py-1 rounded-full ${
                             sortBy === option
-                              ? "bg-blue-500"
+                              ? "bg-orange-500"
                               : "bg-gray-200 dark:bg-gray-700"
                           }`}
                           onPress={() => setSortBy(option)}

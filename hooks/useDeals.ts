@@ -6,7 +6,7 @@ import { dealsClient } from "@/api/deals/client";
 import type {
   CreateSpecialDealRequest,
   UpdateSpecialDealRequest,
-} from "@/api/deals/interfaces";
+} from "@/models/dealsModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useStoreDeals(storeId: string) {

@@ -10,7 +10,7 @@ import type {
   RegisterPushTokenRequest,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
-} from "@/api/notifications/interfaces";
+} from "@/models/notificationsModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // ===== NOTIFICATIONS QUERIES =====

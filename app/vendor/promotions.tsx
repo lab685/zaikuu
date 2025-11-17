@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useCreateDeal,
   useDealStats,
@@ -35,8 +35,9 @@ interface DealFormData {
 }
 
 export default function PromotionsScreen() {
-  const { user } = useAuth();
-  const { data: store } = useStoreByUser(user?.id || "");
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { data: store } = useStoreByUser(user?.user_id || "");
   const { data: deals, isLoading: dealsLoading } = useStoreDeals(
     store?.id || ""
   );

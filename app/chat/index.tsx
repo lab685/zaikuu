@@ -1,9 +1,10 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
@@ -15,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface ChatRoomItemProps {
   room: any;
@@ -141,78 +143,87 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
 };
 
 export default function ChatListScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
   const { data: chatRooms, isLoading } = useChatRooms(
-    user?.id || "",
-    user?.user_type || "student"
+    user?.user_id || "",
+    user?.user_type || UserType.STUDENT
   );
 
   if (isLoading) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" color={colors.tint} />
-        <ThemedText className="mt-4">Loading conversations...</ThemedText>
-      </ThemedView>
+      <SafeAreaView className="flex-1">
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color={colors.tint} />
+          <ThemedText className="mt-4">Loading conversations...</ThemedText>
+        </ThemedView>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ThemedView className="flex-1">
-      {/* Header */}
-      <View
-        className="flex-row items-center justify-between p-4 border-b"
-        style={{ borderColor: colors.border }}
-      >
-        <View className="flex-row items-center">
-          <TouchableOpacity onPress={() => router.back()} className="mr-4">
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <ThemedText className="text-xl font-bold">Messages</ThemedText>
-        </View>
-        <TouchableOpacity onPress={() => router.push("/support/chat")}>
-          <Ionicons name="help-circle-outline" size={24} color={colors.tint} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Chat Rooms List */}
-      <FlatList
-        data={chatRooms || []}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ChatRoomItem
-            room={item}
-            colors={colors}
-            userType={user?.user_type || "student"}
-          />
-        )}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View className="flex-1 justify-center items-center p-8">
-            <Ionicons
-              name="chatbubbles-outline"
-              size={64}
-              color={colors.textSecondary}
-            />
-            <ThemedText className="text-xl font-semibold mt-4 mb-2">
-              No Conversations
-            </ThemedText>
-            <ThemedText className="text-center text-gray-600 dark:text-gray-400 mb-6">
-              Your order conversations will appear here. Start by placing an
-              order!
-            </ThemedText>
-            <TouchableOpacity
-              onPress={() => router.push("/support/chat")}
-              className="px-6 py-3 rounded-lg"
-              style={{ backgroundColor: colors.tint }}
-            >
-              <Text className="text-white font-medium">Contact Support</Text>
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        {/* Header */}
+        <View
+          className="flex-row items-center justify-between p-4 border-b"
+          style={{ borderColor: colors.border }}
+        >
+          <View className="flex-row items-center">
+            <TouchableOpacity onPress={() => router.back()} className="mr-4">
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
             </TouchableOpacity>
+            <ThemedText className="text-xl font-bold">Messages</ThemedText>
           </View>
-        }
-      />
-    </ThemedView>
+          <TouchableOpacity onPress={() => router.push("/support/chat")}>
+            <Ionicons
+              name="help-circle-outline"
+              size={24}
+              color={colors.tint}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Chat Rooms List */}
+        <FlatList
+          data={chatRooms || []}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <ChatRoomItem
+              room={item}
+              colors={colors}
+              userType={user?.user_type || UserType.STUDENT}
+            />
+          )}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View className="flex-1 justify-center items-center p-8">
+              <Ionicons
+                name="chatbubbles-outline"
+                size={64}
+                color={colors.textSecondary}
+              />
+              <ThemedText className="text-xl font-semibold mt-4 mb-2">
+                No Conversations
+              </ThemedText>
+              <ThemedText className="text-center text-gray-600 dark:text-gray-400 mb-6">
+                Your order conversations will appear here. Start by placing an
+                order!
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => router.push("/support/chat")}
+                className="px-6 py-3 rounded-lg"
+                style={{ backgroundColor: colors.tint }}
+              >
+                <Text className="text-white font-medium">Contact Support</Text>
+              </TouchableOpacity>
+            </View>
+          }
+        />
+      </ThemedView>
+    </SafeAreaView>
   );
 }

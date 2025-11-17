@@ -1,16 +1,17 @@
+import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useCreateStore,
   useDeleteStoreImage,
   useStoreByUser,
   useUpdateStore,
 } from "@/hooks/useStores";
-import { StoreCategory } from "@/models/common";
+import { StoreCategory } from "@/models";
+import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -21,6 +22,7 @@ import {
   ScrollView,
   TextInput,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface StoreFormData {
   name: string;
@@ -28,14 +30,23 @@ interface StoreFormData {
   category: StoreCategory;
   address: string;
   social_links: Array<{ platform: string; url: string }>;
+  store_images: Array<string>;
 }
 
 export default function StoreInfoScreen() {
-  const { user } = useAuth();
-  const { data: store, isLoading } = useStoreByUser(user?.id || "");
-  const createStoreMutation = useCreateStore();
-  const updateStoreMutation = useUpdateStore();
-  const deleteImageMutation = useDeleteStoreImage();
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { data: store, isLoading } = useStoreByUser(user?.user_id || "");
+  const { mutateAsync: createStoreMutation, isPending: isCreatingStore } =
+    useCreateStore();
+  const { mutateAsync: updateStoreMutation, isPending: isUpdating } =
+    useUpdateStore();
+  const { mutateAsync: deleteImageMutation } = useDeleteStoreImage();
+
+  const [images, setImages] = useState<string[]>([]);
+  const [showImagePicker, setShowImagePicker] = useState(false);
+
+  console.log("store imags is: ", images);
 
   const [formData, setFormData] = useState<StoreFormData>({
     name: "",
@@ -43,6 +54,7 @@ export default function StoreInfoScreen() {
     category: StoreCategory.RESTAURANT,
     address: "",
     social_links: [],
+    store_images: [],
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -52,10 +64,13 @@ export default function StoreInfoScreen() {
       setFormData({
         name: store.name,
         description: store.description || "",
-        category: store.category as StoreCategory,
+        category: store.category,
         address: store.address,
         social_links: store.social_links || [],
+        store_images: store.store_images || [],
       });
+
+      setImages(store.store_images || []);
     } else {
       setIsEditing(true);
     }
@@ -74,19 +89,37 @@ export default function StoreInfoScreen() {
 
     try {
       if (store) {
-        await updateStoreMutation.mutateAsync({
+        // Upload new images with compression
+        const uploadPromises = images.map(async (uri) => {
+          const image_uri = await compressAndUploadImage(
+            user,
+            "store-images",
+            uri,
+            store.id
+          );
+          return {
+            image_url: image_uri,
+          };
+        });
+        const newImages = await Promise.all(uploadPromises);
+        const imageUris = newImages.map((image) => image.image_url);
+
+        console.log("updating store data: ", imageUris);
+        await updateStoreMutation({
           storeId: store.id,
           data: {
             name: formData.name,
             description: formData.description,
             address: formData.address,
             social_links: formData.social_links,
+            store_images: imageUris,
           },
         });
         showSuccessToast("Success", "Store information updated successfully");
       } else {
-        await createStoreMutation.mutateAsync({
-          userId: user!.id,
+        console.log("creating store with form data: ", formData);
+        await createStoreMutation({
+          userId: user!.user_id,
           data: {
             name: formData.name,
             description: formData.description,
@@ -95,15 +128,10 @@ export default function StoreInfoScreen() {
             social_links: formData.social_links,
             opening_time: "09:00",
             closing_time: "21:00",
-            active_days: [
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-            ],
+            active_days: [0, 1, 2, 3, 4, 5],
           },
         });
+
         showSuccessToast("Success", "Store created successfully");
         router.back();
       }
@@ -113,46 +141,58 @@ export default function StoreInfoScreen() {
     }
   };
 
-  const handleImagePicker = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      showErrorToast(
-        "Permission Required",
-        "Please grant photo library access"
-      );
+  const handleImageSelected = async (
+    uri: string,
+    type: string,
+    name: string
+  ) => {
+    if (images.length >= 2) {
+      showErrorToast("Image Limit Reached", "You can add only upto 3 images.");
       return;
     }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: false, // Single image for now
-      quality: 0.8,
-      aspect: [16, 9],
-    });
-
-    if (!result.canceled && store && user) {
-      try {
-        // Use the existing image handler utility
-        const { compressAndUploadImage } = await import("@/utils/imageHandler");
-        const imageUrl = await compressAndUploadImage(
-          user,
-          "store-images",
-          result.assets[0].uri
-        );
-
-        // Update store with new image
-        const updatedImages = [...(store.store_images || []), imageUrl];
-        await updateStoreMutation.mutateAsync({
-          storeId: store.id,
-          data: { store_images: updatedImages },
-        });
-
-        showSuccessToast("Success", "Image uploaded successfully");
-      } catch (error) {
-        showErrorToast("Error", "Failed to upload image");
-      }
-    }
+    setImages([...images, uri]);
   };
+
+  // const handleImagePicker = async () => {
+  //   const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  //   if (status !== "granted") {
+  //     showErrorToast(
+  //       "Permission Required",
+  //       "Please grant photo library access"
+  //     );
+  //     return;
+  //   }
+
+  //   const result = await ImagePicker.launchImageLibraryAsync({
+  //     mediaTypes: ImagePicker.MediaTypeOptions.Images,
+  //     allowsMultipleSelection: false, // Single image for now
+  //     quality: 0.8,
+  //     aspect: [16, 9],
+  //   });
+
+  //   if (!result.canceled && store && user) {
+  //     try {
+  //       // Use the existing image handler utility
+  //       const { compressAndUploadImage } = await import("@/utils/imageHandler");
+  //       const imageUrl = await compressAndUploadImage(
+  //         user,
+  //         "store-images",
+  //         result.assets[0].uri
+  //       );
+
+  //       // Update store with new image
+  //       const updatedImages = [...(store.store_images || []), imageUrl];
+  //       await updateStoreMutation({
+  //         storeId: store.id,
+  //         data: { store_images: updatedImages },
+  //       });
+
+  //       showSuccessToast("Success", "Image uploaded successfully");
+  //     } catch (error) {
+  //       showErrorToast("Error", "Failed to upload image");
+  //     }
+  //   }
+  // };
 
   const handleDeleteImage = (imageUrl: string) => {
     Alert.alert("Delete Image", "Are you sure you want to delete this image?", [
@@ -162,7 +202,7 @@ export default function StoreInfoScreen() {
         style: "destructive",
         onPress: async () => {
           try {
-            await deleteImageMutation.mutateAsync({
+            await deleteImageMutation({
               storeId: store!.id,
               imageUrl,
             });
@@ -195,10 +235,12 @@ export default function StoreInfoScreen() {
 
   if (isLoading) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-        <ThemedText className="mt-4">Loading store information...</ThemedText>
-      </ThemedView>
+      <SafeAreaView className="flex-1">
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" />
+          <ThemedText className="mt-4">Loading store information...</ThemedText>
+        </ThemedView>
+      </SafeAreaView>
     );
   }
 
@@ -212,7 +254,7 @@ export default function StoreInfoScreen() {
               Store Images
             </ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {store.store_images?.map((imageUrl, index) => (
+              {images?.map((imageUrl, index) => (
                 <ThemedView key={index} className="mr-3 relative">
                   <Image
                     source={{ uri: imageUrl }}
@@ -227,26 +269,28 @@ export default function StoreInfoScreen() {
                   </Pressable>
                 </ThemedView>
               ))}
-              <Pressable
-                onPress={handleImagePicker}
-                className="w-32 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg justify-center items-center"
-                disabled={updateStoreMutation.isPending}
-              >
-                {updateStoreMutation.isPending ? (
-                  <ActivityIndicator size="small" />
-                ) : (
-                  <>
-                    <Ionicons
-                      name="camera-outline"
-                      size={24}
-                      className="text-gray-400 dark:text-gray-500"
-                    />
-                    <ThemedText className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                      Add Photo
-                    </ThemedText>
-                  </>
-                )}
-              </Pressable>
+              {images.length < 4 && (
+                <Pressable
+                  onPress={() => setShowImagePicker(true)}
+                  className="w-32 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg justify-center items-center"
+                  disabled={isUpdating}
+                >
+                  {isUpdating ? (
+                    <ActivityIndicator size="small" />
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="camera-outline"
+                        size={24}
+                        className="text-gray-400 dark:text-gray-500"
+                      />
+                      <ThemedText className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                        Add Photo
+                      </ThemedText>
+                    </>
+                  )}
+                </Pressable>
+              )}
             </ScrollView>
           </ThemedView>
         )}
@@ -309,7 +353,7 @@ export default function StoreInfoScreen() {
               {isEditing && (
                 <Pressable
                   onPress={addSocialLink}
-                  className="bg-blue-500 px-3 py-1 rounded-lg"
+                  className="bg-orange-500 px-3 py-1 rounded-lg"
                 >
                   <ThemedText className="text-white text-sm">
                     Add Link
@@ -357,7 +401,7 @@ export default function StoreInfoScreen() {
           {!isEditing ? (
             <Pressable
               onPress={() => setIsEditing(true)}
-              className="flex-1 bg-blue-500 py-3 rounded-lg"
+              className="flex-1 bg-orange-500 py-3 rounded-lg"
             >
               <ThemedText className="text-white font-semibold text-center">
                 Edit Information
@@ -387,12 +431,9 @@ export default function StoreInfoScreen() {
               <Pressable
                 onPress={handleSave}
                 className="flex-1 bg-green-500 py-3 rounded-lg"
-                disabled={
-                  createStoreMutation.isPending || updateStoreMutation.isPending
-                }
+                disabled={isCreatingStore || isUpdating}
               >
-                {createStoreMutation.isPending ||
-                updateStoreMutation.isPending ? (
+                {isCreatingStore || isUpdating ? (
                   <ActivityIndicator size="small" color="white" />
                 ) : (
                   <ThemedText className="text-white font-semibold text-center">
@@ -403,6 +444,13 @@ export default function StoreInfoScreen() {
             </>
           )}
         </ThemedView>
+
+        <ImagePickerSheet
+          visible={showImagePicker}
+          onClose={() => setShowImagePicker(false)}
+          onImageSelected={handleImageSelected}
+          title="Add Product Image"
+        />
       </ScrollView>
     </ThemedView>
   );

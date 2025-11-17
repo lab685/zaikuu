@@ -2,7 +2,7 @@ import { TimePeriod } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useEarningsBreakdown,
@@ -23,9 +23,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function EarningsScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -36,25 +38,28 @@ export default function EarningsScreen() {
 
   // Fetch comprehensive analytics data
   const { data: analytics, isLoading } = useVendorAnalytics(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod
   );
   const { data: earnings } = useEarningsBreakdown(
-    user?.id || "",
+    user?.user_id || "",
     selectedPeriod
   );
-  const { data: sales } = useSalesAnalytics(user?.id || "", selectedPeriod);
-  const { data: products } = useProductAnalytics(user?.id || "");
-  const { data: performance } = usePerformanceMetrics(user?.id || "");
+  const { data: sales } = useSalesAnalytics(
+    user?.user_id || "",
+    selectedPeriod
+  );
+  const { data: products } = useProductAnalytics(user?.user_id || "");
+  const { data: performance } = usePerformanceMetrics(user?.user_id || "");
 
   const generateReport = useGenerateReport();
 
   const handleExportReport = async () => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user.id,
+        sellerId: user.user_id,
         reportType: activeTab,
         period: selectedPeriod,
       });
@@ -70,60 +75,65 @@ export default function EarningsScreen() {
   };
 
   return (
-    <ThemedView className="flex-1">
-      {/* Header */}
-      <View
-        className="flex-row items-center p-4 border-b"
-        style={{ borderColor: colors.border }}
-      >
-        <TouchableOpacity onPress={() => router.back()} className="mr-4">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <ThemedText className="text-xl font-bold">
-          Earnings & Analytics
-        </ThemedText>
-      </View>
-
-      <ScrollView className="flex-1">
-        {/* Time Period Selector */}
-        <View className="p-4">
-          <ThemedText className="text-lg font-semibold mb-3">
-            Time Period
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <ThemedView className="flex-1">
+        {/* Header */}
+        <View
+          className="flex-row items-center p-4 border-b"
+          style={{ borderColor: colors.border }}
+        >
+          <TouchableOpacity onPress={() => router.back()} className="mr-4">
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <ThemedText className="text-xl font-bold">
+            Earnings & Analytics
           </ThemedText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-2">
-              {(
-                ["today", "week", "month", "quarter", "year"] as TimePeriod[]
-              ).map((period) => (
-                <TouchableOpacity
-                  key={period}
-                  onPress={() => setSelectedPeriod(period)}
-                  className="py-3 px-4 rounded-lg min-w-[80px]"
-                  style={{
-                    backgroundColor:
-                      selectedPeriod === period ? colors.tint : colors.surface,
-                  }}
-                >
-                  <Text
-                    className="text-center font-medium"
-                    style={{
-                      color: selectedPeriod === period ? "white" : colors.text,
-                    }}
-                  >
-                    {period.charAt(0).toUpperCase() + period.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
         </View>
 
-        {/* Tab Selector */}
-        <View className="px-4">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-2 mb-4">
-              {(["earnings", "sales", "products", "performance"] as const).map(
-                (tab) => (
+        <ScrollView className="flex-1">
+          {/* Time Period Selector */}
+          <View className="p-4">
+            <ThemedText className="text-lg font-semibold mb-3">
+              Time Period
+            </ThemedText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View className="flex-row gap-2">
+                {(
+                  ["today", "week", "month", "quarter", "year"] as TimePeriod[]
+                ).map((period) => (
+                  <TouchableOpacity
+                    key={period}
+                    onPress={() => setSelectedPeriod(period)}
+                    className="py-3 px-4 rounded-lg min-w-[80px]"
+                    style={{
+                      backgroundColor:
+                        selectedPeriod === period
+                          ? colors.tint
+                          : colors.surface,
+                    }}
+                  >
+                    <Text
+                      className="text-center font-medium"
+                      style={{
+                        color:
+                          selectedPeriod === period ? "white" : colors.text,
+                      }}
+                    >
+                      {period.charAt(0).toUpperCase() + period.slice(1)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+
+          {/* Tab Selector */}
+          <View className="px-4">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View className="flex-row gap-2 mb-4">
+                {(
+                  ["earnings", "sales", "products", "performance"] as const
+                ).map((tab) => (
                   <TouchableOpacity
                     key={tab}
                     onPress={() => setActiveTab(tab)}
@@ -143,84 +153,90 @@ export default function EarningsScreen() {
                       {tab}
                     </Text>
                   </TouchableOpacity>
-                )
-              )}
-            </View>
-          </ScrollView>
-        </View>
-
-        {isLoading ? (
-          <View className="flex-row justify-center py-8">
-            <ActivityIndicator size="large" color={colors.tint} />
+                ))}
+              </View>
+            </ScrollView>
           </View>
-        ) : (
-          <>
-            {/* Earnings Tab */}
-            {activeTab === "earnings" && earnings && (
-              <EarningsTab earnings={earnings} colors={colors} />
-            )}
 
-            {/* Sales Tab */}
-            {activeTab === "sales" && sales && (
-              <SalesTab sales={sales} colors={colors} />
-            )}
-
-            {/* Products Tab */}
-            {activeTab === "products" && products && (
-              <ProductsTab products={products} colors={colors} />
-            )}
-
-            {/* Performance Tab */}
-            {activeTab === "performance" && performance && (
-              <PerformanceTab performance={performance} colors={colors} />
-            )}
-
-            {/* Export Options */}
-            <View className="p-4">
-              <ThemedText className="text-lg font-semibold mb-4">
-                Export Reports
-              </ThemedText>
-
-              <TouchableOpacity
-                onPress={handleExportReport}
-                disabled={generateReport.isPending}
-                className="p-4 rounded-lg border"
-                style={{
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  opacity: generateReport.isPending ? 0.6 : 1,
-                }}
-              >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center">
-                    {generateReport.isPending ? (
-                      <ActivityIndicator size={24} color={colors.tint} />
-                    ) : (
-                      <Ionicons name="download" size={24} color={colors.tint} />
-                    )}
-                    <View className="ml-3">
-                      <ThemedText className="font-medium">
-                        Download{" "}
-                        {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}{" "}
-                        Report
-                      </ThemedText>
-                      <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                        Export detailed {activeTab} report for {selectedPeriod}
-                      </ThemedText>
-                    </View>
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={20}
-                    color={colors.textSecondary}
-                  />
-                </View>
-              </TouchableOpacity>
+          {isLoading ? (
+            <View className="flex-row justify-center py-8">
+              <ActivityIndicator size="large" color={colors.tint} />
             </View>
-          </>
-        )}
-      </ScrollView>
-    </ThemedView>
+          ) : (
+            <>
+              {/* Earnings Tab */}
+              {activeTab === "earnings" && earnings && (
+                <EarningsTab earnings={earnings} colors={colors} />
+              )}
+
+              {/* Sales Tab */}
+              {activeTab === "sales" && sales && (
+                <SalesTab sales={sales} colors={colors} />
+              )}
+
+              {/* Products Tab */}
+              {activeTab === "products" && products && (
+                <ProductsTab products={products} colors={colors} />
+              )}
+
+              {/* Performance Tab */}
+              {activeTab === "performance" && performance && (
+                <PerformanceTab performance={performance} colors={colors} />
+              )}
+
+              {/* Export Options */}
+              <View className="p-4">
+                <ThemedText className="text-lg font-semibold mb-4">
+                  Export Reports
+                </ThemedText>
+
+                <TouchableOpacity
+                  onPress={handleExportReport}
+                  disabled={generateReport.isPending}
+                  className="p-4 rounded-lg border"
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: generateReport.isPending ? 0.6 : 1,
+                  }}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center">
+                      {generateReport.isPending ? (
+                        <ActivityIndicator size={24} color={colors.tint} />
+                      ) : (
+                        <Ionicons
+                          name="download"
+                          size={24}
+                          color={colors.tint}
+                        />
+                      )}
+                      <View className="ml-3">
+                        <ThemedText className="font-medium">
+                          Download{" "}
+                          {activeTab.charAt(0).toUpperCase() +
+                            activeTab.slice(1)}{" "}
+                          Report
+                        </ThemedText>
+                        <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                          Export detailed {activeTab} report for{" "}
+                          {selectedPeriod}
+                        </ThemedText>
+                      </View>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={20}
+                      color={colors.textSecondary}
+                    />
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 

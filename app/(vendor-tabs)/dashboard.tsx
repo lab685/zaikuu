@@ -1,10 +1,11 @@
-import { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
+import { OrderWithDetails } from "@/api/orders/interfaces";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
 import {
@@ -12,7 +13,7 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
-import { NotificationType } from "@/models/common";
+import { NotificationType, OrderStatus, OrderStatusLabels } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
 import { testNotifications } from "@/utils/testNotifications";
@@ -32,8 +33,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
-export default function VendorDashboard() {
-  const { user } = useAuth();
+function VendorDashboard() {
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -44,16 +46,16 @@ export default function VendorDashboard() {
     data: dashboardStats,
     isLoading: statsLoading,
     refetch: refetchStats,
-  } = useVendorDashboardStats(user?.id || "");
+  } = useVendorDashboardStats(user?.user_id || "");
 
   const {
     data: pendingOrders = [],
     isLoading: ordersLoading,
     refetch: refetchOrders,
-  } = usePendingOrders(user?.id || "");
+  } = usePendingOrders(user?.user_id || "");
 
   const { data: notificationPreferences } = useNotificationPreferences(
-    user?.id || ""
+    user?.user_id || ""
   );
 
   const updateOrderStatus = useUpdateOrderStatus();
@@ -76,7 +78,7 @@ export default function VendorDashboard() {
 
   // Set up real-time order subscriptions
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     const channel = supabase
       .channel("vendor-orders")
@@ -86,7 +88,7 @@ export default function VendorDashboard() {
           event: "INSERT",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${user?.user_id}`,
         },
         (payload) => {
           console.log("New order received:", payload);
@@ -116,7 +118,7 @@ export default function VendorDashboard() {
           event: "UPDATE",
           schema: "public",
           table: "orders",
-          filter: `seller_id=eq.${user?.id}`,
+          filter: `seller_id=eq.${user?.user_id}`,
         },
         (payload) => {
           console.log("Order updated:", payload);
@@ -146,7 +148,7 @@ export default function VendorDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, refetchOrders, refetchStats, playNotification]);
+  }, [user?.user_id, refetchOrders, refetchStats, playNotification]);
 
   // Handle refresh
   const onRefresh = async () => {
@@ -170,7 +172,7 @@ export default function VendorDashboard() {
       Toast.show({
         type: "success",
         text1: "Order Updated",
-        text2: `Order status changed to ${status.replace("_", " ")}`,
+        text2: `Order status changed to ${OrderStatusLabels[status]}`,
       });
 
       // Refresh data after update
@@ -187,11 +189,9 @@ export default function VendorDashboard() {
 
   // Handle order actions with confirmation
   const handleOrderAction = (order: OrderWithDetails, action: OrderStatus) => {
-    const actionText = action.replace("_", " ");
-
     Alert.alert(
-      `${actionText.charAt(0).toUpperCase() + actionText.slice(1)} Order`,
-      `Are you sure you want to ${actionText} this order?`,
+      `${OrderStatusLabels[action]} Order`,
+      `Are you sure you want to ${OrderStatusLabels[action]} this order?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -206,14 +206,6 @@ export default function VendorDashboard() {
   const navigateToOrderDetails = (orderId: string) => {
     router.push(`/order/${orderId}`);
   };
-
-  if (!user) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ThemedText>Please log in to access the dashboard</ThemedText>
-      </ThemedView>
-    );
-  }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -232,7 +224,7 @@ export default function VendorDashboard() {
                   Dashboard
                 </ThemedText>
                 <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Welcome back, {user.first_name}!
+                  Welcome back, {user?.first_name ?? ""}
                 </ThemedText>
               </View>
               <View className="flex-row items-center gap-3">
@@ -481,7 +473,7 @@ function OrderCard({
           style={{ backgroundColor: "#FEF3C7" }}
         >
           <Text className="text-xs font-medium text-yellow-800">
-            {order.order_status.replace("_", " ").toUpperCase()}
+            {OrderStatusLabels[order.order_status]}
           </Text>
         </View>
       </View>
@@ -489,14 +481,14 @@ function OrderCard({
       {/* Action Buttons */}
       <View className="flex-row gap-2">
         <TouchableOpacity
-          onPress={() => onStatusUpdate(order, "confirmed")}
+          onPress={() => onStatusUpdate(order, OrderStatus.CONFIRMED)}
           className="flex-1 py-2 px-3 rounded-lg"
           style={{ backgroundColor: "#10B981" }}
         >
           <Text className="text-white text-center font-medium">Accept</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => onStatusUpdate(order, "rejected")}
+          onPress={() => onStatusUpdate(order, OrderStatus.REJECTED)}
           className="flex-1 py-2 px-3 rounded-lg"
           style={{ backgroundColor: "#EF4444" }}
         >
@@ -535,3 +527,5 @@ function QuickActionButton({
     </TouchableOpacity>
   );
 }
+
+export default withVendorAuth(VendorDashboard);

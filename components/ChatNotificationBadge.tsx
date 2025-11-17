@@ -1,5 +1,5 @@
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
@@ -14,12 +14,13 @@ function ChatNotificationBadge({
   size = "medium",
   className = "",
 }: ChatNotificationBadgeProps) {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
   const { data: chatRooms } = useChatRooms(
-    user?.id || "",
+    user?.user_id || "",
     user?.user_type || "student"
   );
 

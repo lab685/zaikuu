@@ -25,3 +25,6 @@ export * from "./useDeals";
 
 // Notification hooks
 export * from "./useNotifications";
+
+// Cart hooks
+export * from "./useCart";

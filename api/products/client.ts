@@ -12,7 +12,8 @@ import type {
   ProductWithStore,
   TrendingProduct,
   UpdateProductRequest,
-} from "./interfaces";
+} from "@/models/productsModels";
+import { ProductCategoryEnum } from "@/models";
 
 export class ProductsClient {
   /**
@@ -153,20 +154,20 @@ export class ProductsClient {
    */
   async createProduct(
     storeId: string,
-    userId: string,
     request: CreateProductRequest
   ): Promise<Product> {
+    console.log("creatign product with request: ", request, storeId);
     const { data, error } = await supabase
       .from("products")
       .insert({
         store_id: storeId,
-        user_id: userId,
         ...request,
       })
       .select()
       .single();
 
     if (error) {
+      console.log("Error while creatin product: ", error);
       throw new Error(error.message);
     }
 
@@ -509,7 +510,7 @@ export class ProductsClient {
    */
   async bulkUpdateCategory(
     productIds: string[],
-    category: string
+    category: ProductCategoryEnum
   ): Promise<void> {
     const { error } = await supabase
       .from("products")

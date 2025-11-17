@@ -1,8 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useStoreByUser, useUpdateStore } from "@/hooks/useStores";
-import { DayOfWeek } from "@/models/common";
+import { DayOfWeek } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
@@ -23,8 +23,9 @@ interface DaySchedule {
 }
 
 export default function OperatingHoursScreen() {
-  const { user } = useAuth();
-  const { data: store, isLoading } = useStoreByUser(user?.id || "");
+  const { data } = useCurrentUser();
+  const user = data?.user;
+  const { data: store, isLoading } = useStoreByUser(user?.user_id || "");
   const updateStoreMutation = useUpdateStore();
 
   const [schedule, setSchedule] = useState<DaySchedule[]>([
@@ -266,9 +267,9 @@ export default function OperatingHoursScreen() {
                 {isEditing && (
                   <Pressable
                     onPress={() => copyToAllDays(index)}
-                    className="bg-blue-100 dark:bg-blue-900/30 px-3 py-2 rounded-lg"
+                    className="bg-orange-100 dark:bg-orange-900/30 px-3 py-2 rounded-lg"
                   >
-                    <ThemedText className="text-blue-600 dark:text-blue-400 text-sm text-center">
+                    <ThemedText className="text-orange-600 dark:text-orange-400 text-sm text-center">
                       Copy to All Days
                     </ThemedText>
                   </Pressable>
@@ -280,8 +281,8 @@ export default function OperatingHoursScreen() {
 
         {/* Quick Setup Options */}
         {isEditing && (
-          <ThemedView className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mb-6">
-            <ThemedText className="font-semibold mb-3 text-blue-800 dark:text-blue-200">
+          <ThemedView className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg mb-6">
+            <ThemedText className="font-semibold mb-3 text-orange-800 dark:text-orange-200">
               Quick Setup
             </ThemedText>
             <ThemedView className="flex-row gap-x-2">
@@ -295,7 +296,7 @@ export default function OperatingHoursScreen() {
                   }));
                   setSchedule(weekdaySchedule);
                 }}
-                className="flex-1 bg-blue-500 py-2 px-3 rounded-lg"
+                className="flex-1 bg-orange-500 py-2 px-3 rounded-lg"
               >
                 <ThemedText className="text-white text-sm text-center">
                   Weekdays Only
@@ -326,7 +327,7 @@ export default function OperatingHoursScreen() {
           {!isEditing ? (
             <Pressable
               onPress={() => setIsEditing(true)}
-              className="flex-1 bg-blue-500 py-3 rounded-lg"
+              className="flex-1 bg-orange-500 py-3 rounded-lg"
             >
               <ThemedText className="text-white font-semibold text-center">
                 Edit Hours

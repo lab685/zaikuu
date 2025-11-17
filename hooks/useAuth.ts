@@ -3,16 +3,14 @@
 // ==================================================================
 
 import { authClient } from "@/api/auth/client";
-import type {
-  CreateUserProfileRequest,
+import {
   GoogleAuthRequest,
   LoginRequest,
   RegisterRequest,
-  ResetPasswordRequest,
   RoleSelectionRequest,
+  ResetPasswordRequest,
   UpdatePasswordRequest,
-} from "@/api/auth/interfaces";
-import { UserType } from "@/models";
+} from "@/models/authModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useGoogleAuth() {
@@ -24,6 +22,7 @@ export function useGoogleAuth() {
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "user"], data.user);
       queryClient.setQueryData(["auth", "session"], data.session);
+      // Don't store custom token, let Supabase handle session persistence
     },
   });
 }
@@ -34,8 +33,9 @@ export function useLogin() {
   return useMutation({
     mutationFn: (request: LoginRequest) => authClient.signIn(request),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data.user);
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
       queryClient.setQueryData(["auth", "session"], data.session);
+      // Don't store custom token, let Supabase handle session persistence
     },
   });
 }
@@ -46,11 +46,25 @@ export function useRegister() {
   return useMutation({
     mutationFn: (request: RegisterRequest) => authClient.register(request),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data.user);
+      console.log("logged in successfully: ", data);
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
       queryClient.setQueryData(["auth", "session"], data.session);
+      // Don't store custom token, let Supabase handle session persistence
     },
   });
 }
+
+// export function useRegister() {
+//   const queryClient = useQueryClient();
+
+//   return useMutation({
+//     mutationFn: (request: RegisterRequest) => authClient.register(request),
+//     onSuccess: (data) => {
+//       queryClient.setQueryData(["auth", "user"], data.user);
+//       queryClient.setQueryData(["auth", "session"], data.session);
+//     },
+//   });
+// }
 
 export function useUpdateUserRole() {
   const queryClient = useQueryClient();
@@ -71,6 +85,7 @@ export function useLogout() {
     mutationFn: () => authClient.signOut(),
     onSuccess: () => {
       queryClient.clear();
+      // Don't need to handle custom token, Supabase handles session cleanup
     },
   });
 }
@@ -100,32 +115,15 @@ export function useCurrentSession() {
 export function useCurrentUser() {
   return useQuery({
     queryKey: ["auth", "user"],
-    queryFn: () => authClient.getCurrentUser(),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
-}
-
-export function useCreateUserProfile() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (request: CreateUserProfileRequest) =>
-      authClient.createUserProfile(request),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["auth", "user"], data);
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+    queryFn: async () => {
+      try {
+        return await authClient.getCurrentUser();
+      } catch (error) {
+        console.log("Error in useCurrentUser:", error);
+        return { user: null, supabaseUser: null };
+      }
     },
-  });
-}
-
-export function useValidateUserRole() {
-  return useMutation({
-    mutationFn: ({
-      userId,
-      userType,
-    }: {
-      userId: string;
-      userType: UserType;
-    }) => authClient.validateUserRole(userId, userType),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: false, // Don't retry on auth errors
   });
 }

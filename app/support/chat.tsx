@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import {
   useCreateSupportTicket,
   useSendSupportMessage,
@@ -24,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 interface SupportTicketItemProps {
@@ -174,7 +175,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 };
 
 export default function SupportChatScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -194,7 +196,7 @@ export default function SupportChatScreen() {
 
   // Hooks
   const { data: tickets, isLoading: ticketsLoading } = useSupportTickets(
-    user?.id || ""
+    user?.user_id || ""
   );
   const { data: messages, isLoading: messagesLoading } = useSupportMessages(
     selectedTicket?.id || ""
@@ -223,7 +225,7 @@ export default function SupportChatScreen() {
 
     try {
       const ticket = await createTicket.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         data: newTicket,
       });
 
@@ -260,7 +262,7 @@ export default function SupportChatScreen() {
     try {
       await sendMessage.mutateAsync({
         ticketId: selectedTicket.id,
-        senderId: user.id,
+        senderId: user.user_id,
         message,
       });
 
@@ -456,7 +458,7 @@ export default function SupportChatScreen() {
   );
 
   return (
-    <>
+    <SafeAreaView className="flex-1" edges={["top"]}>
       {selectedTicket ? renderTicketChat() : renderTicketsList()}
 
       {/* New Ticket Modal */}
@@ -637,6 +639,6 @@ export default function SupportChatScreen() {
           </ScrollView>
         </ThemedView>
       </Modal>
-    </>
+    </SafeAreaView>
   );
 }

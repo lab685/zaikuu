@@ -16,7 +16,7 @@ import type {
   RegisterPushTokenResponse,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
-} from "./interfaces";
+} from "@/models/notificationsModels";
 
 export class NotificationsClient {
   // ===== NOTIFICATIONS CRUD =====
@@ -197,6 +197,7 @@ export class NotificationsClient {
       );
     }
 
+    console.log("get notification preferences Data: ", data);
     return data;
   }
 
@@ -206,12 +207,15 @@ export class NotificationsClient {
   ): Promise<NotificationPreferences> {
     const { data, error } = await supabase
       .from("notification_preferences")
-      .upsert([
+      .upsert(
         {
           user_id: userId,
           ...request,
         },
-      ])
+        {
+          onConflict: "user_id",
+        }
+      )
       .select()
       .single();
 

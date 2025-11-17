@@ -6,7 +6,7 @@ import { chatClient } from "@/api/chat/client";
 import type {
   CreateSupportTicketRequest,
   SendMessageRequest,
-} from "@/api/chat/interfaces";
+} from "@/models/chatModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useChatRoom(orderId: string) {

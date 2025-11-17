@@ -2,7 +2,7 @@ import { OrderStatus } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOrder, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,7 +22,8 @@ import Toast from "react-native-toast-message";
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 

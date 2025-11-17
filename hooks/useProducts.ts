@@ -7,7 +7,8 @@ import type {
   CreateProductRequest,
   ProductSearchFilters,
   UpdateProductRequest,
-} from "@/api/products/interfaces";
+} from "@/models/productsModels";
+import { ProductCategoryEnum } from "@/models";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useProducts(filters?: ProductSearchFilters) {
@@ -31,13 +32,11 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: ({
       storeId,
-      userId,
       data,
     }: {
       storeId: string;
-      userId: string;
       data: CreateProductRequest;
-    }) => productsClient.createProduct(storeId, userId, data),
+    }) => productsClient.createProduct(storeId, data),
     onSuccess: (data) => {
       queryClient.setQueryData(["products", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["products", "list"] });
@@ -234,7 +233,7 @@ export function useBulkUpdateCategory() {
       category,
     }: {
       productIds: string[];
-      category: string;
+      category: ProductCategoryEnum;
     }) => productsClient.bulkUpdateCategory(productIds, category),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });

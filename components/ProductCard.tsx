@@ -7,21 +7,10 @@ import { Dimensions, TouchableOpacity, View } from "react-native";
 import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
+import { Product } from "@/models/productsModels";
 
 const { width } = Dimensions.get("window");
 const cardWidth = (width - 48) / 2; // 2 columns with padding
-
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-  image: string;
-  vendor: string;
-  category: string;
-  rating: number;
-  inStock: boolean;
-  description?: string;
-}
 
 interface ProductCardProps {
   product: Product;
@@ -48,9 +37,14 @@ export function ProductCard({
       >
         <ThemedView className="rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
           {/* Product Image */}
+          {/* TODO: add a carousel */}
           <View className="relative">
             <OptimizedImage
-              source={{ uri: product.image }}
+              source={{
+                uri:
+                  product.product_images[0] ??
+                  "https://picsum.photos/300/200?random=1",
+              }}
               style={{ width: "100%", height: 140 }}
               contentFit="cover"
               optimization={{
@@ -64,21 +58,23 @@ export function ProductCard({
             {/* Stock Status Badge */}
             <View
               className={`absolute top-2 right-2 px-2 py-1 rounded-full ${
-                product.inStock ? "bg-green-500" : "bg-red-500"
+                product.is_available ? "bg-green-500" : "bg-red-500"
               }`}
             >
               <ThemedText className="text-white text-xs font-medium">
-                {product.inStock ? "In Stock" : "Out of Stock"}
+                {product.is_available ? "In Stock" : "Out of Stock"}
               </ThemedText>
             </View>
 
             {/* Rating */}
+            {/* TODO: add average rating colum in db */}
             <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
               <StaticBottomTabIcon focused={false} size={12}>
                 <Ionicons name="star" size={12} color="#FFD700" />
               </StaticBottomTabIcon>
               <ThemedText className="text-white text-xs ml-1 font-medium">
-                {product.rating.toFixed(1)}
+                {/* {product.average_rating.toFixed(1)} */}
+                {"4.8"}
               </ThemedText>
             </View>
           </View>
@@ -93,8 +89,9 @@ export function ProductCard({
               {product.name}
             </ThemedText>
 
+            {/* TODO: thing whether to show store ower name of sotre name and fetch that data */}
             <ThemedText className="text-xs opacity-60 mb-2">
-              by {product.vendor}
+              by {product.store_id}
             </ThemedText>
 
             <View className="flex-row items-center justify-between">
@@ -105,7 +102,7 @@ export function ProductCard({
                 ₹{product.price}
               </ThemedText>
 
-              {onAddToCart && product.inStock && (
+              {onAddToCart && product.is_available && (
                 <TouchableOpacity
                   onPress={() => onAddToCart(product)}
                   className="p-2 rounded-full"

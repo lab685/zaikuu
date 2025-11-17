@@ -1,24 +1,24 @@
-import { useAuth } from "@/contexts/AuthContext";
-import { UserType } from "@/models/common";
+import { useCurrentUser, useUpdateProfile } from "@/hooks";
+import { UserType } from "@/models";
 import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
   const { googleUser } = useLocalSearchParams<{ googleUser: string }>();
-  const { completeGoogleAuth } = useAuth();
-  const [selectedRole, setSelectedRole] = useState<UserType | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<UserType>(UserType.STUDENT);
 
+  const { data } = useCurrentUser();
+  const { mutateAsync: updateProfile } = useUpdateProfile();
   const parsedGoogleUser = googleUser ? JSON.parse(googleUser) : null;
 
   const handleRoleSelection = (role: UserType) => {
@@ -31,30 +31,44 @@ export default function RoleSelectionScreen() {
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
-      if (success) {
-        // Navigation will be handled by the auth context
-        router.replace("/(tabs)");
-      } else {
-        showErrorToast(
-          "Registration Failed",
-          "Failed to complete registration. Please try again."
-        );
-      }
-    } catch (error) {
-      console.error("Role selection error:", error);
-      showErrorToast(
-        "Error",
-        "An unexpected error occurred. Please try again."
-      );
-    } finally {
-      setIsLoading(false);
+    if (!data?.user || !data.user.user_id) {
+      console.log("cannot update, no user", data.user);
+      return;
     }
+
+    await updateProfile({
+      userId: data?.user?.user_id,
+      data: {
+        user_type: selectedRole,
+      },
+    });
+
+    if (selectedRole === UserType.STUDENT) {
+      router.replace("/(tabs)");
+    } else if (selectedRole === UserType.VENDOR) {
+      router.replace("/(vendor-tabs)/dashboard");
+    }
+    // try {
+    //   const success = await completeGoogleAuth(parsedGoogleUser, selectedRole);
+    //   if (success) {
+    //     // Navigation will be handled by the auth context
+    //     router.replace("/(tabs)");
+    //   } else {
+    //     showErrorToast(
+    //       "Registration Failed",
+    //       "Failed to complete registration. Please try again."
+    //     );
+    //   }
+    // } catch (error) {
+    //   console.error("Role selection error:", error);
+    //   showErrorToast(
+    //     "Error",
+    //     "An unexpected error occurred. Please try again."
+    //   );
+    // }
   };
 
-  if (!parsedGoogleUser) {
+  if (!parsedGoogleUser || !data?.user) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.errorContainer}>
@@ -85,9 +99,9 @@ export default function RoleSelectionScreen() {
           <TouchableOpacity
             style={[
               styles.roleCard,
-              selectedRole === "student" && styles.selectedCard,
+              selectedRole === UserType.STUDENT && styles.selectedCard,
             ]}
-            onPress={() => handleRoleSelection("student")}
+            onPress={() => handleRoleSelection(UserType.STUDENT)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🎓</Text>
@@ -101,9 +115,9 @@ export default function RoleSelectionScreen() {
           <TouchableOpacity
             style={[
               styles.roleCard,
-              selectedRole === "vendor" && styles.selectedCard,
+              selectedRole === UserType.VENDOR && styles.selectedCard,
             ]}
-            onPress={() => handleRoleSelection("vendor")}
+            onPress={() => handleRoleSelection(UserType.VENDOR)}
           >
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🏪</Text>
@@ -121,9 +135,10 @@ export default function RoleSelectionScreen() {
             !selectedRole && styles.disabledButton,
           ]}
           onPress={handleContinue}
-          disabled={!selectedRole || isLoading}
+          disabled={!selectedRole}
         >
-          {isLoading ? (
+          {/* // isLoading  */}
+          {false ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.continueButtonText}>Continue</Text>

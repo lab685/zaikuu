@@ -2,15 +2,14 @@ import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useMarkAllNotificationsAsRead,
   useNotifications,
   useUpdateNotification,
 } from "@/hooks/useNotifications";
-import { NotificationStatus, NotificationType } from "@/models/common";
-import type { Notification } from "@/models/notification";
+import { NotificationStatus, NotificationType } from "@/models";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -26,7 +25,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function NotificationsScreen() {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -37,7 +37,7 @@ export default function NotificationsScreen() {
     data: notifications = [],
     isLoading,
     refetch,
-  } = useNotifications(user?.id || "", {
+  } = useNotifications(user?.user_id || "", {
     status: filter === "unread" ? NotificationStatus.UNREAD : undefined,
     sort_by: "created_at",
     sort_order: "desc",
@@ -58,7 +58,7 @@ export default function NotificationsScreen() {
       try {
         await updateNotification.mutateAsync({
           notificationId: notification.id,
-          userId: user?.id || "",
+          userId: user?.user_id || "",
           data: { status: NotificationStatus.READ },
         });
       } catch (error) {
@@ -102,10 +102,10 @@ export default function NotificationsScreen() {
   };
 
   const handleMarkAllAsRead = async () => {
-    if (!user?.id) return;
+    if (!user?.user_id) return;
 
     try {
-      await markAllAsRead.mutateAsync(user.id);
+      await markAllAsRead.mutateAsync(user.user_id);
       showSuccessToast("Success", "All notifications marked as read");
     } catch (error) {
       console.error("Failed to mark all as read:", error);
@@ -249,25 +249,33 @@ export default function NotificationsScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </TouchableOpacity>
 
-          <View className="flex-row items-center">
-            <ThemedText type="subtitle" className="mr-2">
-              Notifications
-            </ThemedText>
-            <NotificationBadge size="small" />
+            <View className="flex-row items-center">
+              <ThemedText type="subtitle" className="mr-2">
+                Notifications
+              </ThemedText>
+              <NotificationBadge size="small" />
+            </View>
           </View>
-
-          <TouchableOpacity
-            onPress={handleMarkAllAsRead}
-            disabled={markAllAsRead.isPending}
-          >
-            <ThemedText className="text-blue-500 font-medium">
-              Mark All Read
-            </ThemedText>
-          </TouchableOpacity>
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity
+              onPress={handleMarkAllAsRead}
+              disabled={markAllAsRead.isPending}
+            >
+              <ThemedText className="text-orange-500 font-medium">
+                Mark All Read
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push("/profile/notifications")}
+            >
+              <Ionicons name="settings" size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Filter Tabs */}
@@ -275,7 +283,9 @@ export default function NotificationsScreen() {
           <TouchableOpacity
             onPress={() => setFilter("all")}
             className={`px-4 py-2 rounded-full mr-3 ${
-              filter === "all" ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
+              filter === "all"
+                ? "bg-orange-500"
+                : "bg-gray-200 dark:bg-gray-700"
             }`}
           >
             <Text
@@ -293,7 +303,7 @@ export default function NotificationsScreen() {
             onPress={() => setFilter("unread")}
             className={`px-4 py-2 rounded-full ${
               filter === "unread"
-                ? "bg-blue-500"
+                ? "bg-orange-500"
                 : "bg-gray-200 dark:bg-gray-700"
             }`}
           >

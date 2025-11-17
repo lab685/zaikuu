@@ -2,20 +2,23 @@
 // AUTH API CLIENT
 // ==================================================================
 
-import type { UserProfile } from "@/api/users/interfaces";
-import { UserType } from "@/models/common";
-import { supabase } from "@/utils/supabase";
-import type {
+import { UserType } from "@/models";
+import {
   AuthResponse,
-  CreateUserProfileRequest,
   GoogleAuthRequest,
   LoginRequest,
-  RefreshTokenRequest,
+  LoginResponse,
   RegisterRequest,
-  ResetPasswordRequest,
   RoleSelectionRequest,
+  CreateUserProfileRequest,
+  ResetPasswordRequest,
   UpdatePasswordRequest,
-} from "./interfaces";
+  User,
+  RefreshTokenRequest,
+} from "@/models/authModels";
+import { UserProfile } from "@/models/usersModels";
+import { supabase } from "@/utils/supabase";
+import { AuthUser } from "@supabase/supabase-js";
 
 export class AuthClient {
   /**
@@ -40,7 +43,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError && profileError.code !== "PGRST116") {
@@ -63,7 +66,6 @@ export class AuthClient {
           data.user.user_metadata?.name?.split(" ").slice(1).join(" ") ||
           "",
         phone_no: data.user.user_metadata?.phone_number,
-        college_domain: request.college_domain,
         profile_image: data.user.user_metadata?.avatar_url,
         is_email_verified: data.user.email_confirmed_at !== null,
         google_id:
@@ -123,7 +125,7 @@ export class AuthClient {
   /**
    * Sign in with email and password
    */
-  async signIn(request: LoginRequest): Promise<AuthResponse> {
+  async signIn(request: LoginRequest): Promise<LoginResponse> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: request.email,
       password: request.password,
@@ -141,7 +143,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError) {
@@ -165,6 +167,7 @@ export class AuthClient {
     const { data, error } = await supabase.auth.signUp({
       email: request.email,
       password: request.password,
+      phone: request.phone_no,
       options: {
         data: {
           first_name: request.first_name,
@@ -182,30 +185,8 @@ export class AuthClient {
       throw new Error("Registration failed");
     }
 
-    // Create user profile in database with enhanced fields
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .insert({
-        id: data.user.id,
-        email: request.email,
-        first_name: request.first_name,
-        last_name: request.last_name,
-        phone_no: request.phone_no,
-        user_type: request.user_type,
-        college_domain: request.college_domain, // Optional field
-        status: "active",
-        is_email_verified: false,
-        last_login_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (profileError) {
-      throw new Error(profileError.message);
-    }
-
     return {
-      user: profile,
+      user: data.user,
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
@@ -222,7 +203,6 @@ export class AuthClient {
       .from("users")
       .update({
         user_type: request.user_type,
-        college_domain: request.college_domain,
         student_id: request.student_id,
         vendor_business_name: request.vendor_business_name,
         vendor_license_number: request.vendor_license_number,
@@ -267,7 +247,7 @@ export class AuthClient {
       .select(
         "user_type, student_id, vendor_business_name, vendor_license_number"
       )
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {
@@ -279,7 +259,7 @@ export class AuthClient {
     }
 
     // Additional validation based on user type
-    if (userType === "vendor" && !data.vendor_business_name) {
+    if (userType === UserType.VENDOR && !data.vendor_business_name) {
       return false;
     }
 
@@ -316,7 +296,7 @@ export class AuthClient {
     const { data: profile, error: profileError } = await supabase
       .from("users")
       .select("*")
-      .eq("id", data.user.id)
+      .eq("user_id", data.user.id)
       .single();
 
     if (profileError) {
@@ -328,6 +308,7 @@ export class AuthClient {
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
+
         expires_at: data.session.expires_at!,
       },
     };
@@ -369,12 +350,36 @@ export class AuthClient {
   /**
    * Get current user
    */
-  async getCurrentUser() {
-    const { data, error } = await supabase.auth.getUser();
+  async getCurrentUser(): Promise<{
+    user: User | null;
+    supabaseUser: AuthUser | null;
+  }> {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
     if (error) {
-      throw new Error(error.message);
+      console.log("Auth error:", error.message);
+      return { user: null, supabaseUser: null };
     }
-    return data.user;
+
+    if (!user) {
+      return { user: null, supabaseUser: null };
+    }
+
+    // Get user profile
+    const { data: profile, error: profileError } = await supabase
+      .from("users")
+      .select("*")
+      .eq("user_id", user.id)
+      .single();
+
+    if (profileError && profileError.code !== "PGRST116") {
+      return { user: null, supabaseUser: user };
+    }
+
+    return { user: profile, supabaseUser: user };
   }
 }
 

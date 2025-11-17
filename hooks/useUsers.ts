@@ -2,24 +2,41 @@
 // USERS HOOKS
 // ==================================================================
 
-import { usersClient } from "@/api/users/client";
+import { userQueries } from "@/database/queries/users";
+import { CreateFavoriteRequest, CreateProfileRequest } from "@/models";
 import type {
-  AddFavoriteRequest,
   CreateDeliveryAddressRequest,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
-  UploadProfileImageRequest,
-} from "@/api/users/interfaces";
+} from "@/models/usersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function useUserProfile(userId: string) {
+export function useUserPublicProfile(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId],
-    queryFn: () => usersClient.getProfile(userId),
-    enabled: !!userId,
+    queryFn: () => userQueries.getProfile(userId as string),
+    enabled: Boolean(userId),
   });
 }
 
+export function useCreateProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      userId,
+      data,
+    }: {
+      userId: string;
+      data: CreateProfileRequest;
+    }) => userQueries.createProfile(userId, data),
+    onSuccess: (data) => {
+      // queryClient.setQueryData(["users", data.id], data);
+      queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
+    },
+  });
+}
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
@@ -30,10 +47,11 @@ export function useUpdateProfile() {
     }: {
       userId: string;
       data: UpdateProfileRequest;
-    }) => usersClient.updateProfile(userId, data),
+    }) => userQueries.updateProfile(userId, data),
     onSuccess: (data) => {
-      queryClient.setQueryData(["users", data.id], data);
+      // queryClient.setQueryData(["users", data.id], data);
       queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
     },
   });
 }
@@ -42,19 +60,20 @@ export function useUploadProfileImage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: UploadProfileImageRequest) =>
-      usersClient.uploadProfileImage(request),
+    mutationFn: ({ userId, file }: { userId: string; file: File }) =>
+      userQueries.uploadProfileImage(userId, file),
     onSuccess: (imageUrl, variables) => {
       queryClient.invalidateQueries({ queryKey: ["users", variables.userId] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
     },
   });
 }
 
-export function useDeliveryAddresses(userId: string) {
+export function useDeliveryAddresses(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId, "addresses"],
-    queryFn: () => usersClient.getDeliveryAddresses(userId),
-    enabled: !!userId,
+    queryFn: () => userQueries.getDeliveryAddresses(userId as string),
+    enabled: Boolean(userId),
   });
 }
 
@@ -68,11 +87,14 @@ export function useCreateDeliveryAddress() {
     }: {
       userId: string;
       data: CreateDeliveryAddressRequest;
-    }) => usersClient.createDeliveryAddress(userId, data),
+    }) => userQueries.createDeliveryAddress(userId, data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
         queryKey: ["users", data.user_id, "addresses"],
       });
+    },
+    onError: (error) => {
+      console.log("Error while creating delivery address: ", error);
     },
   });
 }
@@ -87,7 +109,7 @@ export function useUpdateDeliveryAddress() {
     }: {
       addressId: string;
       data: UpdateDeliveryAddressRequest;
-    }) => usersClient.updateDeliveryAddress(addressId, data),
+    }) => userQueries.updateDeliveryAddress(addressId, data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
         queryKey: ["users", data.user_id, "addresses"],
@@ -101,7 +123,7 @@ export function useDeleteDeliveryAddress() {
 
   return useMutation({
     mutationFn: (addressId: string) =>
-      usersClient.deleteDeliveryAddress(addressId),
+      userQueries.deleteDeliveryAddress(addressId),
     onSuccess: (_, addressId) => {
       // Invalidate all address queries since we don't have the user_id
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -112,7 +134,7 @@ export function useDeleteDeliveryAddress() {
 export function useUserFavorites(userId: string) {
   return useQuery({
     queryKey: ["users", userId, "favorites"],
-    queryFn: () => usersClient.getFavorites(userId),
+    queryFn: () => userQueries.getFavorites(userId),
     enabled: !!userId,
   });
 }
@@ -126,8 +148,8 @@ export function useAddFavorite() {
       data,
     }: {
       userId: string;
-      data: AddFavoriteRequest;
-    }) => usersClient.addFavorite(userId, data),
+      data: CreateFavoriteRequest;
+    }) => userQueries.addFavorite(userId, data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
         queryKey: ["users", data.user_id, "favorites"],
@@ -149,7 +171,7 @@ export function useRemoveFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (favoriteId: string) => usersClient.removeFavorite(favoriteId),
+    mutationFn: (favoriteId: string) => userQueries.removeFavorite(favoriteId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["stores"] });
@@ -165,7 +187,7 @@ export function useIsFavorited(
 ) {
   return useQuery({
     queryKey: ["users", userId, "favorites", "check", { storeId, productId }],
-    queryFn: () => usersClient.isFavorited(userId, storeId, productId),
+    queryFn: () => userQueries.isFavorited(userId, storeId, productId),
     enabled: !!userId && (!!storeId || !!productId),
   });
 }
@@ -173,7 +195,7 @@ export function useIsFavorited(
 export function useUserStats(userId: string) {
   return useQuery({
     queryKey: ["users", userId, "stats"],
-    queryFn: () => usersClient.getUserStats(userId),
+    queryFn: () => userQueries.getUserStats(userId),
     enabled: !!userId,
   });
 }
@@ -182,7 +204,7 @@ export function useDeleteProfileImage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (userId: string) => usersClient.deleteProfileImage(userId),
+    mutationFn: (userId: string) => userQueries.deleteProfileImage(userId),
     onSuccess: (_, userId) => {
       queryClient.invalidateQueries({ queryKey: ["users", userId] });
     },
@@ -200,11 +222,11 @@ export function useUpdateUserStatus() {
       status,
     }: {
       userId: string;
-      status: import("@/models/common").UserStatus;
-    }) => usersClient.updateUserStatus(userId, status),
+      status: import("@/models").UserStatus;
+    }) => userQueries.updateUserStatus(userId, status),
     onSuccess: (data) => {
-      queryClient.setQueryData(["users", data.id], data);
-      queryClient.invalidateQueries({ queryKey: ["users", data.id] });
+      queryClient.setQueryData(["users", data.user_id], data);
+      queryClient.invalidateQueries({ queryKey: ["users", data.user_id] });
     },
   });
 }
@@ -213,7 +235,7 @@ export function useVerifyUserEmail() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (userId: string) => usersClient.verifyUserEmail(userId),
+    mutationFn: (userId: string) => userQueries.verifyUserEmail(userId),
     onSuccess: (_, userId) => {
       queryClient.invalidateQueries({ queryKey: ["users", userId] });
     },
@@ -224,7 +246,7 @@ export function useVerifyUserPhone() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (userId: string) => usersClient.verifyUserPhone(userId),
+    mutationFn: (userId: string) => userQueries.verifyUserPhone(userId),
     onSuccess: (_, userId) => {
       queryClient.invalidateQueries({ queryKey: ["users", userId] });
     },

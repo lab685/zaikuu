@@ -1,12 +1,13 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
 import {
+  useCurrentUser,
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,7 +27,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function NotificationsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [quietHoursStart, setQuietHoursStart] = useState("22:00");
   const [quietHoursEnd, setQuietHoursEnd] = useState("08:00");
@@ -35,7 +37,7 @@ export default function NotificationsScreen() {
     data: preferences,
     isLoading,
     refetch,
-  } = useNotificationPreferences(user?.id || "");
+  } = useNotificationPreferences(user?.user_id || "");
 
   const updatePreferences = useUpdateNotificationPreferences();
 
@@ -47,13 +49,13 @@ export default function NotificationsScreen() {
   }, [preferences]);
 
   const handleToggle = async (key: string, value?: boolean) => {
-    if (!user?.id || !preferences) return;
+    if (!user?.user_id || !preferences) return;
 
     const newValue = value !== undefined ? value : !preferences[key];
 
     try {
       const updatedPreferences = await updatePreferences.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         preferences: {
           [key]: newValue,
         },
@@ -70,11 +72,11 @@ export default function NotificationsScreen() {
   };
 
   const handleQuietHoursToggle = async () => {
-    if (!user?.id || !preferences) return;
+    if (!user?.user_id || !preferences) return;
 
     try {
       const updatedPreferences = await updatePreferences.mutateAsync({
-        userId: user.id,
+        userId: user.user_id,
         preferences: {
           quiet_hours_enabled: !preferences.quiet_hours_enabled,
           quiet_hours_start: quietHoursStart,
@@ -96,38 +98,44 @@ export default function NotificationsScreen() {
     key: string,
     disabled = false,
     onPress?: () => void
-  ) => (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled || !onPress}
-      className="flex-row items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700"
-    >
-      <View className="flex-1 mr-4">
-        <ThemedText
-          type="defaultSemiBold"
-          className={disabled ? "opacity-50" : ""}
-        >
-          {title}
-        </ThemedText>
-        <ThemedText
-          className={`text-sm mt-1 ${disabled ? "opacity-30" : "opacity-70"}`}
-        >
-          {subtitle}
-        </ThemedText>
-      </View>
-      <Switch
-        value={Boolean(preferences?.[key as keyof typeof preferences]) || false}
-        onValueChange={(value) => handleToggle(key, value)}
-        disabled={disabled || updatePreferences.isPending}
-        trackColor={{ false: colors.text + "20", true: colors.tint + "60" }}
-        thumbColor={
-          preferences?.[key as keyof typeof preferences]
-            ? colors.tint
-            : colors.text + "40"
-        }
-      />
-    </TouchableOpacity>
-  );
+  ) => {
+    if (disabled) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled || !onPress}
+        className="flex-row items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700"
+      >
+        <View className="flex-1 mr-4">
+          <ThemedText
+            type="defaultSemiBold"
+            className={disabled ? "opacity-50" : ""}
+          >
+            {title}
+          </ThemedText>
+          <ThemedText
+            className={`text-sm mt-1 ${disabled ? "opacity-30" : "opacity-70"}`}
+          >
+            {subtitle}
+          </ThemedText>
+        </View>
+        <Switch
+          value={
+            Boolean(preferences?.[key as keyof typeof preferences]) || false
+          }
+          onValueChange={(value) => handleToggle(key, value)}
+          disabled={disabled || updatePreferences.isPending}
+          trackColor={{ false: colors.text + "20", true: colors.tint + "60" }}
+          thumbColor={
+            preferences?.[key as keyof typeof preferences]
+              ? colors.tint
+              : colors.text + "40"
+          }
+        />
+      </TouchableOpacity>
+    );
+  };
 
   if (!user) {
     return (
@@ -161,9 +169,11 @@ export default function NotificationsScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <ThemedText type="subtitle">Notifications</ThemedText>
-          <TouchableOpacity onPress={() => router.push("/notifications")}>
+          {/* <TouchableOpacity
+            onPress={() => router.push("/notifications")}
+          >
             <Ionicons name="list" size={24} color={colors.text} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
@@ -203,7 +213,8 @@ export default function NotificationsScreen() {
               "New Orders",
               "Get notified about new incoming orders (vendors only)",
               "new_orders",
-              !preferences?.push_notifications || user.user_type !== "vendor"
+              !preferences?.push_notifications ||
+                user.user_type !== UserType.VENDOR
             )}
 
             {renderSettingItem(
@@ -310,16 +321,16 @@ export default function NotificationsScreen() {
           <View className="px-4 pb-8">
             <TouchableOpacity
               onPress={async () => {
-                if (!user?.id) return;
+                if (!user?.user_id) return;
                 try {
                   const updatedPreferences =
                     await updatePreferences.mutateAsync({
-                      userId: user.id,
+                      userId: user.user_id,
                       preferences: {
                         push_notifications: true,
                         email_notifications: false,
                         order_updates: true,
-                        new_orders: user.user_type === "vendor",
+                        new_orders: user.user_type === 1,
                         chat_messages: true,
                         system_announcements: true,
                         store_updates: false,
@@ -350,11 +361,11 @@ export default function NotificationsScreen() {
 
             <TouchableOpacity
               onPress={async () => {
-                if (!user?.id) return;
+                if (!user?.user_id) return;
                 try {
                   const updatedPreferences =
                     await updatePreferences.mutateAsync({
-                      userId: user.id,
+                      userId: user.user_id,
                       preferences: {
                         push_notifications: false,
                         email_notifications: false,

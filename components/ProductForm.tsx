@@ -1,24 +1,30 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ProductCategory } from "@/models/common";
+import { ProductCategoryEnum } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
   ScrollView,
   Switch,
   Text,
   TextInput,
   TouchableOpacity,
+  Image,
   View,
 } from "react-native";
+import { ImagePickerSheet } from "./ImagePickerSheet";
 
 interface ProductFormData {
   name: string;
   description: string;
-  category: ProductCategory;
+  category: ProductCategoryEnum;
   price: string;
   discount_percentage: string;
   is_promoted: boolean;
+  product_images: string[];
 }
 
 interface ProductFormProps {
@@ -28,21 +34,23 @@ interface ProductFormProps {
   onCancel: () => void;
   isLoading: boolean;
   isEditing: boolean;
+  onImageSelected?: (uri: string, type: string, name: string) => void;
+  onDeleteImage?: (imageUrl: string) => void;
 }
 
 const PRODUCT_CATEGORIES = [
-  { key: ProductCategory.FOOD, label: "Food" },
-  { key: ProductCategory.BEVERAGES, label: "Beverages" },
-  { key: ProductCategory.SNACKS, label: "Snacks" },
-  { key: ProductCategory.DESSERTS, label: "Desserts" },
-  { key: ProductCategory.GROCERIES, label: "Groceries" },
-  { key: ProductCategory.MEDICINES, label: "Medicines" },
-  { key: ProductCategory.STATIONERY, label: "Stationery" },
-  { key: ProductCategory.CLOTHING, label: "Clothing" },
-  { key: ProductCategory.ELECTRONICS, label: "Electronics" },
-  { key: ProductCategory.BOOKS, label: "Books" },
-  { key: ProductCategory.ACCESSORIES, label: "Accessories" },
-  { key: ProductCategory.OTHER, label: "Other" },
+  { key: ProductCategoryEnum.FOOD, label: "Food" },
+  { key: ProductCategoryEnum.BEVERAGES, label: "Beverages" },
+  { key: ProductCategoryEnum.SNACKS, label: "Snacks" },
+  { key: ProductCategoryEnum.DESSERTS, label: "Desserts" },
+  { key: ProductCategoryEnum.GROCERIES, label: "Groceries" },
+  { key: ProductCategoryEnum.MEDICINES, label: "Medicines" },
+  { key: ProductCategoryEnum.STATIONERY, label: "Stationery" },
+  { key: ProductCategoryEnum.CLOTHING, label: "Clothing" },
+  { key: ProductCategoryEnum.ELECTRONICS, label: "Electronics" },
+  { key: ProductCategoryEnum.BOOKS, label: "Books" },
+  { key: ProductCategoryEnum.ACCESSORIES, label: "Accessories" },
+  { key: ProductCategoryEnum.OTHER, label: "Other" },
 ];
 
 export function ProductForm({
@@ -52,9 +60,47 @@ export function ProductForm({
   onCancel,
   isLoading,
   isEditing,
+  onImageSelected,
+  onDeleteImage,
 }: ProductFormProps) {
+  const [showImagePicker, setShowImagePicker] = useState(false);
+
   const updateFormData = (field: keyof ProductFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleImageSelected = (uri: string, type: string, name: string) => {
+    if (formData.product_images.length >= 3) {
+      Alert.alert("Image Limit", "You can add up to 3 images per product.");
+      return;
+    }
+
+    const updatedImages = [...formData.product_images, uri];
+    updateFormData("product_images", updatedImages);
+
+    if (onImageSelected) {
+      onImageSelected(uri, type, name);
+    }
+  };
+
+  const handleDeleteImage = (imageUrl: string) => {
+    Alert.alert("Delete Image", "Are you sure you want to delete this image?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          const updatedImages = formData.product_images.filter(
+            (img) => img !== imageUrl
+          );
+          updateFormData("product_images", updatedImages);
+
+          if (onDeleteImage) {
+            onDeleteImage(imageUrl);
+          }
+        },
+      },
+    ]);
   };
 
   const calculateDiscountedPrice = () => {
@@ -77,6 +123,49 @@ export function ProductForm({
       </View>
 
       <ScrollView className="flex-1 p-4">
+        {/* Product Images */}
+        <View className="mb-6">
+          <ThemedText className="text-sm font-medium mb-3">
+            Product Images
+          </ThemedText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {formData.product_images?.map((imageUrl, index) => (
+              <View key={index} className="mr-3 relative">
+                <Image
+                  source={{ uri: imageUrl }}
+                  className="w-24 h-24 rounded-lg"
+                  resizeMode="cover"
+                />
+                <Pressable
+                  onPress={() => handleDeleteImage(imageUrl)}
+                  className="absolute -top-2 -right-2 bg-red-500 rounded-full p-1"
+                >
+                  <Ionicons name="close" size={12} color="white" />
+                </Pressable>
+              </View>
+            ))}
+            {(!formData.product_images ||
+              formData.product_images.length < 3) && (
+              <Pressable
+                onPress={() => setShowImagePicker(true)}
+                className="w-24 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg justify-center items-center"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <ActivityIndicator size="small" />
+                ) : (
+                  <>
+                    <Ionicons name="camera-outline" size={20} color="#666" />
+                    <ThemedText className="text-xs text-gray-500 mt-1 text-center">
+                      Add Photo
+                    </ThemedText>
+                  </>
+                )}
+              </Pressable>
+            )}
+          </ScrollView>
+        </View>
+
         {/* Product Name */}
         <View className="mb-4">
           <ThemedText className="text-sm font-medium mb-2">
@@ -120,7 +209,7 @@ export function ProductForm({
                   onPress={() => updateFormData("category", category.key)}
                   className={`px-4 py-2 rounded-full mr-2 ${
                     formData.category === category.key
-                      ? "bg-blue-500"
+                      ? "bg-orange-500"
                       : "bg-gray-200 dark:bg-gray-700"
                   }`}
                 >
@@ -173,7 +262,7 @@ export function ProductForm({
 
         {/* Price Preview */}
         {formData.price && (
-          <View className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+          <View className="mb-4 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
             <ThemedText className="text-sm font-medium mb-1">
               Price Preview:
             </ThemedText>
@@ -210,8 +299,8 @@ export function ProductForm({
           <Switch
             value={formData.is_promoted}
             onValueChange={(value) => updateFormData("is_promoted", value)}
-            trackColor={{ false: "#767577", true: "#81b0ff" }}
-            thumbColor={formData.is_promoted ? "#007AFF" : "#f4f3f4"}
+            trackColor={{ false: "#767577", true: "#FFB74D" }}
+            thumbColor={formData.is_promoted ? "#E65100" : "#f4f3f4"}
           />
         </View>
 
@@ -220,7 +309,7 @@ export function ProductForm({
           onPress={onSubmit}
           disabled={isLoading}
           className={`py-4 rounded-lg items-center ${
-            isLoading ? "bg-gray-400" : "bg-blue-500"
+            isLoading ? "bg-gray-400" : "bg-orange-500"
           }`}
         >
           <Text className="text-white font-semibold text-lg">
@@ -232,6 +321,14 @@ export function ProductForm({
           </Text>
         </TouchableOpacity>
       </ScrollView>
+
+      {/* Image Picker Sheet */}
+      <ImagePickerSheet
+        visible={showImagePicker}
+        onClose={() => setShowImagePicker(false)}
+        onImageSelected={handleImageSelected}
+        title="Add Product Image"
+      />
     </ThemedView>
   );
 }

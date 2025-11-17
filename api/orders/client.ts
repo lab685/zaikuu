@@ -14,7 +14,6 @@ import type {
   MonthlySales,
   OrderSearchFilters,
   OrderStats,
-  OrderStatus,
   OrderWithDetails,
   PerformanceMetrics,
   ProductAnalytics,
@@ -24,7 +23,8 @@ import type {
   UpdateOrderStatusRequest,
   VendorAnalytics,
   WeeklySales,
-} from "./interfaces";
+} from "@/models/ordersModels";
+import { OrderStatus } from "@/models";
 
 export class OrdersClient {
   /**
@@ -88,7 +88,7 @@ export class OrdersClient {
         tax_amount: taxAmount,
         total_amount: totalAmount,
         custom_instructions: request.custom_instructions,
-        order_status: "initiated",
+        order_status: OrderStatus.INITIATED,
       })
       .select()
       .single();
@@ -166,7 +166,8 @@ export class OrdersClient {
       `);
 
     // Apply filters
-    if (filters?.status) {
+    //TODO: Explicity check like this for enum values if we are rendering based on them in project.
+    if (filters?.status !== undefined && filters?.status !== null) {
       query = query.eq("order_status", filters.status);
     }
 
@@ -232,7 +233,7 @@ export class OrdersClient {
       updateData.estimated_delivery_time = request.estimated_delivery_time;
     }
 
-    if (request.status === "delivered") {
+    if (request.status === OrderStatus.DELIVERED) {
       updateData.actual_delivery_time = new Date().toISOString();
     }
 
@@ -264,7 +265,7 @@ export class OrdersClient {
     reason?: string
   ): Promise<OrderWithDetails> {
     return this.updateOrderStatus(orderId, {
-      status: "cancelled",
+      status: OrderStatus.CANCELLED,
       notes: reason || "Order cancelled by customer",
     });
   }
@@ -305,7 +306,7 @@ export class OrdersClient {
   async getPendingOrders(sellerId: string): Promise<OrderWithDetails[]> {
     return this.getOrders({
       seller_id: sellerId,
-      status: "initiated",
+      status: OrderStatus.INITIATED,
       sort_by: "created_at",
       sort_order: "asc",
     });
@@ -349,14 +350,14 @@ export class OrdersClient {
       )
     ).length;
     const completedOrders = orders.filter(
-      (o) => o.order_status === "delivered"
+      (o) => o.order_status === OrderStatus.DELIVERED
     ).length;
     const cancelledOrders = orders.filter((o) =>
       ["cancelled", "rejected"].includes(o.order_status)
     ).length;
 
     const totalRevenue = orders
-      .filter((o) => o.order_status === "delivered")
+      .filter((o) => o.order_status === OrderStatus.DELIVERED)
       .reduce((sum, order) => sum + Number(order.total_amount), 0);
 
     const averageOrderValue =
@@ -484,7 +485,7 @@ export class OrdersClient {
       .from("orders")
       .select("total_amount, order_status, created_at")
       .eq("seller_id", sellerId)
-      .eq("order_status", "delivered")
+      .eq("order_status", OrderStatus.DELIVERED)
       .gte("created_at", dateFrom)
       .lte("created_at", dateTo);
 
@@ -522,7 +523,7 @@ export class OrdersClient {
       .from("orders")
       .select("total_amount, created_at, order_status")
       .eq("seller_id", sellerId)
-      .eq("order_status", "delivered")
+      .eq("order_status", OrderStatus.DELIVERED)
       .gte("created_at", dateFrom)
       .lte("created_at", dateTo)
       .order("created_at", { ascending: true });
@@ -566,7 +567,7 @@ export class OrdersClient {
       `
       )
       .eq("orders.seller_id", sellerId)
-      .eq("orders.order_status", "delivered")
+      .eq("orders.order_status", OrderStatus.DELIVERED)
       .gte("orders.created_at", dateFrom)
       .lte("orders.created_at", dateTo);
 
@@ -674,7 +675,8 @@ export class OrdersClient {
 
     const totalOrders = orders?.length || 0;
     const completedOrders =
-      orders?.filter((o) => o.order_status === "delivered").length || 0;
+      orders?.filter((o) => o.order_status === OrderStatus.DELIVERED).length ||
+      0;
     const completionRate =
       totalOrders > 0 ? (completedOrders / totalOrders) * 100 : 0;
 

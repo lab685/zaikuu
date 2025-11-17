@@ -1,14 +1,17 @@
+import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser, useUploadStoreImages } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useDeleteProfileImage,
   useUpdateProfile,
   useUploadProfileImage,
 } from "@/hooks/useUsers";
+import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -25,7 +28,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function EditProfileScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
@@ -40,23 +44,28 @@ export default function EditProfileScreen() {
   const [vendorLicenseNumber, setVendorLicenseNumber] = useState(
     user?.vendor_license_number || ""
   );
+  const [showImagePicker, setShowImagePicker] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.profile_image || null);
 
-  const updateProfileMutation = useUpdateProfile();
-  const uploadImageMutation = useUploadProfileImage();
-  const deleteImageMutation = useDeleteProfileImage();
+  const { mutateAsync: updateProfile, isPending: isUpdatingProfile } =
+    useUpdateProfile();
+  const { mutateAsync: uploadImage, isPending: isUploadingImage } =
+    useUploadProfileImage();
+  const { mutateAsync: deleteImage, isPending: isDeletingImage } =
+    useDeleteProfileImage();
 
   const handleSave = async () => {
     if (!user) return;
 
     try {
-      await updateProfileMutation.mutateAsync({
-        userId: user.id,
+      await updateProfile({
+        userId: user.user_id,
         data: {
           first_name: firstName,
           last_name: lastName,
           phone_no: phoneNo,
-          college_domain: collegeDomain,
           student_id: studentId,
+          profile_image: avatarUrl,
           vendor_business_name: vendorBusinessName,
           vendor_license_number: vendorLicenseNumber,
         },
@@ -69,39 +78,19 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handleImagePicker = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const handleImageSelected = async (
+    uri: string,
+    type: string,
+    name: string
+  ) => {
+    setAvatarUrl(uri);
+    try {
+      const imageUrl = await compressAndUploadImage(user, "user-profiles", uri);
+      setAvatarUrl(imageUrl);
 
-    if (status !== "granted") {
-      showErrorToast(
-        "Permission Required",
-        "Please grant camera roll permissions to upload images"
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-
-    if (!result.canceled && result.assets[0] && user) {
-      try {
-        const asset = result.assets[0];
-        const response = await fetch(asset.uri);
-        const blob = await response.blob();
-
-        await uploadImageMutation.mutateAsync({
-          file: blob,
-          userId: user.id,
-        });
-
-        showSuccessToast("Success", "Profile image updated!");
-      } catch (error) {
-        showErrorToast("Error", "Failed to upload image");
-      }
+      showSuccessToast("Profile picture updated successfully");
+    } catch (error) {
+      showErrorToast("Failed to update profile picture");
     }
   };
 
@@ -118,7 +107,9 @@ export default function EditProfileScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await deleteImageMutation.mutateAsync(user.id);
+              // await deleteImage(user.user_id);
+              setAvatarUrl(null);
+              // await handleSave()
               showSuccessToast("Success", "Profile image deleted!");
             } catch (error) {
               showErrorToast("Error", "Failed to delete image");
@@ -148,12 +139,9 @@ export default function EditProfileScreen() {
             <ThemedText className="text-blue-500">Cancel</ThemedText>
           </TouchableOpacity>
           <ThemedText type="subtitle">Edit Profile</ThemedText>
-          <TouchableOpacity
-            onPress={handleSave}
-            disabled={updateProfileMutation.isPending}
-          >
+          <TouchableOpacity onPress={handleSave} disabled={isUpdatingProfile}>
             <ThemedText className="text-blue-500 font-semibold">
-              {updateProfileMutation.isPending ? "Saving..." : "Save"}
+              {isUpdatingProfile ? "Saving..." : "Save"}
             </ThemedText>
           </TouchableOpacity>
         </View>
@@ -162,9 +150,9 @@ export default function EditProfileScreen() {
           {/* Profile Image Section */}
           <View className="items-center py-6">
             <View className="relative">
-              {user.profile_image ? (
+              {avatarUrl ? (
                 <Image
-                  source={{ uri: user.profile_image }}
+                  source={{ uri: avatarUrl }}
                   className="w-24 h-24 rounded-full"
                 />
               ) : (
@@ -182,11 +170,11 @@ export default function EditProfileScreen() {
               )}
 
               <TouchableOpacity
-                onPress={handleImagePicker}
+                onPress={() => setShowImagePicker(true)}
                 className="absolute -bottom-2 -right-2 bg-blue-500 w-8 h-8 rounded-full items-center justify-center"
-                disabled={uploadImageMutation.isPending}
+                disabled={isUploadingImage}
               >
-                <ThemedText className="text-white text-xs">+</ThemedText>
+                <Ionicons name="camera" size={16} color="white" />
               </TouchableOpacity>
             </View>
 
@@ -194,12 +182,10 @@ export default function EditProfileScreen() {
               <TouchableOpacity
                 onPress={handleDeleteImage}
                 className="mt-2"
-                disabled={deleteImageMutation.isPending}
+                disabled={isDeletingImage}
               >
                 <ThemedText className="text-red-500 text-sm">
-                  {deleteImageMutation.isPending
-                    ? "Deleting..."
-                    : "Remove Photo"}
+                  {isDeletingImage ? "Deleting..." : "Remove Photo"}
                 </ThemedText>
               </TouchableOpacity>
             )}
@@ -280,7 +266,7 @@ export default function EditProfileScreen() {
             </View>
 
             {/* Role-specific fields */}
-            {user.user_type === "student" && (
+            {user.user_type === 0 && (
               <View>
                 <ThemedText className="text-sm font-medium mb-2">
                   Student ID (Optional)
@@ -299,7 +285,7 @@ export default function EditProfileScreen() {
               </View>
             )}
 
-            {user.user_type === "vendor" && (
+            {user.user_type === 1 && (
               <>
                 <View>
                   <ThemedText className="text-sm font-medium mb-2">
@@ -366,6 +352,12 @@ export default function EditProfileScreen() {
           </View>
 
           <View className="h-8" />
+          <ImagePickerSheet
+            visible={showImagePicker}
+            onClose={() => setShowImagePicker(false)}
+            onImageSelected={handleImageSelected}
+            title="Update Profile Picture"
+          />
         </ScrollView>
       </ThemedView>
     </SafeAreaView>

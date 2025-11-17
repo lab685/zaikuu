@@ -1,5 +1,5 @@
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationStats } from "@/hooks/useNotifications";
 import React from "react";
@@ -16,11 +16,12 @@ export default function NotificationBadge({
   className = "",
   showZero = false,
 }: NotificationBadgeProps) {
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
-  const { data: stats } = useNotificationStats(user?.id || "");
+  const { data: stats } = useNotificationStats(user?.user_id || "");
 
   const unreadCount = stats?.unread_count || 0;
 

@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useRemoveFavorite, useUserFavorites } from "@/hooks/useUsers";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
@@ -15,11 +15,14 @@ type FavoriteTab = "stores" | "products";
 export default function FavoritesScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
-  const { user } = useAuth();
+  const { data } = useCurrentUser();
+  const user = data?.user;
 
   const [activeTab, setActiveTab] = useState<FavoriteTab>("stores");
 
-  const { data: favorites = [], isLoading } = useUserFavorites(user?.id || "");
+  const { data: favorites = [], isLoading } = useUserFavorites(
+    user?.user_id || ""
+  );
   const removeFavoriteMutation = useRemoveFavorite();
 
   const storeFavorites = favorites.filter((fav) => fav.store_id);
