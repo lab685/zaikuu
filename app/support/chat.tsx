@@ -9,6 +9,13 @@ import {
   useSupportTickets,
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { SupportTicketCategory, SupportTicketPriority } from "@/models";
+import { AdminSupportTicket } from "@/models/database";
+import {
+  SupportTicketCategoryLabels,
+  SupportTicketPriorityLabels,
+  SupportTicketStatusLabels,
+} from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -28,7 +35,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 interface SupportTicketItemProps {
-  ticket: any;
+  ticket: AdminSupportTicket;
   onPress: () => void;
   colors: any;
 }
@@ -38,30 +45,30 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
   onPress,
   colors,
 }) => {
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: number) => {
     switch (status) {
-      case "open":
+      case 0: // OPEN
         return "#F59E0B";
-      case "in_progress":
+      case 1: // IN_PROGRESS
         return "#3B82F6";
-      case "resolved":
+      case 2: // RESOLVED
         return "#10B981";
-      case "closed":
+      case 3: // CLOSED
         return "#6B7280";
       default:
         return colors.textSecondary;
     }
   };
 
-  const getPriorityColor = (priority: string) => {
+  const getPriorityColor = (priority: number) => {
     switch (priority) {
-      case "urgent":
+      case 3: // URGENT
         return "#EF4444";
-      case "high":
+      case 2: // HIGH
         return "#F59E0B";
-      case "medium":
+      case 1: // MEDIUM
         return "#3B82F6";
-      case "low":
+      case 0: // LOW
         return "#10B981";
       default:
         return colors.textSecondary;
@@ -80,7 +87,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
             {ticket.subject}
           </ThemedText>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {ticket.category.replace("_", " ").toUpperCase()}
+            {SupportTicketCategoryLabels[ticket.category].toUpperCase()}
           </ThemedText>
         </View>
         <View className="items-end">
@@ -94,7 +101,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getStatusColor(ticket.status) }}
             >
-              {ticket.status.replace("_", " ").toUpperCase()}
+              {SupportTicketStatusLabels[ticket.status].toUpperCase()}
             </Text>
           </View>
           <View
@@ -107,15 +114,15 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getPriorityColor(ticket.priority) }}
             >
-              {ticket.priority.toUpperCase()}
+              {SupportTicketPriorityLabels[ticket.priority].toUpperCase()}
             </Text>
           </View>
         </View>
       </View>
       <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-        {ticket.description.length > 100
+        {ticket.description && ticket.description.length > 100
           ? ticket.description.substring(0, 100) + "..."
-          : ticket.description}
+          : ticket.description || "No description"}
       </ThemedText>
       <ThemedText className="text-xs text-gray-500 dark:text-gray-500">
         Created {new Date(ticket.created_at).toLocaleDateString()}
@@ -180,7 +187,8 @@ export default function SupportChatScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
-  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] =
+    useState<AdminSupportTicket | null>(null);
   const [showNewTicketModal, setShowNewTicketModal] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -190,8 +198,8 @@ export default function SupportChatScreen() {
   const [newTicket, setNewTicket] = useState({
     subject: "",
     description: "",
-    category: "technical" as const,
-    priority: "medium" as const,
+    category: SupportTicketCategory.TECHNICAL,
+    priority: SupportTicketPriority.MEDIUM,
   });
 
   // Hooks
@@ -233,8 +241,8 @@ export default function SupportChatScreen() {
       setNewTicket({
         subject: "",
         description: "",
-        category: "technical",
-        priority: "medium",
+        category: SupportTicketCategory.TECHNICAL,
+        priority: SupportTicketPriority.MEDIUM,
       });
       setSelectedTicket(ticket);
 
@@ -243,7 +251,8 @@ export default function SupportChatScreen() {
         text1: "Ticket Created",
         text2: "Your support ticket has been created successfully",
       });
-    } catch (error) {
+    } catch (err) {
+      console.error("Failed to create ticket:", err);
       Toast.show({
         type: "error",
         text1: "Failed to create ticket",
@@ -270,7 +279,8 @@ export default function SupportChatScreen() {
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
-    } catch (error) {
+    } catch (err) {
+      console.error("Failed to send message:", err);
       Toast.show({
         type: "error",
         text1: "Failed to send message",
@@ -331,7 +341,7 @@ export default function SupportChatScreen() {
                 No Support Tickets
               </ThemedText>
               <ThemedText className="text-center text-gray-600 dark:text-gray-400 mb-6">
-                You haven't created any support tickets yet.
+                You haven&apos;t created any support tickets yet.
               </ThemedText>
               <TouchableOpacity
                 onPress={() => setShowNewTicketModal(true)}
@@ -366,11 +376,13 @@ export default function SupportChatScreen() {
           </TouchableOpacity>
           <View className="flex-1">
             <ThemedText className="text-lg font-semibold">
-              {selectedTicket.subject}
+              {selectedTicket?.subject}
             </ThemedText>
             <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-              Ticket #{selectedTicket.id.slice(-6)} •{" "}
-              {selectedTicket.status.replace("_", " ").toUpperCase()}
+              Ticket #{selectedTicket?.id.slice(-6)} •{" "}
+              {selectedTicket?.status
+                ? SupportTicketStatusLabels[selectedTicket.status].toUpperCase()
+                : ""}
             </ThemedText>
           </View>
         </View>
@@ -458,7 +470,7 @@ export default function SupportChatScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1 mt-4" edges={["top"]}>
       {selectedTicket ? renderTicketChat() : renderTicketsList()}
 
       {/* New Ticket Modal */}
@@ -467,7 +479,7 @@ export default function SupportChatScreen() {
         animationType="slide"
         presentationStyle="pageSheet"
       >
-        <ThemedView className="flex-1">
+        <ThemedView className="flex-1 mt-4">
           {/* Modal Header */}
           <View
             className="flex-row items-center justify-between p-4 border-b"
@@ -524,18 +536,21 @@ export default function SupportChatScreen() {
               </ThemedText>
               <View className="flex-row flex-wrap gap-2">
                 {[
-                  { value: "technical", label: "Technical" },
-                  { value: "order", label: "Order" },
-                  { value: "payment", label: "Payment" },
-                  { value: "account", label: "Account" },
-                  { value: "other", label: "Other" },
+                  {
+                    value: SupportTicketCategory.TECHNICAL,
+                    label: "Technical",
+                  },
+                  { value: SupportTicketCategory.ORDER, label: "Order" },
+                  { value: SupportTicketCategory.PAYMENT, label: "Payment" },
+                  { value: SupportTicketCategory.ACCOUNT, label: "Account" },
+                  { value: SupportTicketCategory.OTHER, label: "Other" },
                 ].map((category) => (
                   <TouchableOpacity
                     key={category.value}
                     onPress={() =>
                       setNewTicket({
                         ...newTicket,
-                        category: category.value as any,
+                        category: category.value,
                       })
                     }
                     className="px-4 py-2 rounded-full border"
@@ -572,17 +587,17 @@ export default function SupportChatScreen() {
               </ThemedText>
               <View className="flex-row flex-wrap gap-2">
                 {[
-                  { value: "low", label: "Low" },
-                  { value: "medium", label: "Medium" },
-                  { value: "high", label: "High" },
-                  { value: "urgent", label: "Urgent" },
+                  { value: SupportTicketPriority.LOW, label: "Low" },
+                  { value: SupportTicketPriority.MEDIUM, label: "Medium" },
+                  { value: SupportTicketPriority.HIGH, label: "High" },
+                  { value: SupportTicketPriority.URGENT, label: "Urgent" },
                 ].map((priority) => (
                   <TouchableOpacity
                     key={priority.value}
                     onPress={() =>
                       setNewTicket({
                         ...newTicket,
-                        priority: priority.value as any,
+                        priority: priority.value,
                       })
                     }
                     className="px-4 py-2 rounded-full border"

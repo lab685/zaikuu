@@ -3,6 +3,7 @@
 // ==================================================================
 
 import { chatClient } from "@/api/chat/client";
+import { SenderType } from "@/models";
 import type {
   CreateSupportTicketRequest,
   SendMessageRequest,
@@ -45,7 +46,7 @@ export function useSendMessage() {
     }: {
       roomId: string;
       senderId: string;
-      senderType: "student" | "vendor";
+      senderType: SenderType;
       data: Omit<SendMessageRequest, "order_id">;
     }) => chatClient.sendMessage(roomId, senderId, senderType, data),
     onSuccess: (data, variables) => {

@@ -2,15 +2,26 @@
 // CHAT API CLIENT
 // ==================================================================
 
-import { supabase } from "@/utils/supabase";
-import type {
+// import { CreateSupportTicketRequest, SendMessageRequest } from "@/models";
+import {
   AdminSupportTicket,
   ChatMessage,
+  SupportMessage,
+} from "@/models/database";
+import { supabase } from "@/utils/supabase";
+import type {
+  // AdminSupportTicket,
+  // ChatMessage,
   ChatRoomWithDetails,
   CreateSupportTicketRequest,
   SendMessageRequest,
-  SupportMessage,
+  // SupportMessage,
 } from "@/models/chatModels";
+import {
+  SenderType,
+  SupportTicketPriority,
+  SupportTicketStatus,
+} from "@/models";
 
 export class ChatClient {
   /**
@@ -153,7 +164,7 @@ export class ChatClient {
   async sendMessage(
     roomId: string,
     senderId: string,
-    senderType: "student" | "vendor",
+    senderType: SenderType,
     request: Omit<SendMessageRequest, "order_id">
   ): Promise<ChatMessage> {
     let imageUrl: string | undefined;
@@ -259,8 +270,8 @@ export class ChatClient {
         subject: request.subject,
         description: request.description,
         category: request.category,
-        priority: request.priority || "medium",
-        status: "open",
+        priority: request.priority || SupportTicketPriority.MEDIUM,
+        status: SupportTicketStatus.OPEN,
       })
       .select()
       .single();
@@ -319,7 +330,7 @@ export class ChatClient {
       .insert({
         ticket_id: ticketId,
         sender_id: senderId,
-        sender_type: "user",
+        sender_type: SenderType.STUDENT,
         message,
       })
       .select()
