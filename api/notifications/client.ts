@@ -2,7 +2,7 @@
 // NOTIFICATIONS API CLIENT
 // ==================================================================
 
-import { supabase } from "@/utils/supabase";
+import { NotificationStatus } from "@/models";
 import type {
   CreateNotificationRequest,
   Notification,
@@ -17,6 +17,7 @@ import type {
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models/notificationsModels";
+import { supabase } from "@/utils/supabase";
 
 export class NotificationsClient {
   // ===== NOTIFICATIONS CRUD =====
@@ -30,11 +31,11 @@ export class NotificationsClient {
       .select("*")
       .eq("user_id", userId);
 
-    if (filters?.type) {
+    if (filters?.type !== undefined) {
       query = query.eq("type", filters.type);
     }
 
-    if (filters?.status) {
+    if (filters?.status !== undefined) {
       query = query.eq("status", filters.status);
     }
 
@@ -85,7 +86,7 @@ export class NotificationsClient {
       .insert([
         {
           ...request,
-          status: "unread",
+          status: NotificationStatus.UNREAD,
         },
       ])
       .select()
@@ -105,7 +106,7 @@ export class NotificationsClient {
   ): Promise<Notification> {
     const updateData: any = { ...request };
 
-    if (request.status === "read" && !request.read_at) {
+    if (request.status === NotificationStatus.READ && !request.read_at) {
       updateData.read_at = new Date().toISOString();
     }
 
@@ -143,11 +144,11 @@ export class NotificationsClient {
     const { error } = await supabase
       .from("notifications")
       .update({
-        status: "read",
+        status: NotificationStatus.READ,
         read_at: new Date().toISOString(),
       })
       .eq("user_id", userId)
-      .eq("status", "unread");
+      .eq("status", NotificationStatus.UNREAD);
 
     if (error) {
       throw new Error(
@@ -168,9 +169,13 @@ export class NotificationsClient {
 
     const stats = {
       total_notifications: data.length,
-      unread_count: data.filter((n) => n.status === "unread").length,
-      read_count: data.filter((n) => n.status === "read").length,
-      archived_count: data.filter((n) => n.status === "archived").length,
+      unread_count: data.filter((n) => n.status === NotificationStatus.UNREAD)
+        .length,
+      read_count: data.filter((n) => n.status === NotificationStatus.READ)
+        .length,
+      archived_count: data.filter(
+        (n) => n.status === NotificationStatus.ARCHIVED
+      ).length,
     };
 
     return stats;
@@ -196,8 +201,6 @@ export class NotificationsClient {
         `Failed to fetch notification preferences: ${error.message}`
       );
     }
-
-    console.log("get notification preferences Data: ", data);
     return data;
   }
 
@@ -335,7 +338,7 @@ export class NotificationsClient {
       title: request.title,
       body: request.body,
       data: request.data,
-      status: "unread" as const,
+      status: NotificationStatus.UNREAD,
     }));
 
     const { data, error } = await supabase

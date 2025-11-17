@@ -7,9 +7,8 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useMarkAllNotificationsAsRead,
   useNotifications,
-  useUpdateNotification,
 } from "@/hooks/useNotifications";
-import { NotificationStatus, NotificationType } from "@/models";
+import { Notification, NotificationStatus, NotificationType } from "@/models";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -43,7 +42,6 @@ export default function NotificationsScreen() {
     sort_order: "desc",
   });
 
-  const updateNotification = useUpdateNotification();
   const markAllAsRead = useMarkAllNotificationsAsRead();
 
   const handleRefresh = async () => {
@@ -53,52 +51,8 @@ export default function NotificationsScreen() {
   };
 
   const handleNotificationPress = async (notification: Notification) => {
-    // Mark as read if unread
-    if (notification.status === NotificationStatus.UNREAD) {
-      try {
-        await updateNotification.mutateAsync({
-          notificationId: notification.id,
-          userId: user?.user_id || "",
-          data: { status: NotificationStatus.READ },
-        });
-      } catch (error) {
-        console.error("Failed to mark notification as read:", error);
-      }
-    }
-
-    // Handle navigation based on notification type and data
-    handleNotificationAction(notification);
-  };
-
-  const handleNotificationAction = (notification: Notification) => {
-    const data = notification.data || {};
-
-    switch (notification.type) {
-      case NotificationType.NEW_ORDER:
-      case NotificationType.ORDER_UPDATE:
-        if (data.order_id) {
-          router.push(`/order/${data.order_id}`);
-        }
-        break;
-
-      case NotificationType.CHAT_MESSAGE:
-        if (data.order_id) {
-          router.push(`/chat/${data.order_id}`);
-        } else if (data.chat_room_id) {
-          router.push(`/chat/${data.chat_room_id}`);
-        }
-        break;
-
-      case NotificationType.STORE_UPDATE:
-        if (data.store_id) {
-          router.push(`/vendor/${data.store_id}`);
-        }
-        break;
-
-      default:
-        // For system announcements or other types, just mark as read
-        break;
-    }
+    // Navigate to notification detail screen
+    router.push(`/notification/${notification.id}`);
   };
 
   const handleMarkAllAsRead = async () => {

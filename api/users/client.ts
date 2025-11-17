@@ -2,7 +2,7 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { UserStatus } from "@/models";
+import { UserStatus, UserType } from "@/models";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,
@@ -404,13 +404,13 @@ export class UsersClient {
   async validateUserRole(request: UserRoleValidationRequest): Promise<boolean> {
     try {
       // Basic validation based on user type
-      if (request.user_type === "vendor") {
+      if (request.user_type === UserType.VENDOR) {
         if (!request.vendor_business_name) {
           return false;
         }
       }
 
-      if (request.user_type === "student") {
+      if (request.user_type === UserType.STUDENT) {
         // Student validation can be added here if needed
         // For now, students don't require additional validation
       }

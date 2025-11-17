@@ -3,6 +3,7 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
+import { NotificationStatus } from "@/models";
 import type {
   CreateNotificationRequest,
   NotificationBatchRequest,
@@ -36,6 +37,9 @@ export function useNotification(notificationId: string, userId: string) {
   });
 }
 
+// Alias for better naming
+export const useNotificationById = useNotification;
+
 export function useNotificationStats(userId: string) {
   return useQuery({
     queryKey: ["notifications", "stats", userId],
@@ -47,9 +51,11 @@ export function useNotificationStats(userId: string) {
 
 export function useUnreadNotifications(userId: string) {
   return useQuery({
-    queryKey: ["notifications", userId, { status: "unread" }],
+    queryKey: ["notifications", userId, { status: NotificationStatus.UNREAD }],
     queryFn: () =>
-      notificationsClient.getNotifications(userId, { status: "read" }),
+      notificationsClient.getNotifications(userId, {
+        status: NotificationStatus.READ,
+      }),
     enabled: !!userId,
     staleTime: 15 * 1000, // 15 seconds for more frequent updates
   });
