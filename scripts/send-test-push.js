@@ -4,10 +4,10 @@
  * Test script to send push notifications via Expo Push API
  *
  * Usage:
- *   node scripts/send-test-push.js <expo-push-token>
+ *   node scripts/send-test-push.js "<expo-push-token>"
  *
  * Example:
- *   node scripts/send-test-push.js ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+ *   node scripts/send-test-push.js "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
  */
 
 const https = require("https");
@@ -35,7 +35,11 @@ const message = {
     test: true,
     timestamp: new Date().toISOString(),
   },
-  badge: 1,
+  richContent: {
+    image:
+      "https://imgs.search.brave.com/UAoO7zfp3sAa18neVJ4ldklkL_Q4ER1CAPbtYtiRDDs/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9jZG4t/ZnJvbnQuZnJlZXBp/ay5jb20vaG9tZS9h/bm9uLXJ2bXAvY3Jl/YXRpdml0eS91cHNj/YWxlci1tYWduaWZp/Yy1tb2RlbHMtcG9z/dGVyLXYyLndlYnA",
+  },
+  badge: 5,
   priority: "high",
   channelId: "system",
 };
