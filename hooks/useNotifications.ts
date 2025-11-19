@@ -19,7 +19,7 @@ import { useEffect } from "react";
 
 export function useNotifications(
   userId: string,
-  filters?: NotificationSearchFilters,
+  filters?: NotificationSearchFilters
 ) {
   const queryClient = useQueryClient();
 
@@ -29,8 +29,32 @@ export function useNotifications(
 
     const unsubscribe = realtimeService.subscribeToNotifications(
       userId,
-      (payload) => {
+      async (payload) => {
         console.log("[Realtime] New notification:", payload);
+
+        // Show in-app notification when realtime update arrives
+        if (payload.eventType === "INSERT" && payload.new) {
+          const notification = payload.new;
+          const { notificationService } = await import(
+            "@/utils/notificationService"
+          );
+
+          // Create in-app notification
+          notificationService.showInAppNotification({
+            id: notification.id,
+            type: notification.type,
+            title: notification.title,
+            body: notification.body,
+            timestamp: notification.created_at,
+            data: notification.data || {},
+            autoHide: true,
+            duration: 5000,
+            onPress: () => {
+              // Handle notification tap
+              console.log("Notification tapped:", notification.id);
+            },
+          });
+        }
 
         // Invalidate queries to refetch data
         queryClient.invalidateQueries({
@@ -39,7 +63,7 @@ export function useNotifications(
         queryClient.invalidateQueries({
           queryKey: ["notifications", "stats", userId],
         });
-      },
+      }
     );
 
     return () => {
@@ -77,7 +101,7 @@ export function useNotificationStats(userId: string) {
         queryClient.invalidateQueries({
           queryKey: ["notifications", "stats", userId],
         });
-      },
+      }
     );
 
     return () => {
@@ -106,7 +130,7 @@ export function useUnreadNotifications(userId: string) {
         queryClient.invalidateQueries({
           queryKey: ["notifications", userId, { status: "unread" }],
         });
-      },
+      }
     );
 
     // Subscribe to notification updates (when marked as read)
@@ -116,7 +140,7 @@ export function useUnreadNotifications(userId: string) {
         queryClient.invalidateQueries({
           queryKey: ["notifications", userId, { status: "unread" }],
         });
-      },
+      }
     );
 
     return () => {
@@ -159,7 +183,7 @@ export function useUpdateNotificationPreferences() {
     onSuccess: (data, variables) => {
       queryClient.setQueryData(
         ["notification-preferences", variables.userId],
-        data,
+        data
       );
       queryClient.invalidateQueries({
         queryKey: ["notification-preferences", variables.userId],
@@ -247,7 +271,7 @@ export function useUpdateNotification() {
     onSuccess: (data, variables) => {
       queryClient.setQueryData(
         ["notifications", variables.notificationId, variables.userId],
-        data,
+        data
       );
       queryClient.invalidateQueries({
         queryKey: ["notifications", variables.userId],

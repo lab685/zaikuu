@@ -14,7 +14,8 @@ import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { AppState, AppStateStatus, Platform } from "react-native";
+import { supabase } from "./supabase";
 
 // Configure notification behavior
 Notifications.setNotificationHandler({
@@ -29,11 +30,13 @@ Notifications.setNotificationHandler({
 export class NotificationService {
   private static instance: NotificationService;
   private pushToken: string | null = null;
+  private pushTokenId: string | null = null;
   private userId: string | null = null;
   private preferences: NotificationPreferences | null = null;
   private inAppNotificationListeners: ((
     notification: InAppNotification
   ) => void)[] = [];
+  private appStateSubscription: any = null;
 
   static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -62,12 +65,28 @@ export class NotificationService {
 
     // Set up notification listeners
     this.setupNotificationListeners();
+
+    // Set up app state tracking
+    this.setupAppStateTracking();
+
+    // Set initial app state to foreground
+    await this.updateAppState(true);
   }
 
   async cleanup(): Promise<void> {
+    // Update app state to background before cleanup
+    await this.updateAppState(false);
+
+    // Remove app state listener
+    if (this.appStateSubscription) {
+      this.appStateSubscription.remove();
+      this.appStateSubscription = null;
+    }
+
     this.userId = null;
     this.preferences = null;
     this.pushToken = null;
+    this.pushTokenId = null;
     this.inAppNotificationListeners = [];
   }
 
@@ -76,7 +95,6 @@ export class NotificationService {
   async registerForPushNotifications(): Promise<string | null> {
     if (!Device.isDevice) {
       console.log("Push notifications are not supported on simulator/emulator");
-      return null;
     }
 
     try {
@@ -109,10 +127,14 @@ export class NotificationService {
 
       // Register token with backend
       if (this.userId && this.pushToken) {
-        await notificationsClient.registerPushToken(this.userId, {
-          token: this.pushToken,
-          platform: Platform.OS as "ios" | "android",
-        });
+        const response = await notificationsClient.registerPushToken(
+          this.userId,
+          {
+            token: this.pushToken,
+            platform: Platform.OS as "ios" | "android",
+          }
+        );
+        this.pushTokenId = response.token_id;
       }
 
       // Configure notification channels for Android
@@ -387,6 +409,52 @@ export class NotificationService {
     }
 
     return notificationsClient.subscribeToNotifications(this.userId, callback);
+  }
+
+  // ===== APP STATE TRACKING =====
+
+  private setupAppStateTracking(): void {
+    // Listen to app state changes
+    this.appStateSubscription = AppState.addEventListener(
+      "change",
+      this.handleAppStateChange.bind(this)
+    );
+  }
+
+  private async handleAppStateChange(
+    nextAppState: AppStateStatus
+  ): Promise<void> {
+    const isActive = nextAppState === "active";
+    console.log(`[NotificationService] App state changed to: ${nextAppState}`);
+
+    // Update app state in database
+    await this.updateAppState(isActive);
+  }
+
+  private async updateAppState(isInForeground: boolean): Promise<void> {
+    if (!this.userId || !this.pushToken) {
+      return;
+    }
+
+    try {
+      // Update the push token record with current app state
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .update({ is_app_in_foreground: isInForeground })
+        .eq("user_id", this.userId)
+        .eq("token", this.pushToken)
+        .eq("is_active", true);
+
+      if (error) {
+        console.error("Failed to update app state:", error);
+      } else {
+        console.log(
+          `[NotificationService] App state updated: ${isInForeground ? "foreground" : "background"}`
+        );
+      }
+    } catch (error) {
+      console.error("Error updating app state:", error);
+    }
   }
 }
 
