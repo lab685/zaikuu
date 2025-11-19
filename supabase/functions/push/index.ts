@@ -2,34 +2,138 @@
 // https://deno.land/manual/getting_started/setup_your_environment
 // This enables autocomplete, go to definition, etc.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-console.log("Hello from Functions with webhooks!");
+
+console.log("Push notification edge function started");
+
 const supabase = createClient(
-  Deno.env.get("SUPABASE_URL"),
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  Deno.env.get("SUPABASE_URL") ?? "",
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 );
+
 Deno.serve(async (req) => {
-  const payload = await req.json();
-  console.log("payload: ", payload);
-  const { data } = await supabase
-    .from("push_notification_tokens")
-    .select("token")
-    .eq("user_id", payload.record.user_id)
-    .single();
-  console.log("data: ", data);
-  const res = await fetch("https://exp.host/--/api/v2/push/send", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      to: data?.token,
+  try {
+    const payload = await req.json();
+    console.log("Notification payload:", payload);
+
+    const notificationRecord = payload.record;
+    const userId = notificationRecord.user_id;
+
+    // Get ALL active push tokens for this user (supports multiple devices)
+    const { data: tokens, error: tokenError } = await supabase
+      .from("push_notification_tokens")
+      .select("id, token, is_app_in_foreground, platform, device_name")
+      .eq("user_id", userId)
+      .eq("is_active", true);
+
+    if (tokenError || !tokens || tokens.length === 0) {
+      console.log("No active push tokens found for user:", userId);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "No active push tokens",
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
+
+    console.log(`Found ${tokens.length} active device(s) for user ${userId}`);
+
+    // Filter tokens: only send to devices where app is NOT in foreground
+    const backgroundTokens = tokens.filter(
+      (token: any) => token.is_app_in_foreground !== true
+    );
+
+    if (backgroundTokens.length === 0) {
+      console.log("All devices are in foreground, skipping push notifications");
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message:
+            "Skipped - all devices in foreground, using realtime instead",
+          devices_checked: tokens.length,
+          foreground_devices: tokens.length,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
+
+    console.log(
+      `Sending push notifications to ${backgroundTokens.length} device(s) in background`
+    );
+
+    // Prepare push notifications for all background devices
+    const pushMessages = backgroundTokens.map((tokenData: any) => ({
+      to: tokenData.token,
       sound: "default",
-      body: payload.record.body,
-    }),
-  }).then((res) => res.json());
-  return new Response(JSON.stringify(res), {
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
-}); // To invoke:
+      title: notificationRecord.title || "New Notification",
+      body: notificationRecord.body,
+      data: {
+        type: notificationRecord.type,
+        notification_id: notificationRecord.id,
+        ...(notificationRecord.data || {}),
+      },
+      priority: "high",
+      channelId: getChannelId(notificationRecord.type),
+    }));
+
+    // Send push notifications to Expo
+    const pushResponse = await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(pushMessages),
+    });
+
+    const result = await pushResponse.json();
+    console.log("Push notification results:", result);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        total_devices: tokens.length,
+        foreground_devices: tokens.length - backgroundTokens.length,
+        notifications_sent: backgroundTokens.length,
+        results: result,
+      }),
+      {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      }
+    );
+  } catch (error) {
+    console.error("Error sending push notification:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: errorMessage,
+      }),
+      {
+        headers: { "Content-Type": "application/json" },
+        status: 500,
+      }
+    );
+  }
+});
+
+// Helper function to determine notification channel
+function getChannelId(type: string): string {
+  switch (type) {
+    case "new_order":
+    case "order_update":
+      return "orders";
+    case "chat_message":
+      return "chat";
+    default:
+      return "system";
+  }
+}

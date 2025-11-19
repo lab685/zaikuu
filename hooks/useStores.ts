@@ -1,5 +1,5 @@
 // ==================================================================
-// STORES HOOKS
+// STORES HOOKS WITH REALTIME
 // ==================================================================
 
 import { storesClient } from "@/api/stores/client";
@@ -8,8 +8,9 @@ import type {
   StoreSearchFilters,
   UpdateStoreRequest,
 } from "@/models/storesModels";
-import { storeQueries } from "@/database/queries/stores";
+import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 export function useStores(filters?: StoreSearchFilters) {
   return useQuery({
@@ -19,6 +20,32 @@ export function useStores(filters?: StoreSearchFilters) {
 }
 
 export function useStore(storeId: string, userId?: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for store status changes
+  useEffect(() => {
+    if (!storeId) return;
+
+    const unsubscribe = realtimeService.subscribeToStoreStatus(
+      storeId,
+      (payload) => {
+        console.log("[Realtime] Store status update:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["stores", storeId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["stores", "list"],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [storeId, queryClient]);
+
   return useQuery({
     queryKey: ["stores", storeId, { userId }],
     queryFn: () => storesClient.getStoreById(storeId, userId),
@@ -120,7 +147,7 @@ export function useStoreStats(storeId: string) {
 export function useStoresByLocation(
   latitude: number,
   longitude: number,
-  radiusKm?: number
+  radiusKm?: number,
 ) {
   return useQuery({
     queryKey: ["stores", "location", { latitude, longitude, radiusKm }],

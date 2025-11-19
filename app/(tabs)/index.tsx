@@ -24,7 +24,6 @@ export default function HomeScreen() {
   const isAuthenticated = !!currentUser?.user;
 
   const { data: productsData, isLoading } = useProducts();
-  console.log("products are: ", productsData);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);

@@ -7,8 +7,8 @@ import {
   GoogleAuthRequest,
   LoginRequest,
   RegisterRequest,
-  RoleSelectionRequest,
   ResetPasswordRequest,
+  RoleSelectionRequest,
   UpdatePasswordRequest,
 } from "@/models/authModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,9 +83,15 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: () => authClient.signOut(),
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Clean up all realtime subscriptions
+      const { realtimeService } = await import("@/utils/realtimeService");
+      realtimeService.unsubscribeAll();
+
+      // Clear all cached data
       queryClient.clear();
-      // Don't need to handle custom token, Supabase handles session cleanup
+
+      console.log("[Auth] Logout complete - cleaned up realtime and cache");
     },
   });
 }

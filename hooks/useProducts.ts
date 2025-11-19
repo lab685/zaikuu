@@ -1,15 +1,17 @@
 // ==================================================================
-// PRODUCTS HOOKS
+// PRODUCTS HOOKS WITH REALTIME
 // ==================================================================
 
 import { productsClient } from "@/api/products/client";
+import { ProductCategoryEnum } from "@/models";
 import type {
   CreateProductRequest,
   ProductSearchFilters,
   UpdateProductRequest,
 } from "@/models/productsModels";
-import { ProductCategoryEnum } from "@/models";
+import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 export function useProducts(filters?: ProductSearchFilters) {
   return useQuery({
@@ -82,6 +84,32 @@ export function useDeleteProduct() {
 }
 
 export function useProductsByStore(storeId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for product availability changes
+  useEffect(() => {
+    if (!storeId) return;
+
+    const unsubscribe = realtimeService.subscribeToProductAvailability(
+      storeId,
+      (payload) => {
+        console.log("[Realtime] Product availability update:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["products", "store", storeId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["products", "list"],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [storeId, queryClient]);
+
   return useQuery({
     queryKey: ["products", "store", storeId],
     queryFn: () => productsClient.getProductsByStore(storeId),
@@ -169,7 +197,7 @@ export function useProductStats(productId: string) {
 
 export function useSearchProducts(
   query: string,
-  filters?: Omit<ProductSearchFilters, "query">
+  filters?: Omit<ProductSearchFilters, "query">,
 ) {
   return useQuery({
     queryKey: ["products", "search", query, filters],
