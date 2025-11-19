@@ -10,6 +10,7 @@ import type {
 } from "@/models";
 import { NotificationType } from "@/models";
 import { NotificationPreferences } from "@/models/notificationsModels";
+import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
@@ -125,7 +126,10 @@ export class NotificationService {
 
       this.pushToken = tokenData.data;
 
-      // Register token with backend
+      // Get device information
+      const deviceInfo = await this.getDeviceInfo();
+
+      // Register token with backend including device information
       if (this.userId && this.pushToken) {
         const response = await notificationsClient.registerPushToken(
           this.userId,
@@ -135,6 +139,9 @@ export class NotificationService {
           }
         );
         this.pushTokenId = response.token_id;
+
+        // Update token with device information
+        await this.updateDeviceInfo(deviceInfo);
       }
 
       // Configure notification channels for Android
@@ -414,21 +421,28 @@ export class NotificationService {
   // ===== APP STATE TRACKING =====
 
   private setupAppStateTracking(): void {
+    console.log("[NotificationService] Setting up app state tracking");
+
     // Listen to app state changes
     this.appStateSubscription = AppState.addEventListener(
       "change",
-      this.handleAppStateChange.bind(this)
+      (nextAppState: AppStateStatus) => {
+        const isActive = nextAppState === "active";
+        console.log(
+          `[NotificationService] App state changed to: ${nextAppState}, isActive: ${isActive}`
+        );
+
+        // Update app state in database (don't await to avoid blocking)
+        this.updateAppState(isActive).catch((error) => {
+          console.error(
+            "[NotificationService] Failed to update app state:",
+            error
+          );
+        });
+      }
     );
-  }
 
-  private async handleAppStateChange(
-    nextAppState: AppStateStatus
-  ): Promise<void> {
-    const isActive = nextAppState === "active";
-    console.log(`[NotificationService] App state changed to: ${nextAppState}`);
-
-    // Update app state in database
-    await this.updateAppState(isActive);
+    console.log("[NotificationService] App state tracking initialized");
   }
 
   private async updateAppState(isInForeground: boolean): Promise<void> {
@@ -440,7 +454,10 @@ export class NotificationService {
       // Update the push token record with current app state
       const { error } = await supabase
         .from("push_notification_tokens")
-        .update({ is_app_in_foreground: isInForeground })
+        .update({
+          is_app_in_foreground: isInForeground,
+          last_active_at: new Date().toISOString(),
+        })
         .eq("user_id", this.userId)
         .eq("token", this.pushToken)
         .eq("is_active", true);
@@ -454,6 +471,120 @@ export class NotificationService {
       }
     } catch (error) {
       console.error("Error updating app state:", error);
+    }
+  }
+
+  // ===== DEVICE INFORMATION =====
+
+  private async getDeviceInfo(): Promise<Record<string, any>> {
+    try {
+      const deviceInfo: Record<string, any> = {
+        device_name: Device.deviceName || "Unknown Device",
+        device_model: Device.modelName || "Unknown Model",
+        device_brand: Device.brand || "Unknown Brand",
+        device_os_version: Device.osVersion || "Unknown",
+        platform: Platform.OS,
+      };
+
+      // Get device identifier (unique per device)
+      try {
+        if (Platform.OS === "ios") {
+          deviceInfo.device_identifier =
+            (await Application.getIosIdForVendorAsync()) || "unknown";
+        } else if (Platform.OS === "android") {
+          deviceInfo.device_identifier =
+            (await Application.getAndroidId()) || "unknown";
+        }
+      } catch (err) {
+        console.log("Could not get device identifier:", err);
+        deviceInfo.device_identifier = "unknown";
+      }
+
+      return deviceInfo;
+    } catch (error) {
+      console.error("Error getting device info:", error);
+      return {
+        device_name: "Unknown Device",
+        device_model: "Unknown Model",
+        platform: Platform.OS,
+      };
+    }
+  }
+
+  private async updateDeviceInfo(
+    deviceInfo: Record<string, any>
+  ): Promise<void> {
+    if (!this.userId || !this.pushToken) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .update(deviceInfo)
+        .eq("user_id", this.userId)
+        .eq("token", this.pushToken);
+
+      if (error) {
+        console.error("Failed to update device info:", error);
+      } else {
+        console.log("[NotificationService] Device info updated");
+      }
+    } catch (error) {
+      console.error("Error updating device info:", error);
+    }
+  }
+
+  // Get all devices for current user
+  async getUserDevices(): Promise<any[]> {
+    if (!this.userId) {
+      return [];
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("push_notification_tokens")
+        .select(
+          "id, device_name, device_model, device_brand, platform, is_active, is_app_in_foreground, last_active_at, created_at"
+        )
+        .eq("user_id", this.userId)
+        .order("last_active_at", { ascending: false });
+
+      if (error) {
+        console.error("Failed to get user devices:", error);
+        return [];
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error("Error getting user devices:", error);
+      return [];
+    }
+  }
+
+  // Deactivate a specific device
+  async deactivateDevice(deviceId: string): Promise<boolean> {
+    if (!this.userId) {
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .update({ is_active: false })
+        .eq("id", deviceId)
+        .eq("user_id", this.userId);
+
+      if (error) {
+        console.error("Failed to deactivate device:", error);
+        return false;
+      }
+
+      console.log("[NotificationService] Device deactivated:", deviceId);
+      return true;
+    } catch (error) {
+      console.error("Error deactivating device:", error);
+      return false;
     }
   }
 }

@@ -5,14 +5,14 @@ import {
   CreateNotificationRequest,
   MarkNotificationReadRequest,
   Notification,
-  NotificationPreference,
   PushNotificationToken,
   RegisterPushTokenRequest,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../client";
+import { NotificationPreference } from "@/models/database";
 
 export const notificationQueries = {
   // Get notifications for user
@@ -149,12 +149,51 @@ export const notificationQueries = {
     userId: string,
     tokenRequest: RegisterPushTokenRequest
   ): Promise<PushNotificationToken> {
-    // First deactivate any existing tokens for this user and platform
+    // Check if this exact token already exists
+    const { data: existingToken } = await supabase
+      .from(TABLES.PUSH_NOTIFICATION_TOKENS)
+      .select("*")
+      .eq("user_id", userId)
+      .eq("token", tokenRequest.token)
+      .single();
+
+    // If token already exists and is active, just update last_active_at
+    if (existingToken && existingToken.is_active) {
+      const { data, error } = await supabase
+        .from(TABLES.PUSH_NOTIFICATION_TOKENS)
+        .update({ last_active_at: new Date().toISOString() })
+        .eq("id", existingToken.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    }
+
+    // If token exists but is inactive, reactivate it
+    if (existingToken && !existingToken.is_active) {
+      const { data, error } = await supabase
+        .from(TABLES.PUSH_NOTIFICATION_TOKENS)
+        .update({
+          is_active: true,
+          last_active_at: new Date().toISOString(),
+        })
+        .eq("id", existingToken.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    }
+
+    // Token doesn't exist, create new one
+    // Only deactivate OTHER tokens (not this one) for this user and platform
     await supabase
       .from(TABLES.PUSH_NOTIFICATION_TOKENS)
       .update({ is_active: false })
       .eq("user_id", userId)
-      .eq("platform", tokenRequest.platform);
+      .eq("platform", tokenRequest.platform)
+      .neq("token", tokenRequest.token);
 
     const { data, error } = await supabase
       .from(TABLES.PUSH_NOTIFICATION_TOKENS)

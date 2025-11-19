@@ -18,20 +18,19 @@ Deno.serve(async (req) => {
     const notificationRecord = payload.record;
     const userId = notificationRecord.user_id;
 
-    // Get user's push token and app state
-    const { data: tokenData, error: tokenError } = await supabase
+    // Get ALL active push tokens for this user (supports multiple devices)
+    const { data: tokens, error: tokenError } = await supabase
       .from("push_notification_tokens")
-      .select("token, is_app_in_foreground, platform")
+      .select("id, token, is_app_in_foreground, platform, device_name")
       .eq("user_id", userId)
-      .eq("is_active", true)
-      .single();
+      .eq("is_active", true);
 
-    if (tokenError || !tokenData) {
-      console.log("No active push token found for user:", userId);
+    if (tokenError || !tokens || tokens.length === 0) {
+      console.log("No active push tokens found for user:", userId);
       return new Response(
         JSON.stringify({
           success: false,
-          message: "No active push token",
+          message: "No active push tokens",
         }),
         {
           headers: { "Content-Type": "application/json" },
@@ -40,16 +39,22 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log("Token data:", tokenData);
+    console.log(`Found ${tokens.length} active device(s) for user ${userId}`);
 
-    // Check if app is in foreground
-    // If app is in foreground, skip push notification (realtime will handle it)
-    if (tokenData.is_app_in_foreground === true) {
-      console.log("App is in foreground, skipping push notification");
+    // Filter tokens: only send to devices where app is NOT in foreground
+    const backgroundTokens = tokens.filter(
+      (token: any) => token.is_app_in_foreground !== true
+    );
+
+    if (backgroundTokens.length === 0) {
+      console.log("All devices are in foreground, skipping push notifications");
       return new Response(
         JSON.stringify({
           success: true,
-          message: "Skipped - app in foreground, using realtime instead",
+          message:
+            "Skipped - all devices in foreground, using realtime instead",
+          devices_checked: tokens.length,
+          foreground_devices: tokens.length,
         }),
         {
           headers: { "Content-Type": "application/json" },
@@ -58,10 +63,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    // App is in background or closed, send push notification
-    console.log("App is in background, sending push notification");
+    console.log(
+      `Sending push notifications to ${backgroundTokens.length} device(s) in background`
+    );
 
-    const pushPayload = {
+    // Prepare push notifications for all background devices
+    const pushMessages = backgroundTokens.map((tokenData: any) => ({
       to: tokenData.token,
       sound: "default",
       title: notificationRecord.title || "New Notification",
@@ -73,24 +80,34 @@ Deno.serve(async (req) => {
       },
       priority: "high",
       channelId: getChannelId(notificationRecord.type),
-    };
+    }));
 
+    // Send push notifications to Expo
     const pushResponse = await fetch("https://exp.host/--/api/v2/push/send", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(pushPayload),
+      body: JSON.stringify(pushMessages),
     });
 
     const result = await pushResponse.json();
-    console.log("Push notification result:", result);
+    console.log("Push notification results:", result);
 
-    return new Response(JSON.stringify(result), {
-      headers: { "Content-Type": "application/json" },
-      status: 200,
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        total_devices: tokens.length,
+        foreground_devices: tokens.length - backgroundTokens.length,
+        notifications_sent: backgroundTokens.length,
+        results: result,
+      }),
+      {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      }
+    );
   } catch (error) {
     console.error("Error sending push notification:", error);
     const errorMessage =

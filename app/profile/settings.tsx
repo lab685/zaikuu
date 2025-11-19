@@ -97,6 +97,12 @@ export default function SettingsScreen() {
       title: "Privacy & Security",
       items: [
         {
+          title: "Logged In Devices",
+          subtitle: "Manage devices where you're logged in",
+          type: "navigation" as const,
+          onPress: () => router.push("/profile/devices"),
+        },
+        {
           title: "Location Services",
           subtitle: "Allow location access for delivery",
           key: "locationServices" as const,
@@ -129,6 +135,7 @@ export default function SettingsScreen() {
           title: "Change Password",
           subtitle: "Update your account password",
           type: "navigation" as const,
+          // TODO: Create this change-password screen
           onPress: () => router.push("/profile/change-password"),
         },
         {
