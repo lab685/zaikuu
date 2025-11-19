@@ -3,6 +3,7 @@
 // ==================================================================
 
 import { ordersClient } from "@/api/orders/client";
+import { OrderStatus } from "@/models/enums";
 import type {
   CreateOrderRequest,
   OrderSearchFilters,
@@ -12,7 +13,8 @@ import type {
 } from "@/models/ordersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
-import { OrderStatus } from "@/models/enums";
+import { realtimeService } from "@/utils/realtimeService";
+import { useEffect } from "react";
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
@@ -42,6 +44,29 @@ export function useCreateOrder() {
 }
 
 export function useOrder(orderId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for specific order
+  useEffect(() => {
+    if (!orderId) return;
+
+    const unsubscribe = realtimeService.subscribeToOrderStatus(
+      orderId,
+      (payload) => {
+        console.log("[Realtime] Order status update:", payload);
+
+        // Update the specific order in cache
+        queryClient.invalidateQueries({
+          queryKey: ["orders", orderId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [orderId, queryClient]);
+
   return useEnhancedQuery({
     queryKey: ["orders", orderId],
     queryFn: () => ordersClient.getOrderById(orderId),
@@ -101,6 +126,29 @@ export function useCancelOrder() {
 }
 
 export function useBuyerOrders(buyerId: string, status?: OrderStatus) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for buyer orders
+  useEffect(() => {
+    if (!buyerId) return;
+
+    const unsubscribe = realtimeService.subscribeToBuyerOrders(
+      buyerId,
+      (payload) => {
+        console.log("[Realtime] Buyer order update:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["orders", "buyer", buyerId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [buyerId, queryClient]);
+
   return useQuery({
     queryKey: ["orders", "buyer", buyerId, status],
     queryFn: () => ordersClient.getBuyerOrders(buyerId, status),
@@ -109,6 +157,32 @@ export function useBuyerOrders(buyerId: string, status?: OrderStatus) {
 }
 
 export function useVendorOrders(sellerId: string, status?: OrderStatus) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription
+  useEffect(() => {
+    if (!sellerId) return;
+
+    const unsubscribe = realtimeService.subscribeToVendorOrders(
+      sellerId,
+      (payload) => {
+        console.log("[Realtime] Vendor order update:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["orders", "vendor", sellerId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", "vendor", sellerId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [sellerId, queryClient]);
+
   return useQuery({
     queryKey: ["orders", "vendor", sellerId, status],
     queryFn: () => ordersClient.getVendorOrders(sellerId, status),
@@ -117,11 +191,39 @@ export function useVendorOrders(sellerId: string, status?: OrderStatus) {
 }
 
 export function usePendingOrders(sellerId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription
+  useEffect(() => {
+    if (!sellerId) return;
+
+    const unsubscribe = realtimeService.subscribeToVendorOrders(
+      sellerId,
+      (payload) => {
+        console.log("[Realtime] Vendor order update:", payload);
+
+        // Invalidate queries to refetch data
+        queryClient.invalidateQueries({
+          queryKey: ["orders", "vendor", sellerId, "pending"],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["orders", "vendor", sellerId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", "vendor", sellerId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [sellerId, queryClient]);
+
   return useQuery({
     queryKey: ["orders", "vendor", sellerId, "pending"],
     queryFn: () => ordersClient.getPendingOrders(sellerId),
     enabled: !!sellerId,
-    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
   });
 }
 
@@ -129,7 +231,7 @@ export function useOrderStats(
   userId: string,
   userType: "buyer" | "seller",
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
 ) {
   return useQuery({
     queryKey: ["orders", "stats", userId, userType, { dateFrom, dateTo }],
@@ -140,25 +242,50 @@ export function useOrderStats(
 }
 
 export function useVendorDashboardStats(sellerId: string) {
+  const queryClient = useQueryClient();
+
+  // Set up realtime subscription for dashboard stats
+  useEffect(() => {
+    if (!sellerId) return;
+
+    const unsubscribe = realtimeService.subscribeToVendorOrders(
+      sellerId,
+      (payload) => {
+        console.log("[Realtime] Dashboard stats update:", payload);
+
+        // Invalidate dashboard stats
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", "vendor", sellerId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["orders", "stats", sellerId],
+        });
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [sellerId, queryClient]);
+
   return useQuery({
     queryKey: ["dashboard", "vendor", sellerId],
     queryFn: () => ordersClient.getVendorDashboardStats(sellerId),
     enabled: !!sellerId,
-    refetchInterval: 60000, // Refetch every minute
   });
 }
 
 // Real-time hooks
 export function useOrderUpdatesSubscription(
   sellerId: string,
-  onUpdate: (payload: any) => void
+  onUpdate: (payload: any) => void,
 ) {
   return useQuery({
     queryKey: ["orders", "subscription", sellerId],
     queryFn: () => {
       const subscription = ordersClient.subscribeToOrderUpdates(
         sellerId,
-        onUpdate
+        onUpdate,
       );
       return subscription;
     },
@@ -171,14 +298,14 @@ export function useOrderUpdatesSubscription(
 
 export function useOrderStatusSubscription(
   orderId: string,
-  onUpdate: (payload: any) => void
+  onUpdate: (payload: any) => void,
 ) {
   return useQuery({
     queryKey: ["orders", "status-subscription", orderId],
     queryFn: () => {
       const subscription = ordersClient.subscribeToOrderStatus(
         orderId,
-        onUpdate
+        onUpdate,
       );
       return subscription;
     },
@@ -194,7 +321,7 @@ export function useVendorAnalytics(
   sellerId: string,
   period: TimePeriod = "month",
   customDateFrom?: string,
-  customDateTo?: string
+  customDateTo?: string,
 ) {
   return useQuery({
     queryKey: [
@@ -209,7 +336,7 @@ export function useVendorAnalytics(
         sellerId,
         period,
         customDateFrom,
-        customDateTo
+        customDateTo,
       ),
     enabled: !!sellerId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -220,7 +347,7 @@ export function useEarningsBreakdown(
   sellerId: string,
   period: TimePeriod = "month",
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
 ) {
   return useQuery({
     queryKey: ["analytics", "earnings", sellerId, period, { dateFrom, dateTo }],
@@ -228,13 +355,13 @@ export function useEarningsBreakdown(
       const range = ordersClient.getDateRangeForPeriod(
         period,
         dateFrom,
-        dateTo
+        dateTo,
       );
       return ordersClient.getEarningsBreakdown(
         sellerId,
         period,
         range.from,
-        range.to
+        range.to,
       );
     },
     enabled: !!sellerId,
@@ -246,7 +373,7 @@ export function useSalesAnalytics(
   sellerId: string,
   period: TimePeriod = "month",
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
 ) {
   return useQuery({
     queryKey: ["analytics", "sales", sellerId, period, { dateFrom, dateTo }],
@@ -254,13 +381,13 @@ export function useSalesAnalytics(
       const range = ordersClient.getDateRangeForPeriod(
         period,
         dateFrom,
-        dateTo
+        dateTo,
       );
       return ordersClient.getSalesAnalytics(
         sellerId,
         period,
         range.from,
-        range.to
+        range.to,
       );
     },
     enabled: !!sellerId,
@@ -271,7 +398,7 @@ export function useSalesAnalytics(
 export function useProductAnalytics(
   sellerId: string,
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
 ) {
   return useQuery({
     queryKey: ["analytics", "products", sellerId, { dateFrom, dateTo }],
@@ -290,7 +417,7 @@ export function useProductAnalytics(
 export function usePerformanceMetrics(
   sellerId: string,
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
 ) {
   return useQuery({
     queryKey: ["analytics", "performance", sellerId, { dateFrom, dateTo }],
@@ -326,7 +453,7 @@ export function useGenerateReport() {
         reportType,
         period,
         customDateFrom,
-        customDateTo
+        customDateTo,
       ),
   });
 }
@@ -335,7 +462,7 @@ export function useGenerateReport() {
 export function useOrderSearch(
   sellerId: string,
   searchQuery: string,
-  filters?: OrderSearchFilters
+  filters?: OrderSearchFilters,
 ) {
   return useQuery({
     queryKey: ["orders", "search", sellerId, searchQuery, filters],
@@ -353,7 +480,7 @@ export function useOrderSearch(
 
 export function useOrderPatterns(
   sellerId: string,
-  period: TimePeriod = "month"
+  period: TimePeriod = "month",
 ) {
   return useQuery({
     queryKey: ["analytics", "patterns", sellerId, period],
@@ -376,11 +503,10 @@ export function useOrderPatterns(
           satisfaction: analytics.performance.customer_satisfaction,
           completionRate: analytics.performance.completion_rate,
         },
-        revenueGrowth:
-          analytics.products.category_performance.reduce(
-            (sum, cat) => sum + cat.growth_rate,
-            0
-          ) / analytics.products.category_performance.length,
+        revenueGrowth: analytics.products.category_performance.reduce(
+          (sum, cat) => sum + cat.growth_rate,
+          0,
+        ) / analytics.products.category_performance.length,
       };
 
       return patterns;
@@ -429,14 +555,18 @@ export function useOrderExport() {
 
         return {
           content: csvContent,
-          filename: `orders_export_${new Date().toISOString().split("T")[0]}.csv`,
+          filename: `orders_export_${
+            new Date().toISOString().split("T")[0]
+          }.csv`,
           mimeType: "text/csv",
         };
       } else {
         // JSON format
         return {
           content: JSON.stringify(orders, null, 2),
-          filename: `orders_export_${new Date().toISOString().split("T")[0]}.json`,
+          filename: `orders_export_${
+            new Date().toISOString().split("T")[0]
+          }.json`,
           mimeType: "application/json",
         };
       }
