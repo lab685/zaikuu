@@ -102,7 +102,7 @@ export function useProductsByStore(storeId: string) {
         queryClient.invalidateQueries({
           queryKey: ["products", "list"],
         });
-      },
+      }
     );
 
     return () => {
@@ -197,7 +197,7 @@ export function useProductStats(productId: string) {
 
 export function useSearchProducts(
   query: string,
-  filters?: Omit<ProductSearchFilters, "query">,
+  filters?: Omit<ProductSearchFilters, "query">
 ) {
   return useQuery({
     queryKey: ["products", "search", query, filters],

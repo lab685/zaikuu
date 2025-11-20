@@ -3,6 +3,7 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
+import { NotificationStatus } from "@/models";
 import type {
   CreateNotificationRequest,
   NotificationBatchRequest,
@@ -11,9 +12,7 @@ import type {
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models/notificationsModels";
-import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 
 // ===== NOTIFICATIONS QUERIES =====
 
@@ -21,60 +20,13 @@ export function useNotifications(
   userId: string,
   filters?: NotificationSearchFilters
 ) {
-  const queryClient = useQueryClient();
-
-  // Set up realtime subscription for new notifications
-  useEffect(() => {
-    if (!userId) return;
-
-    const unsubscribe = realtimeService.subscribeToNotifications(
-      userId,
-      async (payload) => {
-        console.log("[Realtime] New notification:", payload);
-
-        // Show in-app notification when realtime update arrives
-        if (payload.eventType === "INSERT" && payload.new) {
-          const notification = payload.new;
-          const { notificationService } = await import(
-            "@/utils/notificationService"
-          );
-
-          // Create in-app notification
-          notificationService.showInAppNotification({
-            id: notification.id,
-            type: notification.type,
-            title: notification.title,
-            body: notification.body,
-            timestamp: notification.created_at,
-            data: notification.data || {},
-            autoHide: true,
-            duration: 5000,
-            onPress: () => {
-              // Handle notification tap
-              console.log("Notification tapped:", notification.id);
-            },
-          });
-        }
-
-        // Invalidate queries to refetch data
-        queryClient.invalidateQueries({
-          queryKey: ["notifications", userId],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["notifications", "stats", userId],
-        });
-      }
-    );
-
-    return () => {
-      unsubscribe();
-    };
-  }, [userId, queryClient]);
-
   return useQuery({
     queryKey: ["notifications", userId, filters],
-    queryFn: () => notificationsClient.getNotifications(userId, filters),
+    queryFn: () => {
+      return notificationsClient.getNotifications(userId, filters);
+    },
     enabled: !!userId,
+    staleTime: 30000, // 30 seconds
   });
 }
 
@@ -87,72 +39,34 @@ export function useNotification(notificationId: string, userId: string) {
   });
 }
 
+// Alias for better naming
+export const useNotificationById = useNotification;
+
 export function useNotificationStats(userId: string) {
-  const queryClient = useQueryClient();
-
-  // Set up realtime subscription for notification stats
-  useEffect(() => {
-    if (!userId) return;
-
-    const unsubscribe = realtimeService.subscribeToNotifications(
-      userId,
-      (payload) => {
-        // Update stats when new notifications arrive
-        queryClient.invalidateQueries({
-          queryKey: ["notifications", "stats", userId],
-        });
-      }
-    );
-
-    return () => {
-      unsubscribe();
-    };
-  }, [userId, queryClient]);
+  // NOTE: Realtime subscription is now handled globally in useNotificationSetup
+  // This hook only handles data fetching
 
   return useQuery({
     queryKey: ["notifications", "stats", userId],
-    queryFn: () => notificationsClient.getNotificationStats(userId),
+    queryFn: () => {
+      console.log(
+        "[useNotificationStats] 📊 Fetching notification stats for user:",
+        userId
+      );
+      return notificationsClient.getNotificationStats(userId);
+    },
     enabled: !!userId,
   });
 }
 
 export function useUnreadNotifications(userId: string) {
-  const queryClient = useQueryClient();
-
-  // Set up realtime subscription for unread notifications
-  useEffect(() => {
-    if (!userId) return;
-
-    // Subscribe to new notifications
-    const unsubscribeNew = realtimeService.subscribeToNotifications(
-      userId,
-      (payload) => {
-        queryClient.invalidateQueries({
-          queryKey: ["notifications", userId, { status: "unread" }],
-        });
-      }
-    );
-
-    // Subscribe to notification updates (when marked as read)
-    const unsubscribeUpdates = realtimeService.subscribeToNotificationUpdates(
-      userId,
-      (payload) => {
-        queryClient.invalidateQueries({
-          queryKey: ["notifications", userId, { status: "unread" }],
-        });
-      }
-    );
-
-    return () => {
-      unsubscribeNew();
-      unsubscribeUpdates();
-    };
-  }, [userId, queryClient]);
-
   return useQuery({
-    queryKey: ["notifications", userId, { status: "unread" }],
-    queryFn: () =>
-      notificationsClient.getNotifications(userId, { status: "unread" }),
+    queryKey: ["notifications", userId, { status: NotificationStatus.UNREAD }],
+    queryFn: () => {
+      return notificationsClient.getNotifications(userId, {
+        status: NotificationStatus.UNREAD, // FIX: Was incorrectly set to READ
+      });
+    },
     enabled: !!userId,
   });
 }

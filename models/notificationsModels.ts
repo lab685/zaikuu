@@ -1,11 +1,13 @@
+import { NotificationStatus, NotificationType } from "./enums";
+
 export interface Notification {
   id: string;
   user_id: string;
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   data?: Record<string, any>;
-  status: "unread" | "read" | "archived";
+  status: NotificationStatus;
   read_at?: string;
   created_at: string;
   updated_at: string;
@@ -13,20 +15,20 @@ export interface Notification {
 
 export interface CreateNotificationRequest {
   user_id: string;
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   data?: Record<string, any>;
 }
 
 export interface UpdateNotificationRequest {
-  status?: "unread" | "read" | "archived";
+  status?: NotificationStatus;
   read_at?: string;
 }
 
 export interface NotificationSearchFilters {
-  type?: string;
-  status?: "unread" | "read" | "archived";
+  type?: NotificationType;
+  status?: NotificationStatus;
   date_from?: string;
   date_to?: string;
   sort_by?: "created_at" | "updated_at";
@@ -98,7 +100,7 @@ export interface RegisterPushTokenResponse {
 
 export interface NotificationBatchRequest {
   user_ids: string[];
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   data?: Record<string, any>;

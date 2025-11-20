@@ -45,7 +45,7 @@ export class ProductsClient {
       );
     }
 
-    if (filters?.category) {
+    if (filters?.category !== undefined && filters.category !== null) {
       query = query.eq("category", filters.category);
     }
 

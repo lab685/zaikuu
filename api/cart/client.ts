@@ -96,8 +96,6 @@ export class CartClient {
       throw new Error(cartError.message);
     }
 
-    console.log('cartData is: ', cartData);
-
     // Get cart items with product details
     const { data: itemsData, error: itemsError } = await supabase
       .from("cart_items_detailed")
@@ -188,7 +186,6 @@ export class CartClient {
     if (!product.is_available || !product.is_active) {
       throw new Error("Product is not available");
     }
-    console.log("trying to add to cart");
     // Add or update item in cart
     const { error: itemError } = await supabase
       .from("cart_items")
@@ -434,7 +431,6 @@ export class CartClient {
     }
 
     const cart = await this.getCart(request.cart_id);
-    console.log("inside interace: cart is: ", cart);
 
     // Create order
     const { data: order, error: orderError } = await supabase
@@ -455,8 +451,6 @@ export class CartClient {
       })
       .select()
       .single();
-
-    console.log("successfuly placed orders");
 
     if (orderError) {
       console.log("orders error is : ", orderError);

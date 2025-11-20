@@ -2,6 +2,7 @@
 // NOTIFICATIONS API CLIENT
 // ==================================================================
 
+import { NotificationStatus } from "@/models";
 import type {
   CreateNotificationRequest,
   Notification,
@@ -30,11 +31,11 @@ export class NotificationsClient {
       .select("*")
       .eq("user_id", userId);
 
-    if (filters?.type) {
+    if (filters?.type !== undefined) {
       query = query.eq("type", filters.type);
     }
 
-    if (filters?.status) {
+    if (filters?.status !== undefined) {
       query = query.eq("status", filters.status);
     }
 
@@ -85,7 +86,7 @@ export class NotificationsClient {
       .insert([
         {
           ...request,
-          status: "unread",
+          status: NotificationStatus.UNREAD,
         },
       ])
       .select()
@@ -105,7 +106,7 @@ export class NotificationsClient {
   ): Promise<Notification> {
     const updateData: any = { ...request };
 
-    if (request.status === "read" && !request.read_at) {
+    if (request.status === NotificationStatus.READ && !request.read_at) {
       updateData.read_at = new Date().toISOString();
     }
 
@@ -143,11 +144,11 @@ export class NotificationsClient {
     const { error } = await supabase
       .from("notifications")
       .update({
-        status: "read",
+        status: NotificationStatus.READ,
         read_at: new Date().toISOString(),
       })
       .eq("user_id", userId)
-      .eq("status", "unread");
+      .eq("status", NotificationStatus.UNREAD);
 
     if (error) {
       throw new Error(
@@ -168,9 +169,13 @@ export class NotificationsClient {
 
     const stats = {
       total_notifications: data.length,
-      unread_count: data.filter((n) => n.status === "unread").length,
-      read_count: data.filter((n) => n.status === "read").length,
-      archived_count: data.filter((n) => n.status === "archived").length,
+      unread_count: data.filter((n) => n.status === NotificationStatus.UNREAD)
+        .length,
+      read_count: data.filter((n) => n.status === NotificationStatus.READ)
+        .length,
+      archived_count: data.filter(
+        (n) => n.status === NotificationStatus.ARCHIVED
+      ).length,
     };
 
     return stats;
@@ -196,8 +201,6 @@ export class NotificationsClient {
         `Failed to fetch notification preferences: ${error.message}`
       );
     }
-
-    console.log("get notification preferences Data: ", data);
     return data;
   }
 
@@ -313,12 +316,12 @@ export class NotificationsClient {
 
     // Token doesn't exist, create new one
     // Only deactivate OTHER tokens (not this one) for this user and platform
-    await supabase
-      .from("push_notification_tokens")
-      .update({ is_active: false })
-      .eq("user_id", userId)
-      .eq("platform", request.platform)
-      .neq("token", request.token); // Don't deactivate the token we're about to create
+    // await supabase
+    //   .from("push_notification_tokens")
+    //   .update({ is_active: false })
+    //   .eq("user_id", userId)
+    //   .eq("platform", request.platform)
+    //   .neq("token", request.token); // Don't deactivate the token we're about to create
 
     // Insert the new token
     const { data, error } = await supabase
@@ -381,7 +384,7 @@ export class NotificationsClient {
       title: request.title,
       body: request.body,
       data: request.data,
-      status: "unread" as const,
+      status: NotificationStatus.UNREAD,
     }));
 
     const { data, error } = await supabase
@@ -401,33 +404,6 @@ export class NotificationsClient {
       success_count: data.length,
       failure_count: request.user_ids.length - data.length,
       failed_user_ids: [],
-    };
-  }
-
-  // ===== REAL-TIME SUBSCRIPTIONS =====
-
-  subscribeToNotifications(
-    userId: string,
-    callback: (notification: Notification) => void
-  ) {
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          callback(payload.new as Notification);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
     };
   }
 }
