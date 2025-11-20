@@ -268,6 +268,7 @@ export class NotificationService {
 
   private handleNotificationAction(data: Record<string, any>): void {
     if (!data) return;
+    // We can use this data unless in app notification is generated from push notification.
 
     // Handle different notification types
     switch (data.type) {
@@ -297,6 +298,51 @@ export class NotificationService {
       default:
         console.log("Unknown notification type:", data.type);
     }
+  }
+
+  async handleInAppNotification(
+    notification: InAppNotification
+  ): Promise<void> {
+    console.log("[NotificationService] 📱 Handling in-app notification:", {
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+    });
+
+    // Check if notifications are enabled and not in quiet hours
+    if (!this.shouldShowNotification()) {
+      console.log(
+        "[NotificationService] In-app notification blocked by preferences or quiet hours"
+      );
+      return;
+    }
+
+    // Play haptic feedback
+    await this.playHapticFeedback();
+
+    // Create enhanced notification with tap handler
+    const enhancedNotification: InAppNotification = {
+      ...notification,
+      onPress: () => {
+        console.log(
+          "[NotificationService] 👆 In-app notification tapped:",
+          notification.id
+        );
+
+        // Handle notification tap action
+        if (notification.data) {
+          this.handleNotificationAction(notification.data);
+        }
+
+        // Call original onPress if provided
+        if (notification.onPress) {
+          notification.onPress();
+        }
+      },
+    };
+
+    // Show the in-app notification
+    this.showInAppNotification(enhancedNotification);
   }
 
   // ===== IN-APP NOTIFICATIONS =====

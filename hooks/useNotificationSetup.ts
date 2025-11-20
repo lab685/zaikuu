@@ -8,12 +8,14 @@ import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useCurrentUser } from "./useAuth";
+import { useRouter } from "expo-router";
 
 export function useNotificationSetup() {
   const { data: currentUser } = useCurrentUser();
   const isAuthenticated = !!currentUser?.user;
   const user = currentUser?.user;
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   useEffect(() => {
     if (isAuthenticated && user?.user_id) {
@@ -57,7 +59,7 @@ export function useNotificationSetup() {
               console.log(
                 "[useNotificationSetup] 📱 Showing global in-app notification"
               );
-              notificationService.showInAppNotification({
+              notificationService.handleInAppNotification({
                 id: notification.id,
                 type: notification.type,
                 title: notification.title,
@@ -67,10 +69,7 @@ export function useNotificationSetup() {
                 autoHide: true,
                 duration: 5000,
                 onPress: () => {
-                  console.log(
-                    "[useNotificationSetup] 👆 Global notification tapped:",
-                    notification.id
-                  );
+                  router.push(`/notification/${notification.id}`);
                 },
               });
             } catch (error) {
