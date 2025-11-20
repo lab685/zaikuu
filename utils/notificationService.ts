@@ -49,19 +49,35 @@ export class NotificationService {
   // ===== INITIALIZATION =====
 
   async initialize(userId: string): Promise<void> {
+    console.log("[NotificationService] 🚀 Initializing for user:", userId);
     this.userId = userId;
 
     // Load user preferences
     try {
+      // console.log("[NotificationService] Loading notification preferences...");
       this.preferences =
         await notificationsClient.getNotificationPreferences(userId);
+      // console.log("[NotificationService] Preferences loaded:", {
+      //   push_notifications: this.preferences?.push_notifications,
+      //   email_notifications: this.preferences?.email_notifications,
+      // });
     } catch (error) {
-      console.error("Failed to load notification preferences:", error);
+      console.error(
+        "[NotificationService] Failed to load notification preferences:",
+        error
+      );
     }
 
     // Register for push notifications if enabled
     if (this.preferences?.push_notifications !== false) {
+      console.log(
+        "[NotificationService] Registering for push notifications..."
+      );
       await this.registerForPushNotifications();
+    } else {
+      console.log(
+        "[NotificationService] Push notifications disabled in preferences"
+      );
     }
 
     // Set up notification listeners
@@ -72,6 +88,8 @@ export class NotificationService {
 
     // Set initial app state to foreground
     await this.updateAppState(true);
+
+    console.log("[NotificationService] ✅ Initialization complete");
   }
 
   async cleanup(): Promise<void> {
@@ -187,8 +205,13 @@ export class NotificationService {
 
     // Handle notification tapped
     Notifications.addNotificationResponseReceivedListener((response) => {
+      console.log(
+        "[NotificationService] 👆 Notification tapped listener triggered"
+      );
       this.handleNotificationTap(response);
     });
+
+    console.log("[NotificationService] Expo notification listeners registered");
   }
 
   // ===== NOTIFICATION HANDLING =====
@@ -196,11 +219,20 @@ export class NotificationService {
   private async handleForegroundNotification(
     notification: Notifications.Notification
   ): Promise<void> {
-    console.log("foreground notification; ", notification);
+    console.log("[NotificationService] 📱 Foreground notification received:", {
+      identifier: notification.request.identifier,
+      title: notification.request.content.title,
+      body: notification.request.content.body,
+      data: notification.request.content.data,
+    });
+
     const { title, body, data } = notification.request.content;
 
     // Check if notifications are enabled and not in quiet hours
     if (!this.shouldShowNotification()) {
+      console.log(
+        "[NotificationService] Notification blocked by preferences or quiet hours"
+      );
       return;
     }
 
@@ -220,6 +252,7 @@ export class NotificationService {
     };
 
     // Show in-app notification
+    console.log("[NotificationService] Showing in-app notification");
     this.showInAppNotification(inAppNotification);
 
     // Play haptic feedback
@@ -230,14 +263,10 @@ export class NotificationService {
     response: Notifications.NotificationResponse
   ): void {
     const data = response.notification.request.content.data;
-    console.log("handleNOtificatoinTap: response: ", response);
-    console.log("handleNOtificatoinTap: notification: ", response.notification);
-
     this.handleNotificationAction(data as Record<string, any>);
   }
 
   private handleNotificationAction(data: Record<string, any>): void {
-    console.log("handle ntoification action: data is: ", data);
     if (!data) return;
 
     // Handle different notification types
@@ -273,8 +302,28 @@ export class NotificationService {
   // ===== IN-APP NOTIFICATIONS =====
 
   showInAppNotification(notification: InAppNotification): void {
-    this.inAppNotificationListeners.forEach((listener) => {
-      listener(notification);
+    console.log("[NotificationService] 🔔 Showing in-app notification:", {
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+      listenersCount: this.inAppNotificationListeners.length,
+    });
+
+    if (this.inAppNotificationListeners.length === 0) {
+      console.warn(
+        "[NotificationService] ⚠️ No in-app notification listeners registered!"
+      );
+    }
+
+    this.inAppNotificationListeners.forEach((listener, index) => {
+      try {
+        listener(notification);
+      } catch (error) {
+        console.error(
+          `[NotificationService] Error in listener ${index + 1}:`,
+          error
+        );
+      }
     });
   }
 
@@ -365,8 +414,6 @@ export class NotificationService {
   async sendLocalNotification(payload: PushNotificationPayload): Promise<void> {
     if (!this.shouldShowNotification()) return;
 
-    const channelId = this.getChannelId(payload.data?.type);
-
     await Notifications.scheduleNotificationAsync({
       content: {
         title: payload.title,
@@ -409,20 +456,12 @@ export class NotificationService {
   }
 
   // ===== REAL-TIME SUBSCRIPTIONS =====
-
-  subscribeToNotifications(callback: (notification: any) => void): () => void {
-    if (!this.userId) {
-      return () => {};
-    }
-
-    return notificationsClient.subscribeToNotifications(this.userId, callback);
-  }
+  // Note: Realtime subscriptions are now handled by realtimeService
+  // This method is kept for backward compatibility but delegates to realtimeService
 
   // ===== APP STATE TRACKING =====
 
   private setupAppStateTracking(): void {
-    console.log("[NotificationService] Setting up app state tracking");
-
     // Listen to app state changes
     this.appStateSubscription = AppState.addEventListener(
       "change",

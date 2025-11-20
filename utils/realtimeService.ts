@@ -205,16 +205,40 @@ class RealtimeService {
           "postgres_changes",
           config,
           (payload: RealtimePostgresChangesPayload<any>) => {
+            console.log(
+              `[RealtimeService] 🔔 Received event on channel ${channelKey}:`,
+              {
+                eventType: payload.eventType,
+                table: payload.table,
+                schema: payload.schema,
+                new: payload.new,
+                old: payload.old,
+              }
+            );
+
             // Call all registered callbacks for this channel
             const callbacks = this.callbacks.get(channelKey);
             if (callbacks) {
-              callbacks.forEach((cb) => cb(payload));
+              callbacks.forEach((cb) => {
+                try {
+                  cb(payload);
+                } catch (error) {
+                  console.error(
+                    `[RealtimeService] Error in callback for ${channelKey}:`,
+                    error
+                  );
+                }
+              });
+            } else {
+              console.warn(
+                `[RealtimeService] No callbacks registered for ${channelKey}`
+              );
             }
           }
         )
-        .subscribe((status: string) => {
-          console.log(`[Realtime] Channel ${channelKey} status:`, status);
-        });
+        .subscribe();
+    } else {
+      console.log(`[RealtimeService] Reusing existing channel: ${channelKey}`);
     }
 
     // Add callback to the set
@@ -225,6 +249,7 @@ class RealtimeService {
 
     // Return unsubscribe function
     return () => {
+      console.log(`[RealtimeService] Unsubscribe called for ${channelKey}`);
       const callbacks = this.callbacks.get(channelKey);
       if (callbacks) {
         callbacks.delete(callback);
@@ -236,7 +261,7 @@ class RealtimeService {
             supabase.removeChannel(channel);
             this.channels.delete(channelKey);
             this.callbacks.delete(channelKey);
-            console.log(`[Realtime] Removed channel ${channelKey}`);
+            console.log(`[RealtimeService] 🗑️ Removed channel ${channelKey}`);
           }
         }
       }

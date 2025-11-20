@@ -58,10 +58,4 @@ export interface INotificationsClient {
   createBatchNotifications: (
     request: NotificationBatchRequest
   ) => Promise<NotificationBatchResponse>;
-
-  // real time subscriptions
-  subscribeToNotifications: (
-    userId: string,
-    callback: (notification: Notification) => void
-  ) => () => void;
 }

@@ -406,33 +406,6 @@ export class NotificationsClient {
       failed_user_ids: [],
     };
   }
-
-  // ===== REAL-TIME SUBSCRIPTIONS =====
-
-  subscribeToNotifications(
-    userId: string,
-    callback: (notification: Notification) => void
-  ) {
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          callback(payload.new as Notification);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }
 }
 
 export const notificationsClient = new NotificationsClient();

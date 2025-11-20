@@ -59,7 +59,7 @@ export function useOrder(orderId: string) {
         queryClient.invalidateQueries({
           queryKey: ["orders", orderId],
         });
-      },
+      }
     );
 
     return () => {
@@ -141,7 +141,7 @@ export function useBuyerOrders(buyerId: string, status?: OrderStatus) {
         queryClient.invalidateQueries({
           queryKey: ["orders", "buyer", buyerId],
         });
-      },
+      }
     );
 
     return () => {
@@ -175,7 +175,7 @@ export function useVendorOrders(sellerId: string, status?: OrderStatus) {
         queryClient.invalidateQueries({
           queryKey: ["dashboard", "vendor", sellerId],
         });
-      },
+      }
     );
 
     return () => {
@@ -212,7 +212,7 @@ export function usePendingOrders(sellerId: string) {
         queryClient.invalidateQueries({
           queryKey: ["dashboard", "vendor", sellerId],
         });
-      },
+      }
     );
 
     return () => {
@@ -231,7 +231,7 @@ export function useOrderStats(
   userId: string,
   userType: "buyer" | "seller",
   dateFrom?: string,
-  dateTo?: string,
+  dateTo?: string
 ) {
   return useQuery({
     queryKey: ["orders", "stats", userId, userType, { dateFrom, dateTo }],
@@ -260,7 +260,7 @@ export function useVendorDashboardStats(sellerId: string) {
         queryClient.invalidateQueries({
           queryKey: ["orders", "stats", sellerId],
         });
-      },
+      }
     );
 
     return () => {
@@ -278,14 +278,14 @@ export function useVendorDashboardStats(sellerId: string) {
 // Real-time hooks
 export function useOrderUpdatesSubscription(
   sellerId: string,
-  onUpdate: (payload: any) => void,
+  onUpdate: (payload: any) => void
 ) {
   return useQuery({
     queryKey: ["orders", "subscription", sellerId],
     queryFn: () => {
       const subscription = ordersClient.subscribeToOrderUpdates(
         sellerId,
-        onUpdate,
+        onUpdate
       );
       return subscription;
     },
@@ -298,14 +298,14 @@ export function useOrderUpdatesSubscription(
 
 export function useOrderStatusSubscription(
   orderId: string,
-  onUpdate: (payload: any) => void,
+  onUpdate: (payload: any) => void
 ) {
   return useQuery({
     queryKey: ["orders", "status-subscription", orderId],
     queryFn: () => {
       const subscription = ordersClient.subscribeToOrderStatus(
         orderId,
-        onUpdate,
+        onUpdate
       );
       return subscription;
     },
@@ -321,7 +321,7 @@ export function useVendorAnalytics(
   sellerId: string,
   period: TimePeriod = "month",
   customDateFrom?: string,
-  customDateTo?: string,
+  customDateTo?: string
 ) {
   return useQuery({
     queryKey: [
@@ -336,7 +336,7 @@ export function useVendorAnalytics(
         sellerId,
         period,
         customDateFrom,
-        customDateTo,
+        customDateTo
       ),
     enabled: !!sellerId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -347,7 +347,7 @@ export function useEarningsBreakdown(
   sellerId: string,
   period: TimePeriod = "month",
   dateFrom?: string,
-  dateTo?: string,
+  dateTo?: string
 ) {
   return useQuery({
     queryKey: ["analytics", "earnings", sellerId, period, { dateFrom, dateTo }],
@@ -355,13 +355,13 @@ export function useEarningsBreakdown(
       const range = ordersClient.getDateRangeForPeriod(
         period,
         dateFrom,
-        dateTo,
+        dateTo
       );
       return ordersClient.getEarningsBreakdown(
         sellerId,
         period,
         range.from,
-        range.to,
+        range.to
       );
     },
     enabled: !!sellerId,
@@ -373,7 +373,7 @@ export function useSalesAnalytics(
   sellerId: string,
   period: TimePeriod = "month",
   dateFrom?: string,
-  dateTo?: string,
+  dateTo?: string
 ) {
   return useQuery({
     queryKey: ["analytics", "sales", sellerId, period, { dateFrom, dateTo }],
@@ -381,13 +381,13 @@ export function useSalesAnalytics(
       const range = ordersClient.getDateRangeForPeriod(
         period,
         dateFrom,
-        dateTo,
+        dateTo
       );
       return ordersClient.getSalesAnalytics(
         sellerId,
         period,
         range.from,
-        range.to,
+        range.to
       );
     },
     enabled: !!sellerId,
@@ -398,7 +398,7 @@ export function useSalesAnalytics(
 export function useProductAnalytics(
   sellerId: string,
   dateFrom?: string,
-  dateTo?: string,
+  dateTo?: string
 ) {
   return useQuery({
     queryKey: ["analytics", "products", sellerId, { dateFrom, dateTo }],
@@ -417,7 +417,7 @@ export function useProductAnalytics(
 export function usePerformanceMetrics(
   sellerId: string,
   dateFrom?: string,
-  dateTo?: string,
+  dateTo?: string
 ) {
   return useQuery({
     queryKey: ["analytics", "performance", sellerId, { dateFrom, dateTo }],
@@ -453,7 +453,7 @@ export function useGenerateReport() {
         reportType,
         period,
         customDateFrom,
-        customDateTo,
+        customDateTo
       ),
   });
 }
@@ -462,7 +462,7 @@ export function useGenerateReport() {
 export function useOrderSearch(
   sellerId: string,
   searchQuery: string,
-  filters?: OrderSearchFilters,
+  filters?: OrderSearchFilters
 ) {
   return useQuery({
     queryKey: ["orders", "search", sellerId, searchQuery, filters],
@@ -480,7 +480,7 @@ export function useOrderSearch(
 
 export function useOrderPatterns(
   sellerId: string,
-  period: TimePeriod = "month",
+  period: TimePeriod = "month"
 ) {
   return useQuery({
     queryKey: ["analytics", "patterns", sellerId, period],
@@ -503,10 +503,11 @@ export function useOrderPatterns(
           satisfaction: analytics.performance.customer_satisfaction,
           completionRate: analytics.performance.completion_rate,
         },
-        revenueGrowth: analytics.products.category_performance.reduce(
-          (sum, cat) => sum + cat.growth_rate,
-          0,
-        ) / analytics.products.category_performance.length,
+        revenueGrowth:
+          analytics.products.category_performance.reduce(
+            (sum, cat) => sum + cat.growth_rate,
+            0
+          ) / analytics.products.category_performance.length,
       };
 
       return patterns;
