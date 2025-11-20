@@ -316,12 +316,12 @@ export class NotificationsClient {
 
     // Token doesn't exist, create new one
     // Only deactivate OTHER tokens (not this one) for this user and platform
-    await supabase
-      .from("push_notification_tokens")
-      .update({ is_active: false })
-      .eq("user_id", userId)
-      .eq("platform", request.platform)
-      .neq("token", request.token); // Don't deactivate the token we're about to create
+    // await supabase
+    //   .from("push_notification_tokens")
+    //   .update({ is_active: false })
+    //   .eq("user_id", userId)
+    //   .eq("platform", request.platform)
+    //   .neq("token", request.token); // Don't deactivate the token we're about to create
 
     // Insert the new token
     const { data, error } = await supabase
