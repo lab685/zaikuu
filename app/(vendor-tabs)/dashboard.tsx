@@ -1,4 +1,3 @@
-import { OrderWithDetails } from "@/api/orders/interfaces";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
@@ -13,6 +12,7 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
+import type { OrderWithDetails } from "@/models";
 import { NotificationType, OrderStatus, OrderStatusLabels } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
@@ -129,7 +129,7 @@ function VendorDashboard() {
               id: `order-update-${payload.new.id}`,
               type: NotificationType.ORDER_UPDATE,
               title: "Order Status Updated",
-              body: `Order #${payload.new.id.slice(-6)} is now ${payload.new.order_status.replace("_", " ")}`,
+              body: `Order #${payload.new.id.slice(-6)} is now ${OrderStatusLabels[payload.new.order_status as OrderStatus] || "Updated"}`,
               timestamp: new Date().toISOString(),
               data: { order_id: payload.new.id },
               onPress: () => router.push(`/order/${payload.new.id}`),
@@ -178,7 +178,7 @@ function VendorDashboard() {
       // Refresh data after update
       refetchOrders();
       refetchStats();
-    } catch (error) {
+    } catch {
       Toast.show({
         type: "error",
         text1: "Update Failed",
@@ -274,7 +274,7 @@ function VendorDashboard() {
                 />
                 <StatsCard
                   title="Revenue"
-                  value={`$${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
+                  value={`₹${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
                   icon="cash"
                   color="#10B981"
                 />
@@ -286,7 +286,7 @@ function VendorDashboard() {
                 />
                 <StatsCard
                   title="Avg Order"
-                  value={`$${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
+                  value={`₹${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
                   icon="trending-up"
                   color="#8B5CF6"
                 />
@@ -464,7 +464,7 @@ function OrderCard({
             {order.buyer?.first_name} {order.buyer?.last_name} • {timeAgo}
           </Text>
           <Text className="text-sm" style={{ color: colors.textSecondary }}>
-            {itemsCount} item{itemsCount !== 1 ? "s" : ""} • $
+            {itemsCount} item{itemsCount !== 1 ? "s" : ""} • ₹
             {order.total_amount.toFixed(2)}
           </Text>
         </View>

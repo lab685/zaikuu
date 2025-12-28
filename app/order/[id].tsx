@@ -292,11 +292,11 @@ export default function OrderDetailScreen() {
                   {item.product?.name}
                 </ThemedText>
                 <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Qty: {item.quantity} × ${item.unit_price.toFixed(2)}
+                  Qty: {item.quantity} × ₹{item.unit_price.toFixed(2)}
                 </ThemedText>
               </View>
               <ThemedText className="font-semibold">
-                ${item.item_total.toFixed(2)}
+                ₹{item.item_total.toFixed(2)}
               </ThemedText>
             </View>
           ))}
@@ -310,15 +310,15 @@ export default function OrderDetailScreen() {
           <View className="gap-y-2">
             <View className="flex-row justify-between">
               <ThemedText>Subtotal</ThemedText>
-              <ThemedText>${order.subtotal.toFixed(2)}</ThemedText>
+              <ThemedText>₹{order.subtotal.toFixed(2)}</ThemedText>
             </View>
             <View className="flex-row justify-between">
               <ThemedText>Delivery Fee</ThemedText>
-              <ThemedText>${order.delivery_fee.toFixed(2)}</ThemedText>
+              <ThemedText>₹{order.delivery_fee.toFixed(2)}</ThemedText>
             </View>
             <View className="flex-row justify-between">
               <ThemedText>Tax</ThemedText>
-              <ThemedText>${order.tax_amount.toFixed(2)}</ThemedText>
+              <ThemedText>₹{order.tax_amount.toFixed(2)}</ThemedText>
             </View>
             <View
               className="flex-row justify-between border-t pt-2"
@@ -326,7 +326,7 @@ export default function OrderDetailScreen() {
             >
               <ThemedText className="font-semibold text-lg">Total</ThemedText>
               <ThemedText className="font-semibold text-lg">
-                ${order.total_amount.toFixed(2)}
+                ₹{order.total_amount.toFixed(2)}
               </ThemedText>
             </View>
           </View>

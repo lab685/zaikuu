@@ -1,9 +1,3 @@
-import type {
-  OrderSearchFilters,
-  OrderWithDetails,
-  TimePeriod,
-} from "@/api/orders/interfaces";
-import { OrderDetailModal } from "@/components/OrderDetailModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useCurrentUser } from "@/hooks";
@@ -14,8 +8,15 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
+import type {
+  OrderItemWithProduct,
+  OrderSearchFilters,
+  OrderWithDetails,
+  TimePeriod,
+} from "@/models";
 import { OrderStatus, UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
@@ -41,24 +42,19 @@ export default function VendorOrders() {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("month");
   const [showFilters, setShowFilters] = useState(false);
-  const [dateRange, setDateRange] = useState<{
+  const [dateRange] = useState<{
     from?: string;
     to?: string;
   }>({});
-  const [selectedOrder, setSelectedOrder] = useState<OrderWithDetails | null>(
-    null
-  );
-  const [showOrderDetail, setShowOrderDetail] = useState(false);
 
   const tintColor = useThemeColor({}, "tint");
   const textColor = useThemeColor({}, "text");
+  const router = useRouter();
 
   // Always call hooks first, before any conditional returns
-  const {
-    data: orders = [],
-    isLoading: ordersLoading,
-    error: ordersError,
-  } = useVendorOrders(user?.user_id || "");
+  const { data: orders = [], isLoading: ordersLoading } = useVendorOrders(
+    user?.user_id || ""
+  );
 
   const { data: analytics, isLoading: analyticsLoading } = useVendorAnalytics(
     user?.user_id || "",
@@ -70,8 +66,8 @@ export default function VendorOrders() {
   const generateReport = useGenerateReport();
   const exportOrders = useOrderExport();
 
-  // Build search filters
-  const searchFilters = useMemo((): OrderSearchFilters => {
+  // Build search filters (for reference, not currently used)
+  useMemo((): OrderSearchFilters => {
     if (!user?.user_id) return {};
 
     const filters: OrderSearchFilters = {
@@ -89,13 +85,13 @@ export default function VendorOrders() {
     if (activeTab !== "all") {
       switch (activeTab) {
         case "pending":
-          filters.status = "initiated";
+          filters.status = OrderStatus.INITIATED;
           break;
         case "completed":
-          filters.status = "delivered";
+          filters.status = OrderStatus.DELIVERED;
           break;
         case "cancelled":
-          filters.status = "cancelled";
+          filters.status = OrderStatus.CANCELLED;
           break;
       }
     }
@@ -132,21 +128,23 @@ export default function VendorOrders() {
         case "pending":
           filtered = filtered.filter((order) =>
             [
-              "initiated",
-              "confirmed",
-              "preparing",
-              "out_for_delivery",
+              OrderStatus.INITIATED,
+              OrderStatus.CONFIRMED,
+              OrderStatus.PREPARING,
+              OrderStatus.OUT_FOR_DELIVERY,
             ].includes(order.order_status)
           );
           break;
         case "completed":
           filtered = filtered.filter(
-            (order) => order.order_status === "delivered"
+            (order) => order.order_status === OrderStatus.DELIVERED
           );
           break;
         case "cancelled":
           filtered = filtered.filter((order) =>
-            ["cancelled", "rejected"].includes(order.order_status)
+            [OrderStatus.CANCELLED, OrderStatus.REJECTED].includes(
+              order.order_status
+            )
           );
           break;
       }
@@ -162,7 +160,7 @@ export default function VendorOrders() {
         case "amount":
           return b.total_amount - a.total_amount;
         case "status":
-          return a.order_status.localeCompare(b.order_status);
+          return String(a.order_status).localeCompare(String(b.order_status));
         default:
           return 0;
       }
@@ -174,9 +172,11 @@ export default function VendorOrders() {
   const handleExportReport = async (
     reportType: "earnings" | "sales" | "products" | "performance"
   ) => {
+    if (!user?.user_id) return;
+
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user?.id,
+        sellerId: user.user_id,
         reportType,
         period: selectedPeriod,
         customDateFrom: dateRange.from,
@@ -190,9 +190,9 @@ Period: ${selectedPeriod}
 Generated: ${new Date(report.generated_at).toLocaleDateString()}
 
 Summary:
-- Total Revenue: $${report.summary.total_revenue.toFixed(2)}
+- Total Revenue: ₹${report.summary.total_revenue.toFixed(2)}
 - Total Orders: ${report.summary.total_orders}
-- Average Order Value: $${report.summary.average_order_value.toFixed(2)}
+- Average Order Value: ₹${report.summary.average_order_value.toFixed(2)}
 - Top Product: ${report.summary.top_product}
 - Best Day: ${report.summary.best_day}
 
@@ -203,7 +203,7 @@ Full report data available in app.
         message: reportContent,
         title: `ZaiKuu ${reportType} Report`,
       });
-    } catch (err) {
+    } catch {
       Alert.alert(
         "Export Error",
         "Failed to generate report. Please try again."
@@ -222,25 +222,24 @@ Full report data available in app.
         message: exportData.content,
         title: `Order Export - ${exportData.filename}`,
       });
-    } catch (err) {
+    } catch {
       Alert.alert("Export Error", "Failed to export orders. Please try again.");
     }
   };
 
   const handleOrderPress = (order: OrderWithDetails) => {
-    setSelectedOrder(order);
-    setShowOrderDetail(true);
+    router.push(`/vendor/order-detail?orderId=${order.id}`);
   };
 
   const getStatusColor = (status: OrderStatus) => {
     switch (status) {
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "#10B981"; // green
-      case "cancelled":
-      case "rejected":
+      case OrderStatus.CANCELLED:
+      case OrderStatus.REJECTED:
         return "#EF4444"; // red
-      case "preparing":
-      case "out_for_delivery":
+      case OrderStatus.PREPARING:
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "#F59E0B"; // amber
       default:
         return "#6B7280"; // gray
@@ -249,22 +248,22 @@ Full report data available in app.
 
   const getStatusText = (status: OrderStatus) => {
     switch (status) {
-      case "initiated":
+      case OrderStatus.INITIATED:
         return "New Order";
-      case "confirmed":
+      case OrderStatus.CONFIRMED:
         return "Confirmed";
-      case "preparing":
+      case OrderStatus.PREPARING:
         return "Preparing";
-      case "out_for_delivery":
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "Out for Delivery";
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "Delivered";
-      case "cancelled":
+      case OrderStatus.CANCELLED:
         return "Cancelled";
-      case "rejected":
+      case OrderStatus.REJECTED:
         return "Rejected";
       default:
-        return status;
+        return String(status);
     }
   };
 
@@ -295,7 +294,7 @@ Full report data available in app.
         </View>
         <View className="items-end">
           <ThemedText className="font-bold text-lg">
-            ${order.total_amount.toFixed(2)}
+            ₹{order.total_amount.toFixed(2)}
           </ThemedText>
           <View
             className="px-2 py-1 rounded-full"
@@ -331,7 +330,10 @@ Full report data available in app.
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
             {order.items
               .slice(0, 2)
-              .map((item) => `${item.quantity}x ${item.product?.name}`)
+              .map(
+                (item: OrderItemWithProduct) =>
+                  `${item.quantity}x ${item.product?.name}`
+              )
               .join(", ")}
             {order.items.length > 2 && ` +${order.items.length - 2} more`}
           </ThemedText>
@@ -393,7 +395,7 @@ Full report data available in app.
                   Gross Revenue
                 </ThemedText>
                 <ThemedText className="font-semibold">
-                  ${analytics.earnings.gross_revenue.toFixed(2)}
+                  ₹{analytics.earnings.gross_revenue.toFixed(2)}
                 </ThemedText>
               </View>
               <View className="flex-row justify-between">
@@ -401,13 +403,13 @@ Full report data available in app.
                   Platform Fee
                 </ThemedText>
                 <ThemedText className="text-red-500">
-                  -${analytics.earnings.platform_fee.toFixed(2)}
+                  -₹{analytics.earnings.platform_fee.toFixed(2)}
                 </ThemedText>
               </View>
               <View className="flex-row justify-between border-t border-gray-200 dark:border-gray-700 pt-2">
                 <ThemedText className="font-semibold">Net Earnings</ThemedText>
                 <ThemedText className="font-bold text-green-500">
-                  ${analytics.earnings.net_earnings.toFixed(2)}
+                  ₹{analytics.earnings.net_earnings.toFixed(2)}
                 </ThemedText>
               </View>
             </View>
@@ -431,7 +433,7 @@ Full report data available in app.
                 Average Order Value
               </ThemedText>
               <ThemedText className="font-semibold">
-                ${analytics.earnings.average_order_value.toFixed(2)}
+                ₹{analytics.earnings.average_order_value.toFixed(2)}
               </ThemedText>
             </View>
           </View>
@@ -458,7 +460,7 @@ Full report data available in app.
                       </ThemedText>
                     </View>
                     <ThemedText className="font-semibold">
-                      ${product.total_revenue.toFixed(2)}
+                      ₹{product.total_revenue.toFixed(2)}
                     </ThemedText>
                   </View>
                 ))}
@@ -709,15 +711,6 @@ Full report data available in app.
         )}
 
         {/* Order Detail Modal */}
-        <OrderDetailModal
-          visible={showOrderDetail}
-          order={selectedOrder}
-          onClose={() => {
-            setShowOrderDetail(false);
-            setSelectedOrder(null);
-          }}
-          isVendor={true}
-        />
       </ThemedView>
     </SafeAreaView>
   );

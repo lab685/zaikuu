@@ -11,10 +11,10 @@ import type {
   TimePeriod,
   UpdateOrderStatusRequest,
 } from "@/models/ordersModels";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
 import { realtimeService } from "@/utils/realtimeService";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
@@ -76,6 +76,9 @@ export function useOrder(orderId: string) {
     cacheTTL: 30, // Cache for 30 minutes
   });
 }
+
+// Alias for useOrder for consistency with naming conventions
+export const useOrderById = useOrder;
 
 export function useOrders(filters?: OrderSearchFilters) {
   return useQuery({

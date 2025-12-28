@@ -262,7 +262,7 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
               </ThemedText>
             </View>
             <ThemedText className="text-xl font-bold">
-              ${earnings.gross_revenue.toFixed(2)}
+              ₹{earnings.gross_revenue.toFixed(2)}
             </ThemedText>
           </View>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
@@ -283,7 +283,7 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
               </ThemedText>
             </View>
             <ThemedText className="text-xl font-bold text-red-600">
-              -${earnings.platform_fee.toFixed(2)}
+              -₹{earnings.platform_fee.toFixed(2)}
             </ThemedText>
           </View>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
@@ -308,7 +308,7 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
               className="text-2xl font-bold"
               style={{ color: colors.tint }}
             >
-              ${earnings.net_earnings.toFixed(2)}
+              ₹{earnings.net_earnings.toFixed(2)}
             </ThemedText>
           </View>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
@@ -326,7 +326,7 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
           />
           <StatsCard
             title="Avg Order Value"
-            value={`$${earnings.average_order_value.toFixed(2)}`}
+            value={`₹${earnings.average_order_value.toFixed(2)}`}
             icon="trending-up"
             color="#10B981"
           />
@@ -409,7 +409,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
                 <View className="flex-row items-center">
                   <ThemedText className="mr-2">{hour.orders} orders</ThemedText>
                   <ThemedText className="font-bold">
-                    ${hour.revenue.toFixed(2)}
+                    ₹{hour.revenue.toFixed(2)}
                   </ThemedText>
                 </View>
               </View>
@@ -438,7 +438,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
                 <View className="flex-row items-center">
                   <ThemedText className="mr-2">{day.orders} orders</ThemedText>
                   <ThemedText className="font-bold">
-                    ${day.revenue.toFixed(2)}
+                    ₹{day.revenue.toFixed(2)}
                   </ThemedText>
                 </View>
               </View>
@@ -495,7 +495,7 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
                 </View>
                 <View className="items-end">
                   <ThemedText className="font-bold">
-                    ${product.total_revenue.toFixed(2)}
+                    ₹{product.total_revenue.toFixed(2)}
                   </ThemedText>
                   <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
                     {product.units_sold} sold
@@ -530,10 +530,10 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
               </View>
               <View className="items-end">
                 <ThemedText className="font-bold">
-                  ${category.total_revenue.toFixed(2)}
+                  ₹{category.total_revenue.toFixed(2)}
                 </ThemedText>
                 <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                  Avg: ${category.average_order_value.toFixed(2)}
+                  Avg: ₹{category.average_order_value.toFixed(2)}
                 </ThemedText>
               </View>
             </View>
