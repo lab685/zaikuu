@@ -113,8 +113,17 @@ export interface ProductDetails {
 
 export interface Review {
   id: string;
+  order_id?: string; // Required for product reviews
+  product_id?: string; // Present for product reviews (mutually exclusive with store_id)
+  store_id?: string; // Present for store reviews (mutually exclusive with product_id)
+  buyer_id: string;
+  seller_id: string;
   user_name: string;
-  rating: number;
-  comment: string;
+  rating: number; // 0-10 scale
+  comment: string; // Maps to review_text in DB
+  seller_response?: string; // Store owner can respond
+  helpful_votes?: number;
+  is_active?: boolean;
   created_at: string;
+  updated_at?: string;
 }

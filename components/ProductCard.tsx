@@ -1,5 +1,6 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Product, ProductWithStore } from "@/models/productsModels";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -7,15 +8,14 @@ import { Dimensions, TouchableOpacity, View } from "react-native";
 import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { Product } from "@/models/productsModels";
 
 const { width } = Dimensions.get("window");
 const cardWidth = (width - 48) / 2; // 2 columns with padding
 
 interface ProductCardProps {
-  product: Product;
-  onPress: (product: Product) => void;
-  onAddToCart?: (product: Product) => void;
+  product: Product | ProductWithStore;
+  onPress: (product: Product | ProductWithStore) => void;
+  onAddToCart?: (product: Product | ProductWithStore) => void;
   index: number;
 }
 
@@ -57,9 +57,8 @@ export function ProductCard({
 
             {/* Stock Status Badge */}
             <View
-              className={`absolute top-2 right-2 px-2 py-1 rounded-full ${
-                product.is_available ? "bg-green-500" : "bg-red-500"
-              }`}
+              className={`absolute top-2 right-2 px-2 py-1 rounded-full ${product.is_available ? "bg-green-500" : "bg-red-500"
+                }`}
             >
               <ThemedText className="text-white text-xs font-medium">
                 {product.is_available ? "In Stock" : "Out of Stock"}
@@ -89,9 +88,8 @@ export function ProductCard({
               {product.name}
             </ThemedText>
 
-            {/* TODO: thing whether to show store ower name of sotre name and fetch that data */}
             <ThemedText className="text-xs opacity-60 mb-2">
-              by {product.store_id}
+              by {(product as ProductWithStore).store?.name || "Store"}
             </ThemedText>
 
             <View className="flex-row items-center justify-between">

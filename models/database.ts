@@ -154,8 +154,9 @@ export interface OrderStatusHistory extends BaseEntityWithoutUpdate {
 
 // Reviews table
 export interface Review extends BaseEntity {
-  order_id: string;
-  product_id: string;
+  order_id?: string; // Required for product reviews
+  product_id?: string; // Present for product reviews (mutually exclusive with store_id)
+  store_id?: string; // Present for store reviews (mutually exclusive with product_id)
   buyer_id: string;
   seller_id: string;
   rating: number; // 0-10 scale

@@ -28,3 +28,6 @@ export * from "./useNotifications";
 
 // Cart hooks
 export * from "./useCart";
+
+// Review hooks
+export * from "./useReviews";

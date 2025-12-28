@@ -74,12 +74,14 @@ export interface StoreListItem {
   id: string;
   name: string;
   address: string;
+  category: StoreCategory;
   store_images: string[];
   average_rating: number;
   total_reviews: number;
   opening_time: string;
   closing_time: string;
   is_open: boolean;
+  is_active: boolean;
   distance?: number;
   estimated_delivery_time?: number;
 }
@@ -113,8 +115,17 @@ interface Product {
 
 interface Review {
   id: string;
-  rating: number;
+  order_id?: string; // Required for product reviews
+  product_id?: string; // Present for product reviews (mutually exclusive with store_id)
+  store_id?: string; // Present for store reviews (mutually exclusive with product_id)
+  buyer_id: string;
+  seller_id: string;
+  rating: number; // 0-10 scale
   review_text?: string;
-  buyer_name: string;
+  buyer_name?: string; // Joined from users table
+  seller_response?: string; // Store owner can respond
+  helpful_votes?: number;
+  is_active?: boolean;
   created_at: string;
+  updated_at?: string;
 }

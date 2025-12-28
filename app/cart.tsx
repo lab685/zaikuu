@@ -142,6 +142,7 @@ export default function CartScreen() {
       item={item}
       onUpdateQuantity={updateQuantity}
       onRemoveItem={removeItem}
+      storeName={cartData?.store?.name}
     />
   );
 

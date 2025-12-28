@@ -22,9 +22,9 @@ import {
   View,
 } from "react-native";
 
-const { width, height } = Dimensions.get("window");
+import { ProductDetails } from "@/models/productsModels";
 
-import { ProductDetails, Review } from "@/models/productsModels";
+const { width, height } = Dimensions.get("window");
 
 //TODO: product details api
 
@@ -186,7 +186,9 @@ export default function ProductDetailScreen() {
   };
 
   const handleViewVendor = () => {
-    router.push(`/vendor/${product.vendor_id}`);
+    if (productData?.store_id) {
+      router.push(`/vendor/${productData.store_id}`);
+    }
   };
 
   const toggleCustomization = (customization: string) => {
