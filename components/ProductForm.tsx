@@ -1,18 +1,19 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { PRODUCT_CATEGORIES } from "@/helpers/productCategories";
 import { ProductCategoryEnum } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   Switch,
   Text,
   TextInput,
   TouchableOpacity,
-  Image,
   View,
 } from "react-native";
 import { ImagePickerSheet } from "./ImagePickerSheet";
@@ -23,6 +24,7 @@ interface ProductFormData {
   category: ProductCategoryEnum;
   price: string;
   discount_percentage: string;
+  is_available: boolean;
   is_promoted: boolean;
   product_images: string[];
 }
@@ -37,21 +39,6 @@ interface ProductFormProps {
   onImageSelected?: (uri: string, type: string, name: string) => void;
   onDeleteImage?: (imageUrl: string) => void;
 }
-
-const PRODUCT_CATEGORIES = [
-  { key: ProductCategoryEnum.FOOD, label: "Food" },
-  { key: ProductCategoryEnum.BEVERAGES, label: "Beverages" },
-  { key: ProductCategoryEnum.SNACKS, label: "Snacks" },
-  { key: ProductCategoryEnum.DESSERTS, label: "Desserts" },
-  { key: ProductCategoryEnum.GROCERIES, label: "Groceries" },
-  { key: ProductCategoryEnum.MEDICINES, label: "Medicines" },
-  { key: ProductCategoryEnum.STATIONERY, label: "Stationery" },
-  { key: ProductCategoryEnum.CLOTHING, label: "Clothing" },
-  { key: ProductCategoryEnum.ELECTRONICS, label: "Electronics" },
-  { key: ProductCategoryEnum.BOOKS, label: "Books" },
-  { key: ProductCategoryEnum.ACCESSORIES, label: "Accessories" },
-  { key: ProductCategoryEnum.OTHER, label: "Other" },
-];
 
 export function ProductForm({
   formData,

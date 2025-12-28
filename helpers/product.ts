@@ -1,7 +1,13 @@
 import { ProductCategoryEnum } from "@/models/enums";
 
-export function getProductCategoryText(category: ProductCategoryEnum): string {
-  switch (category) {
+export function getProductCategoryText(
+  category: ProductCategoryEnum | number
+): string {
+  // Convert to number to handle both enum and numeric values
+  const categoryNum =
+    typeof category === "number" ? category : Number(category);
+
+  switch (categoryNum) {
     case ProductCategoryEnum.FOOD:
       return "Food";
     case ProductCategoryEnum.BEVERAGES:

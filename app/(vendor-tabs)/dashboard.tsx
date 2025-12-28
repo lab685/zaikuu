@@ -473,7 +473,7 @@ function OrderCard({
           style={{ backgroundColor: "#FEF3C7" }}
         >
           <Text className="text-xs font-medium text-yellow-800">
-            {OrderStatusLabels[order.order_status]}
+            {OrderStatusLabels[order.order_status as OrderStatus]}
           </Text>
         </View>
       </View>
