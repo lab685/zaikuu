@@ -1,9 +1,9 @@
-// database/queries/reviews.ts
+// api/reviews/queries.ts
 // Review related database operations
 
 import { CreateReviewRequest, Review, UpdateReviewRequest } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const reviewQueries = {
   // Get review by ID

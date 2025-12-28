@@ -1,4 +1,4 @@
-// database/queries/auth.ts
+// api/auth/queries.ts
 // Authentication related database operations
 
 import { Profile } from "@/models";

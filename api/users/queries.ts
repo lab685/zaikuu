@@ -1,4 +1,4 @@
-// database/queries/users.ts
+// api/users/queries.ts
 // User profile and related data operations
 
 import {
@@ -11,7 +11,7 @@ import {
 import { Profile, UserFavorite } from "@/models/database";
 import { DeliveryAddress } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
-import { STORAGE_BUCKETS, TABLES } from "../client";
+import { STORAGE_BUCKETS, TABLES } from "../../constants/constants";
 
 export const userQueries = {
   // Profile operations

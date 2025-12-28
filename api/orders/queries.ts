@@ -1,4 +1,4 @@
-// database/queries/orders.ts
+// api/orders/queries.ts
 // Order related database operations
 
 import {
@@ -10,8 +10,8 @@ import {
   OrderStatusHistory,
   UpdateOrderRequest,
 } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const orderQueries = {
   // Get order by ID

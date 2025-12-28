@@ -16,7 +16,7 @@ import {
   SpecialDeal,
   Store,
   SupportMessage,
-} from "../database";
+} from "./database";
 import { OrderStatus, ProductCategoryEnum } from "./enums";
 
 // Standard API response wrapper

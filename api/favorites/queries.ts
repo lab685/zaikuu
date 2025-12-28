@@ -1,9 +1,9 @@
-// database/queries/favorites.ts
+// api/favorites/queries.ts
 // Favorites related database operations (separate from users for better organization)
 
 import { CreateFavoriteRequest, UserFavorite } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const favoriteQueries = {
   // Get all favorites for user

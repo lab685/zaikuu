@@ -1,5 +1,5 @@
-// database/client.ts
-// Database client configuration and connection
+// api/constants.ts
+// Shared constants for API and database operations
 
 // Database table names
 export const TABLES = {
