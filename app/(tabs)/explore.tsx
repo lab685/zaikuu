@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { PopularVendor, VendorCategory } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -14,26 +15,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface VendorCategory {
-  id: string;
-  name: string;
-  icon: string;
-  count: number;
-  description: string;
-  image: string;
-}
-
-interface PopularVendor {
-  id: string;
-  name: string;
-  category: string;
-  rating: number;
-  image: string;
-  distance: number;
-  estimatedDelivery: string;
-  isOpen: boolean;
-}
 
 const vendorCategories: VendorCategory[] = [
   {
@@ -83,7 +64,9 @@ const popularVendors: PopularVendor[] = [
     image:
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&h=200&fit=crop",
     distance: 0.2,
+    deliveryTime: "15-20 mins",
     estimatedDelivery: "15-20 mins",
+    minimumOrder: 50,
     isOpen: true,
   },
   {
@@ -94,7 +77,9 @@ const popularVendors: PopularVendor[] = [
     image:
       "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
     distance: 0.1,
+    deliveryTime: "10-15 mins",
     estimatedDelivery: "10-15 mins",
+    minimumOrder: 30,
     isOpen: true,
   },
   {
@@ -105,7 +90,9 @@ const popularVendors: PopularVendor[] = [
     image:
       "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop",
     distance: 0.3,
+    deliveryTime: "25-30 mins",
     estimatedDelivery: "25-30 mins",
+    minimumOrder: 100,
     isOpen: false,
   },
   {
@@ -116,7 +103,9 @@ const popularVendors: PopularVendor[] = [
     image:
       "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop",
     distance: 0.4,
+    deliveryTime: "20-25 mins",
     estimatedDelivery: "20-25 mins",
+    minimumOrder: 75,
     isOpen: true,
   },
 ];
@@ -195,9 +184,8 @@ export default function ExploreScreen() {
           />
 
           <View
-            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${
-              vendor.isOpen ? "bg-green-500" : "bg-red-500"
-            }`}
+            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${vendor.isOpen ? "bg-green-500" : "bg-red-500"
+              }`}
           >
             <ThemedText className="text-white text-xs font-medium">
               {vendor.isOpen ? "Open" : "Closed"}

@@ -14,7 +14,7 @@ import {
   useUpdateProduct,
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum, ProductFormData } from "@/models";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,16 +34,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface ProductFormData {
-  name: string;
-  description: string;
-  category: ProductCategoryEnum;
-  price: string;
-  discount_percentage: string;
-  is_promoted: boolean;
-  product_images: string[];
-}
 
 const PRODUCT_CATEGORIES = [
   { key: ProductCategoryEnum.FOOD, label: "Food" },
@@ -580,14 +570,12 @@ export default function VendorMenu() {
             <View className="flex-row">
               <TouchableOpacity
                 onPress={() => setBulkMode(!bulkMode)}
-                className={`px-3 py-2 rounded-lg mr-2 ${
-                  bulkMode ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"
-                }`}
+                className={`px-3 py-2 rounded-lg mr-2 ${bulkMode ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"
+                  }`}
               >
                 <ThemedText
-                  className={`text-sm font-medium ${
-                    bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
-                  }`}
+                  className={`text-sm font-medium ${bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
+                    }`}
                 >
                   Bulk
                 </ThemedText>
@@ -628,7 +616,7 @@ export default function VendorMenu() {
             </View>
             <TouchableOpacity
               className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
-              // onPress={() => setShowFilters(!showFilters)}
+            // onPress={() => setShowFilters(!showFilters)}
             >
               <Ionicons name="filter-outline" size={20} color={"orange"} />
             </TouchableOpacity>
@@ -641,18 +629,16 @@ export default function VendorMenu() {
             <View className="flex-row">
               <TouchableOpacity
                 onPress={() => setFilterCategory(null)}
-                className={`px-3 py-2 rounded-lg mr-2 ${
-                  filterCategory === null
+                className={`px-3 py-2 rounded-lg mr-2 ${filterCategory === null
                     ? "bg-orange-500"
                     : "bg-gray-100 dark:bg-gray-700"
-                }`}
+                  }`}
               >
                 <ThemedText
-                  className={`text-sm ${
-                    filterCategory === null
+                  className={`text-sm ${filterCategory === null
                       ? "text-white"
                       : "text-gray-700 dark:text-gray-300"
-                  }`}
+                    }`}
                 >
                   All
                 </ThemedText>
@@ -661,18 +647,16 @@ export default function VendorMenu() {
                 <TouchableOpacity
                   key={category.key}
                   onPress={() => setFilterCategory(category.key)}
-                  className={`px-3 py-2 rounded-lg mr-2 ${
-                    filterCategory === category.key
+                  className={`px-3 py-2 rounded-lg mr-2 ${filterCategory === category.key
                       ? "bg-orange-500"
                       : "bg-gray-100 dark:bg-gray-700"
-                  }`}
+                    }`}
                 >
                   <ThemedText
-                    className={`text-sm ${
-                      filterCategory === category.key
+                    className={`text-sm ${filterCategory === category.key
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
-                    }`}
+                      }`}
                   >
                     {category.label}
                   </ThemedText>

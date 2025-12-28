@@ -85,3 +85,36 @@ export interface ProductStats {
   total_reviews: number;
   views_count: number;
 }
+
+// Product detail view interfaces
+export interface ProductDetails {
+  id: string;
+  name: string;
+  price: number;
+  images: string[];
+  vendor: string;
+  vendor_id: string;
+  category: string;
+  rating: number;
+  reviews: number;
+  inStock: boolean;
+  description: string;
+  ingredients: string[];
+  preparationTime: string;
+  vendorLocation: string;
+  discount?: number;
+  nutritionalInfo?: {
+    calories: number;
+    protein: string;
+    carbs: string;
+    fat: string;
+  };
+}
+
+export interface Review {
+  id: string;
+  user_name: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+}

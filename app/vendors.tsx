@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Vendor } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -14,22 +15,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface Vendor {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  image: string;
-  rating: number;
-  reviews: number;
-  distance: number;
-  estimatedDelivery: string;
-  isOpen: boolean;
-  openingTime: string;
-  closingTime: string;
-  specialOffers?: string;
-}
 
 const mockVendors: Vendor[] = [
   {
@@ -200,9 +185,8 @@ export default function VendorsScreen() {
 
           {/* Status Badge */}
           <View
-            className={`absolute top-3 left-3 px-2 py-1 rounded-full ${
-              vendor.isOpen ? "bg-green-500" : "bg-red-500"
-            }`}
+            className={`absolute top-3 left-3 px-2 py-1 rounded-full ${vendor.isOpen ? "bg-green-500" : "bg-red-500"
+              }`}
           >
             <ThemedText className="text-white text-xs font-medium">
               {vendor.isOpen ? "Open" : "Closed"}
@@ -328,16 +312,14 @@ export default function VendorsScreen() {
             renderItem={({ item }) => (
               <TouchableOpacity
                 onPress={() => setSelectedCategory(item)}
-                className={`px-4 py-2 rounded-full border ${
-                  selectedCategory === item
+                className={`px-4 py-2 rounded-full border ${selectedCategory === item
                     ? "bg-primary-500 border-primary-500"
                     : "border-gray-300 dark:border-gray-600"
-                }`}
+                  }`}
               >
                 <ThemedText
-                  className={`text-sm font-medium ${
-                    selectedCategory === item ? "text-white" : "opacity-70"
-                  }`}
+                  className={`text-sm font-medium ${selectedCategory === item ? "text-white" : "opacity-70"
+                    }`}
                 >
                   {item}
                 </ThemedText>

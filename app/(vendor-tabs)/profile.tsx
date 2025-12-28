@@ -6,6 +6,7 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useStoreByUser } from "@/hooks/useStores";
+import { MenuOption } from "@/models";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
@@ -19,14 +20,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface MenuOption {
-  id: string;
-  title: string;
-  subtitle?: string;
-  icon: string;
-  action: () => void;
-}
 
 export default function VendorProfile() {
   const { data } = useCurrentUser();

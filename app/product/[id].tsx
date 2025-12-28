@@ -24,42 +24,9 @@ import {
 
 const { width, height } = Dimensions.get("window");
 
+import { ProductDetails, Review } from "@/models/productsModels";
+
 //TODO: product details api
-
-interface Review {
-  id: string;
-  user_name: string;
-  rating: number;
-  comment: string;
-  created_at: string;
-}
-
-interface ProductDetails {
-  id: string;
-  name: string;
-  price: number;
-  images: string[];
-  vendor: string;
-  vendor_id: string;
-  category: string;
-  rating: number;
-  reviews: number;
-  inStock: boolean;
-  description: string;
-  ingredients: string[];
-  preparationTime: string;
-  vendorLocation: string;
-  discount?: number;
-  nutritionalInfo?: {
-    calories: number;
-    protein: string;
-    carbs: string;
-    fat: string;
-  };
-  allergens?: string[];
-  customizations?: string[];
-  recentReviews: Review[];
-}
 
 // Mock product data - in real app, fetch based on ID
 const mockProduct: ProductDetails = {
@@ -235,7 +202,7 @@ export default function ProductDetailScreen() {
   }
   const finalPrice = productData?.discount_percentage
     ? productData.price -
-      (productData.price * productData.discount_percentage) / 100
+    (productData.price * productData.discount_percentage) / 100
     : productData?.price;
 
   const totalPrice = (finalPrice ?? 0) * quantity;
@@ -293,9 +260,8 @@ export default function ProductDetailScreen() {
 
           {/* Stock Status */}
           <View
-            className={`absolute bottom-4 right-4 px-3 py-2 rounded-full ${
-              productData?.is_available ? "bg-green-500" : "bg-red-500"
-            }`}
+            className={`absolute bottom-4 right-4 px-3 py-2 rounded-full ${productData?.is_available ? "bg-green-500" : "bg-red-500"
+              }`}
           >
             <ThemedText className="text-white font-medium">
               {productData?.is_available ? "In Stock" : "Out of Stock"}
@@ -316,9 +282,8 @@ export default function ProductDetailScreen() {
             {productImages.map((_, index) => (
               <View
                 key={index}
-                className={`w-2 h-2 rounded-full mx-1 ${
-                  index === currentImageIndex ? "bg-white" : "bg-white/50"
-                }`}
+                className={`w-2 h-2 rounded-full mx-1 ${index === currentImageIndex ? "bg-white" : "bg-white/50"
+                  }`}
               />
             ))}
           </View>
@@ -424,18 +389,16 @@ export default function ProductDetailScreen() {
                   <TouchableOpacity
                     key={index}
                     onPress={() => toggleCustomization(customization)}
-                    className={`px-4 py-2 rounded-full mr-2 mb-2 border ${
-                      selectedCustomizations.includes(customization)
+                    className={`px-4 py-2 rounded-full mr-2 mb-2 border ${selectedCustomizations.includes(customization)
                         ? "bg-primary-500 border-primary-500"
                         : "border-gray-300 dark:border-gray-600"
-                    }`}
+                      }`}
                   >
                     <ThemedText
-                      className={`text-sm ${
-                        selectedCustomizations.includes(customization)
+                      className={`text-sm ${selectedCustomizations.includes(customization)
                           ? "text-white"
                           : "opacity-70"
-                      }`}
+                        }`}
                     >
                       {customization}
                     </ThemedText>
@@ -581,17 +544,15 @@ export default function ProductDetailScreen() {
           <TouchableOpacity
             onPress={handleAddToCart}
             disabled={!product.inStock}
-            className={`flex-1 border py-4 rounded-2xl ${
-              product.inStock
+            className={`flex-1 border py-4 rounded-2xl ${product.inStock
                 ? "border-primary-500"
                 : "border-gray-300 dark:border-gray-600"
-            }`}
+              }`}
             activeOpacity={0.8}
           >
             <ThemedText
-              className={`text-center font-semibold ${
-                product.inStock ? "" : "opacity-50"
-              }`}
+              className={`text-center font-semibold ${product.inStock ? "" : "opacity-50"
+                }`}
               style={{ color: product.inStock ? colors.primary : colors.text }}
             >
               Add to Cart • ₹{totalPrice}
@@ -601,17 +562,15 @@ export default function ProductDetailScreen() {
           <TouchableOpacity
             onPress={handleOrderNow}
             disabled={!product.inStock}
-            className={`flex-1 py-4 rounded-2xl ${
-              product.inStock
+            className={`flex-1 py-4 rounded-2xl ${product.inStock
                 ? "bg-primary-500"
                 : "bg-gray-300 dark:bg-gray-600"
-            }`}
+              }`}
             activeOpacity={0.8}
           >
             <ThemedText
-              className={`text-center font-semibold ${
-                product.inStock ? "text-white" : "text-gray-500"
-              }`}
+              className={`text-center font-semibold ${product.inStock ? "text-white" : "text-gray-500"
+                }`}
             >
               Order Now
             </ThemedText>

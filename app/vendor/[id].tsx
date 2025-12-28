@@ -3,10 +3,11 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { VendorDetails, VendorProduct } from "@/models/vendorModels";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Dimensions,
@@ -19,36 +20,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get("window");
-
-interface Product {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  image: string;
-  category: string;
-  is_available: boolean;
-  discount?: number;
-}
-
-interface VendorDetails {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  images: string[];
-  rating: number;
-  reviews: number;
-  distance: number;
-  estimatedDelivery: string;
-  isOpen: boolean;
-  openingTime: string;
-  closingTime: string;
-  phone: string;
-  address: string;
-  specialOffers?: string;
-  products: Product[];
-}
 
 // Mock vendor data
 const mockVendorDetails: VendorDetails = {
@@ -72,6 +43,8 @@ const mockVendorDetails: VendorDetails = {
   phone: "+91 9876543210",
   address: "Near Main Gate, University Campus, Block A",
   specialOffers: "20% off on orders above ₹100",
+  minimumOrder: 50,
+  deliveryFee: 10,
   products: [
     {
       id: "1",
@@ -118,7 +91,7 @@ const mockVendorDetails: VendorDetails = {
 };
 
 export default function VendorDetailScreen() {
-  const { id } = useLocalSearchParams();
+  // const { id } = useLocalSearchParams(); // TODO: Use this to fetch vendor details
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { data } = useCurrentUser();
@@ -137,7 +110,7 @@ export default function VendorDetailScreen() {
       ? vendor.products
       : vendor.products.filter((p) => p.category === selectedCategory);
 
-  const handleAddToCart = (product: Product) => {
+  const handleAddToCart = (product: VendorProduct) => {
     if (!user) {
       showInfoToast(
         "Login Required",
@@ -163,7 +136,7 @@ export default function VendorDetailScreen() {
     router.push("/cart");
   };
 
-  const renderProductItem = ({ item: product }: { item: Product }) => (
+  const renderProductItem = ({ item: product }: { item: VendorProduct }) => (
     <View className="mb-4">
       <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
         <View className="flex-row">
@@ -217,16 +190,14 @@ export default function VendorDetailScreen() {
               <TouchableOpacity
                 onPress={() => handleAddToCart(product)}
                 disabled={!product.is_available}
-                className={`px-4 py-2 rounded-xl ${
-                  product.is_available
+                className={`px-4 py-2 rounded-xl ${product.is_available
                     ? "bg-primary-500"
                     : "bg-gray-300 dark:bg-gray-600"
-                }`}
+                  }`}
               >
                 <ThemedText
-                  className={`font-medium text-sm ${
-                    product.is_available ? "text-white" : "text-gray-500"
-                  }`}
+                  className={`font-medium text-sm ${product.is_available ? "text-white" : "text-gray-500"
+                    }`}
                 >
                   {product.is_available ? "Add" : "N/A"}
                 </ThemedText>
@@ -283,9 +254,8 @@ export default function VendorDetailScreen() {
 
             {/* Status Badge */}
             <View
-              className={`absolute top-4 right-4 px-3 py-2 rounded-full ${
-                vendor.isOpen ? "bg-green-500" : "bg-red-500"
-              }`}
+              className={`absolute top-4 right-4 px-3 py-2 rounded-full ${vendor.isOpen ? "bg-green-500" : "bg-red-500"
+                }`}
             >
               <ThemedText className="text-white font-medium">
                 {vendor.isOpen ? "Open" : "Closed"}
@@ -297,9 +267,8 @@ export default function VendorDetailScreen() {
               {vendor.images.map((_, index) => (
                 <View
                   key={index}
-                  className={`w-2 h-2 rounded-full mx-1 ${
-                    index === currentImageIndex ? "bg-white" : "bg-white/50"
-                  }`}
+                  className={`w-2 h-2 rounded-full mx-1 ${index === currentImageIndex ? "bg-white" : "bg-white/50"
+                    }`}
                 />
               ))}
             </View>
@@ -413,16 +382,14 @@ export default function VendorDetailScreen() {
               renderItem={({ item }) => (
                 <TouchableOpacity
                   onPress={() => setSelectedCategory(item)}
-                  className={`px-4 py-2 rounded-full border ${
-                    selectedCategory === item
+                  className={`px-4 py-2 rounded-full border ${selectedCategory === item
                       ? "bg-primary-500 border-primary-500"
                       : "border-gray-300 dark:border-gray-600"
-                  }`}
+                    }`}
                 >
                   <ThemedText
-                    className={`text-sm font-medium ${
-                      selectedCategory === item ? "text-white" : "opacity-70"
-                    }`}
+                    className={`text-sm font-medium ${selectedCategory === item ? "text-white" : "opacity-70"
+                      }`}
                   >
                     {item}
                   </ThemedText>

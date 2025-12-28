@@ -2,26 +2,11 @@
 // PUSH NOTIFICATION SERVICE (SUPABASE FUNCTIONS)
 // ==================================================================
 
+import {
+  SendPushNotificationRequest,
+  SendPushNotificationResponse,
+} from "@/models/notificationsModels";
 import { supabase } from "@/utils/supabase";
-
-interface SendPushNotificationRequest {
-  user_ids?: string[];
-  tokens?: string[];
-  title: string;
-  body: string;
-  data?: Record<string, any>;
-  sound?: boolean | string;
-  badge?: number;
-  priority?: "normal" | "high";
-  channelId?: string;
-}
-
-interface SendPushNotificationResponse {
-  success: boolean;
-  sent_count?: number;
-  expo_response?: any;
-  error?: string;
-}
 
 export class PushNotificationService {
   /**

@@ -2,6 +2,9 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import {
+  OrderTrackingDetails
+} from "@/models/ordersModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -17,42 +20,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface OrderStatus {
-  id: string;
-  status:
-    | "initiated"
-    | "confirmed"
-    | "preparing"
-    | "out_for_delivery"
-    | "delivered"
-    | "cancelled";
-  timestamp: string;
-  message?: string;
-}
-
-interface OrderItem {
-  id: string;
-  name: string;
-  quantity: number;
-  price: number;
-  image: string;
-}
-
-interface OrderDetails {
-  id: string;
-  store_name: string;
-  store_phone: string;
-  total_amount: number;
-  estimated_delivery_time: string;
-  delivery_address: string;
-  payment_method: string;
-  items: OrderItem[];
-  status_history: OrderStatus[];
-  current_status: OrderStatus["status"];
-}
-
 // Mock order data
-const mockOrderDetails: OrderDetails = {
+const mockOrderDetails: OrderTrackingDetails = {
   id: "ORD123456",
   store_name: "Sharma Snacks",
   store_phone: "+91 9876543210",
@@ -226,13 +195,12 @@ export default function OrderTrackingScreen() {
       <View key={status} className="flex-row items-center mb-6">
         <View className="items-center mr-4">
           <View
-            className={`w-12 h-12 rounded-full items-center justify-center ${
-              isCancelled && status !== "cancelled"
+            className={`w-12 h-12 rounded-full items-center justify-center ${isCancelled && status !== "cancelled"
                 ? "bg-gray-200 dark:bg-gray-700"
                 : isCompleted || isCurrent
                   ? "bg-primary-500"
                   : "bg-gray-200 dark:bg-gray-700"
-            }`}
+              }`}
           >
             <Ionicons
               name={config.icon as any}
@@ -249,11 +217,10 @@ export default function OrderTrackingScreen() {
 
           {index < Object.keys(statusConfig).length - 2 && (
             <View
-              className={`w-0.5 h-8 mt-2 ${
-                isCompleted && !isCancelled
+              className={`w-0.5 h-8 mt-2 ${isCompleted && !isCancelled
                   ? "bg-primary-500"
                   : "bg-gray-200 dark:bg-gray-700"
-              }`}
+                }`}
             />
           )}
         </View>
@@ -261,18 +228,16 @@ export default function OrderTrackingScreen() {
         <View className="flex-1">
           <ThemedText
             type="defaultSemiBold"
-            className={`mb-1 ${
-              isCancelled && status !== "cancelled" ? "opacity-50" : ""
-            }`}
+            className={`mb-1 ${isCancelled && status !== "cancelled" ? "opacity-50" : ""
+              }`}
           >
             {config.label}
           </ThemedText>
 
           {orderDetails.status_history.find((s) => s.status === status) && (
             <ThemedText
-              className={`text-sm opacity-70 ${
-                isCancelled && status !== "cancelled" ? "opacity-30" : ""
-              }`}
+              className={`text-sm opacity-70 ${isCancelled && status !== "cancelled" ? "opacity-30" : ""
+                }`}
             >
               {new Date(
                 orderDetails.status_history.find(
@@ -329,22 +294,20 @@ export default function OrderTrackingScreen() {
               <View className="flex-row items-center justify-between mb-4">
                 <ThemedText type="subtitle">Order Status</ThemedText>
                 <View
-                  className={`px-3 py-1 rounded-full ${
-                    orderDetails.current_status === "delivered"
+                  className={`px-3 py-1 rounded-full ${orderDetails.current_status === "delivered"
                       ? "bg-green-100 dark:bg-green-900/30"
                       : orderDetails.current_status === "cancelled"
                         ? "bg-red-100 dark:bg-red-900/30"
                         : "bg-blue-100 dark:bg-blue-900/30"
-                  }`}
+                    }`}
                 >
                   <ThemedText
-                    className={`text-sm font-medium ${
-                      orderDetails.current_status === "delivered"
+                    className={`text-sm font-medium ${orderDetails.current_status === "delivered"
                         ? "text-green-600 dark:text-green-400"
                         : orderDetails.current_status === "cancelled"
                           ? "text-red-600 dark:text-red-400"
                           : "text-blue-600 dark:text-blue-400"
-                    }`}
+                      }`}
                   >
                     {statusConfig[orderDetails.current_status].label}
                   </ThemedText>
@@ -396,11 +359,10 @@ export default function OrderTrackingScreen() {
               {orderDetails.items.map((item, index) => (
                 <View
                   key={item.id}
-                  className={`flex-row items-center py-3 ${
-                    index < orderDetails.items.length - 1
+                  className={`flex-row items-center py-3 ${index < orderDetails.items.length - 1
                       ? "border-b border-gray-200 dark:border-gray-700"
                       : ""
-                  }`}
+                    }`}
                 >
                   <Image
                     source={{ uri: item.image }}

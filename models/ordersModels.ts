@@ -101,6 +101,41 @@ export interface UpdateOrderStatusRequest {
   estimated_delivery_time?: string;
 }
 
+// Order tracking view interfaces
+export interface OrderStatusHistory {
+  id: string;
+  status:
+    | "initiated"
+    | "confirmed"
+    | "preparing"
+    | "out_for_delivery"
+    | "delivered"
+    | "cancelled";
+  timestamp: string;
+  message?: string;
+}
+
+export interface OrderTrackingItem {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+  image: string;
+}
+
+export interface OrderTrackingDetails {
+  id: string;
+  store_name: string;
+  store_phone: string;
+  total_amount: number;
+  estimated_delivery_time: string;
+  delivery_address: string;
+  payment_method: string;
+  items: OrderTrackingItem[];
+  status_history: OrderStatusHistory[];
+  current_status: OrderStatusHistory["status"];
+}
+
 export interface OrderSearchFilters {
   status?: OrderStatus;
   store_id?: string;

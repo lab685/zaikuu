@@ -4,16 +4,10 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { getUserInitials } from "@/helpers/profileHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserProfile } from "@/models/usersModels";
+import { UserProfile, UserStatsData } from "@/models";
 import { router } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
-
-interface UserStatsData {
-  total_orders: number;
-  total_favorites: number;
-  total_spent: number;
-}
 
 interface UserStatusCardProps {
   isAuthenticated: boolean;

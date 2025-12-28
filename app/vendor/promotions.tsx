@@ -11,6 +11,7 @@ import {
 } from "@/hooks/useDeals";
 import { useProducts } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
+import { DealFormData } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -24,15 +25,6 @@ import {
   Switch,
   TextInput,
 } from "react-native";
-
-interface DealFormData {
-  product_id: string;
-  deal_title: string;
-  deal_description: string;
-  special_price: string;
-  start_date: string;
-  end_date: string;
-}
 
 export default function PromotionsScreen() {
   const { data } = useCurrentUser();
@@ -414,11 +406,10 @@ export default function PromotionsScreen() {
                     onPress={() =>
                       setFormData({ ...formData, product_id: product.id })
                     }
-                    className={`mr-3 p-3 rounded-lg border-2 ${
-                      formData.product_id === product.id
+                    className={`mr-3 p-3 rounded-lg border-2 ${formData.product_id === product.id
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                         : "border-gray-300 dark:border-gray-600"
-                    }`}
+                      }`}
                   >
                     {product.product_images?.[0] && (
                       <Image

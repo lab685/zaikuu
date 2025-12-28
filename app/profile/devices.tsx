@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Device } from "@/models";
 import { notificationService } from "@/utils/notificationService";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -15,18 +16,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface Device {
-  id: string;
-  device_name: string;
-  device_model: string;
-  device_brand: string;
-  platform: string;
-  is_active: boolean;
-  is_app_in_foreground: boolean;
-  last_active_at: string;
-  created_at: string;
-}
 
 export default function DevicesScreen() {
   const colorScheme = useColorScheme();
