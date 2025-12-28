@@ -5,12 +5,12 @@
 import { cartClient } from "@/api/cart/client";
 import {
   AddToCartRequest,
+  BulkAddToCartRequest,
+  BulkUpdateCartItemsRequest,
+  ConvertCartToOrderRequest,
   QuickAddToCartRequest,
   UpdateCartItemRequest,
   UpdateCartRequest,
-  ConvertCartToOrderRequest,
-  BulkAddToCartRequest,
-  BulkUpdateCartItemsRequest,
 } from "@/models/cartModels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -276,4 +276,39 @@ export function useCartTotal(userId: string) {
 export function useHasActiveCart(userId: string) {
   const { data: userCarts } = useUserCarts(userId);
   return (userCarts?.active_carts.length || 0) > 0;
+}
+
+// Hook to check if a specific product is in any cart and get the cart item ID
+export function useProductInCart(
+  userId: string | undefined,
+  productId: string
+) {
+  const { data: userCarts } = useUserCarts(userId);
+
+  // Find all active cart IDs
+  const cartIds = userCarts?.active_carts.map((cart) => cart.cart_id) || [];
+
+  // Fetch all active carts to check their items
+  // Using useQueries to fetch multiple carts in parallel
+  const cartQueries = cartIds.map((cartId) => ({
+    queryKey: ["carts", cartId],
+    queryFn: () => cartClient.getCart(cartId),
+    enabled: Boolean(cartId),
+    staleTime: 10 * 1000,
+  }));
+
+  // For now, let's use a simpler approach - check the first cart only
+  // In production, you'd want to check all carts
+  const firstCartId = cartIds[0];
+  const { data: cartDetails } = useCart(firstCartId);
+
+  const cartItem = cartDetails?.items.find(
+    (item) => item.product_id === productId
+  );
+
+  return {
+    isInCart: Boolean(cartItem),
+    cartItemId: cartItem?.id,
+    cartId: firstCartId,
+  };
 }

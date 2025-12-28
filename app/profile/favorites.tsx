@@ -4,13 +4,31 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useRemoveFavorite, useUserFavorites } from "@/hooks/useUsers";
+import { Product } from "@/models/productsModels";
+import { Store } from "@/models/storesModels";
+import { UserFavorite } from "@/models/usersModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
+import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, FlatList, Image, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  RefreshControl,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type FavoriteTab = "stores" | "products";
+
+// Type for favorite with relations
+interface FavoriteWithRelations extends UserFavorite {
+  store?: Store;
+  product?: Product;
+}
 
 export default function FavoritesScreen() {
   const colorScheme = useColorScheme();
@@ -19,16 +37,25 @@ export default function FavoritesScreen() {
   const user = data?.user;
 
   const [activeTab, setActiveTab] = useState<FavoriteTab>("stores");
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { data: favorites = [], isLoading } = useUserFavorites(
-    user?.user_id || ""
-  );
+  const {
+    data: favorites = [],
+    isLoading,
+    refetch,
+  } = useUserFavorites(user?.user_id || "");
   const removeFavoriteMutation = useRemoveFavorite();
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
 
   const storeFavorites = favorites.filter((fav) => fav.store_id);
   const productFavorites = favorites.filter((fav) => fav.product_id);
 
-  const handleRemoveFavorite = (favorite: any) => {
+  const handleRemoveFavorite = (favorite: FavoriteWithRelations) => {
     const itemName = favorite.store?.name || favorite.product?.name || "item";
 
     Alert.alert(
@@ -43,7 +70,7 @@ export default function FavoritesScreen() {
             try {
               await removeFavoriteMutation.mutateAsync(favorite.id);
               showSuccessToast("Success", "Removed from favorites!");
-            } catch (error) {
+            } catch {
               showErrorToast("Error", "Failed to remove favorite");
             }
           },
@@ -60,154 +87,200 @@ export default function FavoritesScreen() {
     router.push(`/product/${productId}`);
   };
 
-  const renderStoreItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      onPress={() => handleStorePress(item.store_id)}
-      className="mb-3"
-    >
-      <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
-        <View className="flex-row">
-          {item.store?.logo_url ? (
-            <Image
-              source={{ uri: item.store.logo_url }}
-              className="w-16 h-16 rounded-lg"
-            />
-          ) : (
-            <View
-              className="w-16 h-16 rounded-lg items-center justify-center"
-              style={{ backgroundColor: colors.primary + "20" }}
-            >
-              <ThemedText
-                className="text-lg font-bold"
-                style={{ color: colors.primary }}
-              >
-                {item.store?.name?.charAt(0).toUpperCase() || "S"}
-              </ThemedText>
-            </View>
-          )}
+  const renderStoreItem = ({ item }: { item: FavoriteWithRelations }) => {
+    if (!item.store_id) return null;
 
-          <View className="flex-1 ml-3">
-            <View className="flex-row justify-between items-start">
-              <View className="flex-1">
-                <ThemedText type="defaultSemiBold" className="mb-1">
-                  {item.store?.name || "Unknown Store"}
-                </ThemedText>
-                <ThemedText className="text-sm opacity-70 mb-1">
-                  {item.store?.category || "Store"}
-                </ThemedText>
-                {item.store?.description && (
-                  <ThemedText className="text-sm opacity-60" numberOfLines={2}>
-                    {item.store.description}
+    return (
+      <TouchableOpacity
+        onPress={() => handleStorePress(item.store_id!)}
+        className="mb-3"
+        activeOpacity={0.7}
+      >
+        <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 shadow-sm">
+          <View className="flex-row">
+            {item.store?.store_images && item.store.store_images.length > 0 ? (
+              <Image
+                source={{ uri: item.store.store_images[0] }}
+                style={{ width: 80, height: 80, borderRadius: 12 }}
+                contentFit="cover"
+              />
+            ) : (
+              <View
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 12,
+                  backgroundColor: colors.primary + "20",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="storefront" size={32} color={colors.primary} />
+              </View>
+            )}
+
+            <View className="flex-1 ml-3">
+              <View className="flex-row justify-between items-start">
+                <View className="flex-1">
+                  <ThemedText type="defaultSemiBold" className="mb-1">
+                    {item.store?.name || "Unknown Store"}
                   </ThemedText>
-                )}
+                  <ThemedText className="text-sm opacity-70 mb-1">
+                    {item.store?.category || "Store"}
+                  </ThemedText>
+                  {item.store?.description && (
+                    <ThemedText
+                      className="text-sm opacity-60"
+                      numberOfLines={2}
+                    >
+                      {item.store.description}
+                    </ThemedText>
+                  )}
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => handleRemoveFavorite(item)}
+                  className="ml-2 p-1"
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="heart" size={24} color="#EF4444" />
+                </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                onPress={() => handleRemoveFavorite(item)}
-                className="ml-2 p-2"
-              >
-                <ThemedText className="text-red-500">♥</ThemedText>
-              </TouchableOpacity>
-            </View>
-
-            <View className="flex-row items-center mt-2">
-              {item.store?.rating && (
-                <View className="flex-row items-center mr-3">
-                  <ThemedText className="text-yellow-500 mr-1">★</ThemedText>
-                  <ThemedText className="text-sm">
-                    {item.store.rating}
-                  </ThemedText>
-                </View>
-              )}
-              {item.store?.delivery_time && (
-                <ThemedText className="text-sm opacity-60">
-                  {item.store.delivery_time} min
-                </ThemedText>
-              )}
-            </View>
-          </View>
-        </View>
-      </ThemedView>
-    </TouchableOpacity>
-  );
-
-  const renderProductItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      onPress={() => handleProductPress(item.product_id)}
-      className="mb-3"
-    >
-      <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
-        <View className="flex-row">
-          {item.product?.image_url ? (
-            <Image
-              source={{ uri: item.product.image_url }}
-              className="w-16 h-16 rounded-lg"
-            />
-          ) : (
-            <View
-              className="w-16 h-16 rounded-lg items-center justify-center"
-              style={{ backgroundColor: colors.primary + "20" }}
-            >
-              <ThemedText
-                className="text-lg font-bold"
-                style={{ color: colors.primary }}
-              >
-                {item.product?.name?.charAt(0).toUpperCase() || "P"}
-              </ThemedText>
-            </View>
-          )}
-
-          <View className="flex-1 ml-3">
-            <View className="flex-row justify-between items-start">
-              <View className="flex-1">
-                <ThemedText type="defaultSemiBold" className="mb-1">
-                  {item.product?.name || "Unknown Product"}
-                </ThemedText>
-                <ThemedText className="text-sm opacity-70 mb-1">
-                  {item.product?.category || "Product"}
-                </ThemedText>
-                {item.product?.description && (
-                  <ThemedText className="text-sm opacity-60" numberOfLines={2}>
-                    {item.product.description}
-                  </ThemedText>
+              <View className="flex-row items-center mt-2">
+                {item.store?.average_rating && (
+                  <View className="flex-row items-center mr-3">
+                    <Ionicons name="star" size={16} color="#EAB308" />
+                    <ThemedText className="text-sm ml-1">
+                      {item.store.average_rating.toFixed(1)}
+                    </ThemedText>
+                  </View>
+                )}
+                {item.store?.total_reviews !== undefined && (
+                  <View className="flex-row items-center">
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={16}
+                      color={colors.text}
+                      style={{ opacity: 0.6 }}
+                    />
+                    <ThemedText className="text-sm ml-1 opacity-60">
+                      {item.store.total_reviews} reviews
+                    </ThemedText>
+                  </View>
                 )}
               </View>
-
-              <TouchableOpacity
-                onPress={() => handleRemoveFavorite(item)}
-                className="ml-2 p-2"
-              >
-                <ThemedText className="text-red-500">♥</ThemedText>
-              </TouchableOpacity>
-            </View>
-
-            <View className="flex-row items-center justify-between mt-2">
-              <ThemedText
-                className="font-semibold"
-                style={{ color: colors.primary }}
-              >
-                ${item.product?.price || "0.00"}
-              </ThemedText>
-              {item.product?.rating && (
-                <View className="flex-row items-center">
-                  <ThemedText className="text-yellow-500 mr-1">★</ThemedText>
-                  <ThemedText className="text-sm">
-                    {item.product.rating}
-                  </ThemedText>
-                </View>
-              )}
             </View>
           </View>
-        </View>
-      </ThemedView>
-    </TouchableOpacity>
-  );
+        </ThemedView>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderProductItem = ({ item }: { item: FavoriteWithRelations }) => {
+    if (!item.product_id) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={() => handleProductPress(item.product_id!)}
+        className="mb-3"
+        activeOpacity={0.7}
+      >
+        <ThemedView className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700 shadow-sm">
+          <View className="flex-row">
+            {item.product?.product_images &&
+            item.product.product_images.length > 0 ? (
+              <Image
+                source={{ uri: item.product.product_images[0] }}
+                style={{ width: 80, height: 80, borderRadius: 12 }}
+                contentFit="cover"
+              />
+            ) : (
+              <View
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 12,
+                  backgroundColor: colors.primary + "20",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons
+                  name="cube-outline"
+                  size={32}
+                  color={colors.primary}
+                />
+              </View>
+            )}
+
+            <View className="flex-1 ml-3">
+              <View className="flex-row justify-between items-start">
+                <View className="flex-1">
+                  <ThemedText type="defaultSemiBold" className="mb-1">
+                    {item.product?.name || "Unknown Product"}
+                  </ThemedText>
+                  <ThemedText className="text-sm opacity-70 mb-1">
+                    {item.product?.category || "Product"}
+                  </ThemedText>
+                  {item.product?.description && (
+                    <ThemedText
+                      className="text-sm opacity-60"
+                      numberOfLines={2}
+                    >
+                      {item.product.description}
+                    </ThemedText>
+                  )}
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => handleRemoveFavorite(item)}
+                  className="ml-2 p-1"
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="heart" size={24} color="#EF4444" />
+                </TouchableOpacity>
+              </View>
+
+              <View className="flex-row items-center justify-between mt-2">
+                <ThemedText
+                  className="font-bold text-lg"
+                  style={{ color: colors.primary }}
+                >
+                  ₹{item.product?.price || "0.00"}
+                </ThemedText>
+              </View>
+            </View>
+          </View>
+        </ThemedView>
+      </TouchableOpacity>
+    );
+  };
 
   if (!user) {
     return (
-      <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ThemedText>Please log in to view your favorites</ThemedText>
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1 justify-center items-center px-8">
+          <Ionicons
+            name="heart-outline"
+            size={64}
+            color={colors.text}
+            style={{ opacity: 0.3 }}
+          />
+          <ThemedText className="text-center opacity-70 mb-2 mt-4 text-lg font-semibold">
+            Please log in
+          </ThemedText>
+          <ThemedText className="text-center opacity-60 mb-6">
+            Log in to view your favorite stores and products
+          </ThemedText>
+          <TouchableOpacity
+            onPress={() => router.push("/auth/login")}
+            className="px-6 py-3 rounded-2xl"
+            style={{ backgroundColor: colors.primary }}
+            activeOpacity={0.8}
+          >
+            <ThemedText className="text-white font-semibold">Log In</ThemedText>
+          </TouchableOpacity>
         </ThemedView>
       </SafeAreaView>
     );
@@ -218,27 +291,28 @@ export default function FavoritesScreen() {
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity onPress={() => router.back()}>
-            <ThemedText className="text-blue-500">Back</ThemedText>
+          <TouchableOpacity onPress={() => router.back()} className="p-1">
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
-          <ThemedText type="subtitle">Favorites</ThemedText>
-          <View className="w-12" />
+          <ThemedText type="title">Favorites</ThemedText>
+          <View className="w-8" />
         </View>
 
         {/* Tab Selector */}
-        <View className="flex-row mx-4 mt-4 mb-2">
+        <View className="flex-row mx-4 mt-4 mb-2 p-1 rounded-2xl bg-gray-100 dark:bg-gray-800">
           <TouchableOpacity
             onPress={() => setActiveTab("stores")}
-            className={`flex-1 py-3 rounded-l-lg border ${
-              activeTab === "stores"
-                ? "bg-blue-500 border-blue-500"
-                : "border-gray-300 dark:border-gray-600"
-            }`}
+            className="flex-1 py-3 rounded-xl"
+            style={{
+              backgroundColor:
+                activeTab === "stores" ? colors.primary : "transparent",
+            }}
           >
             <ThemedText
-              className={`text-center font-medium ${
-                activeTab === "stores" ? "text-white" : ""
-              }`}
+              className="text-center font-semibold"
+              style={{
+                color: activeTab === "stores" ? "white" : colors.text,
+              }}
             >
               Stores ({storeFavorites.length})
             </ThemedText>
@@ -246,16 +320,17 @@ export default function FavoritesScreen() {
 
           <TouchableOpacity
             onPress={() => setActiveTab("products")}
-            className={`flex-1 py-3 rounded-r-lg border ${
-              activeTab === "products"
-                ? "bg-blue-500 border-blue-500"
-                : "border-gray-300 dark:border-gray-600"
-            }`}
+            className="flex-1 py-3 rounded-xl"
+            style={{
+              backgroundColor:
+                activeTab === "products" ? colors.primary : "transparent",
+            }}
           >
             <ThemedText
-              className={`text-center font-medium ${
-                activeTab === "products" ? "text-white" : ""
-              }`}
+              className="text-center font-semibold"
+              style={{
+                color: activeTab === "products" ? "white" : colors.text,
+              }}
             >
               Products ({productFavorites.length})
             </ThemedText>
@@ -266,20 +341,33 @@ export default function FavoritesScreen() {
         <View className="flex-1 px-4">
           {isLoading ? (
             <View className="flex-1 justify-center items-center">
-              <ThemedText>Loading favorites...</ThemedText>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <ThemedText className="mt-4 opacity-70">
+                Loading favorites...
+              </ThemedText>
             </View>
           ) : (
             <>
               {activeTab === "stores" ? (
                 storeFavorites.length === 0 ? (
-                  <View className="flex-1 justify-center items-center">
-                    <ThemedText className="text-center opacity-70 mb-4">
-                      No favorite stores yet.{"\n"}Start exploring and add
-                      stores to your favorites!
+                  <View className="flex-1 justify-center items-center px-8">
+                    <Ionicons
+                      name="storefront-outline"
+                      size={64}
+                      color={colors.text}
+                      style={{ opacity: 0.3 }}
+                    />
+                    <ThemedText className="text-center opacity-70 mb-2 mt-4 text-lg font-semibold">
+                      No favorite stores yet
+                    </ThemedText>
+                    <ThemedText className="text-center opacity-60 mb-6">
+                      Start exploring and add stores to your favorites!
                     </ThemedText>
                     <TouchableOpacity
                       onPress={() => router.push("/(tabs)/explore")}
-                      className="bg-blue-500 px-6 py-3 rounded-lg"
+                      className="px-6 py-3 rounded-2xl"
+                      style={{ backgroundColor: colors.primary }}
+                      activeOpacity={0.8}
                     >
                       <ThemedText className="text-white font-semibold">
                         Explore Stores
@@ -293,17 +381,34 @@ export default function FavoritesScreen() {
                     keyExtractor={(item) => item.id}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
+                    refreshControl={
+                      <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor={colors.primary}
+                      />
+                    }
                   />
                 )
               ) : productFavorites.length === 0 ? (
-                <View className="flex-1 justify-center items-center">
-                  <ThemedText className="text-center opacity-70 mb-4">
-                    No favorite products yet.{"\n"}Browse products and add them
-                    to your favorites!
+                <View className="flex-1 justify-center items-center px-8">
+                  <Ionicons
+                    name="cube-outline"
+                    size={64}
+                    color={colors.text}
+                    style={{ opacity: 0.3 }}
+                  />
+                  <ThemedText className="text-center opacity-70 mb-2 mt-4 text-lg font-semibold">
+                    No favorite products yet
+                  </ThemedText>
+                  <ThemedText className="text-center opacity-60 mb-6">
+                    Browse products and add them to your favorites!
                   </ThemedText>
                   <TouchableOpacity
                     onPress={() => router.push("/(tabs)/explore")}
-                    className="bg-blue-500 px-6 py-3 rounded-lg"
+                    className="px-6 py-3 rounded-2xl"
+                    style={{ backgroundColor: colors.primary }}
+                    activeOpacity={0.8}
                   >
                     <ThemedText className="text-white font-semibold">
                       Browse Products
@@ -317,6 +422,13 @@ export default function FavoritesScreen() {
                   keyExtractor={(item) => item.id}
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      tintColor={colors.primary}
+                    />
+                  }
                 />
               )}
             </>

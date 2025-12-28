@@ -1,3 +1,4 @@
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -550,20 +551,19 @@ export default function VendorDetailScreen() {
             {/* Back Button */}
             <TouchableOpacity
               onPress={() => router.back()}
-              className="absolute top-4 left-4 bg-black/50 p-3 rounded-full"
+              className="absolute top-4 left-4 bg-black/50 p-3 rounded-full z-10"
             >
               <Ionicons name="arrow-back" size={24} color="white" />
             </TouchableOpacity>
 
-            {/* Status Badge */}
-            <View
-              className={`absolute top-4 right-4 px-3 py-2 rounded-full ${
-                isOpen ? "bg-green-500" : "bg-red-500"
-              }`}
-            >
-              <ThemedText className="text-white font-medium">
-                {isOpen ? "Open" : "Closed"}
-              </ThemedText>
+            {/* Favorite Button */}
+            <View className="absolute top-4 right-4 bg-black/50 rounded-full z-10">
+              <FavoriteButton
+                storeId={id}
+                size={24}
+                iconColor="white"
+                activeColor="#EF4444"
+              />
             </View>
 
             {/* Image Indicators */}
@@ -585,9 +585,18 @@ export default function VendorDetailScreen() {
           <View className="px-4 py-6">
             <View className="flex-row justify-between items-start mb-4">
               <View className="flex-1">
-                <ThemedText type="title" className="mb-2">
-                  {store.name}
-                </ThemedText>
+                <View className="flex-row items-center mb-2">
+                  <ThemedText type="title">{store.name}</ThemedText>
+                  <View
+                    className={`ml-3 px-3 py-1 rounded-full ${
+                      isOpen ? "bg-green-500" : "bg-red-500"
+                    }`}
+                  >
+                    <ThemedText className="text-white font-medium text-sm">
+                      {isOpen ? "Open" : "Closed"}
+                    </ThemedText>
+                  </View>
+                </View>
                 {store.description && (
                   <ThemedText className="opacity-70 mb-2 leading-6">
                     {store.description}

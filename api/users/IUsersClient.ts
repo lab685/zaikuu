@@ -21,7 +21,7 @@ export interface IUsersClient {
     userId: string,
     storeId?: string,
     productId?: string
-  ) => Promise<boolean>;
+  ) => Promise<{ is_favorited: boolean; favorite_id?: string }>;
   getUserStats: (userId: string) => Promise<UserStats>;
   validateUserRole: (request: UserRoleValidationRequest) => Promise<boolean>;
   updateUserStatus: (
