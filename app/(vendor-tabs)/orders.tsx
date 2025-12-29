@@ -292,7 +292,7 @@ export default function VendorOrders() {
               )}
               <TouchableOpacity
                 className="p-2 bg-orange-500 rounded-lg"
-                onPress={() => router.push("/analytics/earnings")}
+                onPress={() => router.push("/analytics")}
               >
                 <Ionicons name="analytics-outline" size={20} color="white" />
               </TouchableOpacity>

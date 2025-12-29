@@ -377,7 +377,7 @@ function VendorDashboard() {
               <QuickActionButton
                 title="Analytics"
                 icon="analytics"
-                onPress={() => router.push("/analytics/earnings")}
+                onPress={() => router.push("/analytics")}
                 colors={colors}
               />
               <QuickActionButton

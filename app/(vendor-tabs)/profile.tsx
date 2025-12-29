@@ -86,7 +86,7 @@ export default function VendorProfile() {
       title: "Analytics & Earnings",
       subtitle: "View transparent earnings breakdown and sales analytics",
       icon: "show-chart",
-      action: () => router.push("/analytics/earnings"),
+      action: () => router.push("/analytics"),
     },
     {
       id: "6",

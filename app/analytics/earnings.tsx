@@ -9,13 +9,15 @@ import {
   usePerformanceMetrics,
   useProductAnalytics,
   useSalesAnalytics,
-  useVendorAnalytics,
+  useVendorOrders,
 } from "@/hooks/useOrders";
+import { useProductsByStore } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
+import { OrderStatus, type Product } from "@/models";
 import { TimePeriod } from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -46,10 +48,10 @@ export default function EarningsScreen() {
   const sellerId = user?.user_id || "";
 
   // Fetch comprehensive analytics data
-  const { data: analytics, isLoading: isAnalyticsLoading } = useVendorAnalytics(
-    sellerId,
-    selectedPeriod
-  );
+  // const { data: analytics, isLoading: isAnalyticsLoading } = useVendorAnalytics(
+  //   sellerId,
+  //   selectedPeriod
+  // );
   const { data: earnings, isLoading: isEarningsLoading } = useEarningsBreakdown(
     sellerId,
     selectedPeriod
@@ -63,15 +65,25 @@ export default function EarningsScreen() {
   const { data: performance, isLoading: isPerformanceLoading } =
     usePerformanceMetrics(sellerId);
 
+  // Get ALL products from store
+  const { data: allProducts = [], isLoading: isAllProductsLoading } =
+    useProductsByStore(store?.id || "");
+
+  // Get orders to calculate product performance
+  const { data: orders = [], isLoading: isOrdersLoading } = useVendorOrders(
+    user?.user_id || ""
+  );
+
   const generateReport = useGenerateReport();
 
   const isLoading =
     isStoreLoading ||
-    isAnalyticsLoading ||
     isEarningsLoading ||
     isSalesLoading ||
     isProductsLoading ||
-    isPerformanceLoading;
+    isPerformanceLoading ||
+    isAllProductsLoading ||
+    isOrdersLoading;
 
   const handleExportReport = async () => {
     if (!sellerId) return;
@@ -88,7 +100,7 @@ export default function EarningsScreen() {
         `Your ${activeTab} report has been generated successfully. Report ID: ${report.generated_at}`,
         [{ text: "OK" }]
       );
-    } catch (error) {
+    } catch {
       Alert.alert("Error", "Failed to generate report. Please try again.");
     }
   };
@@ -247,16 +259,14 @@ export default function EarningsScreen() {
                 ))}
 
               {/* Products Tab */}
-              {activeTab === "products" &&
-                (products ? (
-                  <ProductsTab products={products} colors={colors} />
-                ) : (
-                  <View className="p-4">
-                    <ThemedText className="text-center opacity-70">
-                      No product analytics available
-                    </ThemedText>
-                  </View>
-                ))}
+              {activeTab === "products" && (
+                <ProductsTab
+                  products={products}
+                  allProducts={allProducts}
+                  orders={orders}
+                  colors={colors}
+                />
+              )}
 
               {/* Performance Tab */}
               {activeTab === "performance" &&
@@ -360,6 +370,88 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
       </ThemedText>
 
       <View className="gap-y-4">
+        {/* Revenue Distribution with Visual Bars */}
+        {(earnings.gross_revenue || 0) > 0 && (
+          <View
+            className="p-4 rounded-lg"
+            style={{ backgroundColor: colors.surface }}
+          >
+            <ThemedText className="font-semibold mb-4 text-center">
+              Revenue Distribution
+            </ThemedText>
+
+            {/* Net Earnings Bar */}
+            <View className="mb-4">
+              <View className="flex-row justify-between items-center mb-2">
+                <View className="flex-row items-center">
+                  <View
+                    className="w-4 h-4 rounded-full mr-2"
+                    style={{ backgroundColor: colors.tint || "#FF6B35" }}
+                  />
+                  <ThemedText className="text-sm font-medium">
+                    Net Earnings
+                  </ThemedText>
+                </View>
+                <ThemedText className="text-sm font-bold">
+                  ₹{(earnings.net_earnings || 0).toFixed(2)} (
+                  {(
+                    ((earnings.net_earnings || 0) /
+                      Math.max(earnings.gross_revenue || 1, 1)) *
+                    100
+                  ).toFixed(0)}
+                  %)
+                </ThemedText>
+              </View>
+              <View className="h-8 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <View
+                  className="h-full rounded-full"
+                  style={{
+                    backgroundColor: colors.tint || "#FF6B35",
+                    width: `${(
+                      ((earnings.net_earnings || 0) /
+                        Math.max(earnings.gross_revenue || 1, 1)) *
+                      100
+                    ).toFixed(0)}%` as any,
+                  }}
+                />
+              </View>
+            </View>
+
+            {/* Platform Fee Bar */}
+            <View>
+              <View className="flex-row justify-between items-center mb-2">
+                <View className="flex-row items-center">
+                  <View className="w-4 h-4 rounded-full mr-2 bg-red-500" />
+                  <ThemedText className="text-sm font-medium">
+                    Platform Fee
+                  </ThemedText>
+                </View>
+                <ThemedText className="text-sm font-bold">
+                  ₹{(earnings.platform_fee || 0).toFixed(2)} (
+                  {(
+                    ((earnings.platform_fee || 0) /
+                      Math.max(earnings.gross_revenue || 1, 1)) *
+                    100
+                  ).toFixed(0)}
+                  %)
+                </ThemedText>
+              </View>
+              <View className="h-8 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <View
+                  className="h-full rounded-full bg-red-500"
+                  style={{
+                    width: `${(
+                      ((earnings.platform_fee || 0) /
+                        Math.max(earnings.gross_revenue || 1, 1)) *
+                      100
+                    ).toFixed(0)}%` as any,
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+        )}
+
         {/* Gross Revenue */}
         <View
           className="p-4 rounded-lg"
@@ -598,9 +690,64 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
 }
 
 // Products Tab Component
-function ProductsTab({ products, colors }: { products: any; colors: any }) {
-  const hasData =
-    products && products.best_selling && products.best_selling.length > 0;
+function ProductsTab({
+  products,
+  allProducts,
+  orders,
+  colors,
+}: {
+  products: any;
+  allProducts: Product[];
+  orders: any[];
+  colors: any;
+}) {
+  // Calculate product performance from orders
+  const productPerformance = useMemo(() => {
+    if (!allProducts || !orders) {
+      return [];
+    }
+
+    const perfMap = new Map<
+      string,
+      {
+        product: Product;
+        totalSold: number;
+        totalRevenue: number;
+        totalOrders: number;
+      }
+    >();
+
+    // Initialize all products
+    allProducts.forEach((product) => {
+      perfMap.set(product.id, {
+        product,
+        totalSold: 0,
+        totalRevenue: 0,
+        totalOrders: 0,
+      });
+    });
+
+    // Calculate stats from delivered orders
+    orders
+      .filter((order) => order.order_status === OrderStatus.DELIVERED)
+      .forEach((order) => {
+        if (order.items && Array.isArray(order.items)) {
+          order.items.forEach((item: any) => {
+            const existing = perfMap.get(item.product_id);
+            if (existing) {
+              existing.totalSold += item.quantity || 0;
+              existing.totalRevenue +=
+                (item.unit_price || 0) * (item.quantity || 0);
+              existing.totalOrders += 1;
+            }
+          });
+        }
+      });
+
+    return Array.from(perfMap.values());
+  }, [allProducts, orders]);
+
+  const hasData = allProducts.length > 0;
 
   if (!hasData) {
     return (
@@ -615,10 +762,10 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
             color={colors.textSecondary}
           />
           <ThemedText className="mt-4 text-lg font-semibold text-center">
-            No Product Data Yet
+            No Products Yet
           </ThemedText>
           <ThemedText className="mt-2 text-center opacity-70">
-            Start selling products to see analytics
+            Add products to your store to see analytics
           </ThemedText>
         </View>
       </View>
@@ -628,17 +775,17 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
   return (
     <View className="p-4">
       <ThemedText className="text-lg font-semibold mb-4">
-        Product Analytics
+        All Products ({allProducts.length})
       </ThemedText>
 
       {/* Best Selling Products */}
-      {products.best_selling && products.best_selling.length > 0 && (
+      {products?.best_selling && products.best_selling.length > 0 && (
         <View
           className="p-4 rounded-lg mb-4"
           style={{ backgroundColor: colors.surface }}
         >
           <ThemedText className="font-semibold mb-3">
-            Best Selling Products
+            Top 5 Best Sellers
           </ThemedText>
           <View className="gap-y-3">
             {products.best_selling
@@ -682,11 +829,114 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
         </View>
       )}
 
+      {/* All Products List */}
+      <View
+        className="p-4 rounded-lg"
+        style={{ backgroundColor: colors.surface }}
+      >
+        <ThemedText className="font-semibold mb-3">
+          Complete Product Inventory
+        </ThemedText>
+        <View className="gap-y-3">
+          {productPerformance
+            .sort((a, b) => b.totalRevenue - a.totalRevenue)
+            .map((perf) => (
+              <View
+                key={perf.product.id}
+                className="p-3 rounded-lg border"
+                style={{
+                  borderColor: perf.product.is_available
+                    ? colors.border
+                    : "#EF4444" + "40",
+                  backgroundColor: perf.product.is_available
+                    ? "transparent"
+                    : "#EF4444" + "10",
+                }}
+              >
+                <View className="flex-row items-start justify-between mb-2">
+                  <View className="flex-1">
+                    <ThemedText className="font-medium">
+                      {perf.product.name}
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      {perf.product.category || "Uncategorized"} • ₹
+                      {perf.product.discounted_price || perf.product.price}
+                    </ThemedText>
+                  </View>
+                  <View
+                    className="px-2 py-1 rounded"
+                    style={{
+                      backgroundColor: perf.product.is_available
+                        ? "#10B981" + "20"
+                        : "#EF4444" + "20",
+                    }}
+                  >
+                    <ThemedText
+                      className="text-xs font-medium"
+                      style={{
+                        color: perf.product.is_available
+                          ? "#10B981"
+                          : "#EF4444",
+                      }}
+                    >
+                      {perf.product.is_available ? "Active" : "Inactive"}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                {perf.totalSold > 0 ? (
+                  <View className="flex-row flex-wrap gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="cart"
+                        size={12}
+                        color={colors.textSecondary}
+                      />
+                      <ThemedText className="text-xs ml-1 opacity-70">
+                        {perf.totalSold} sold
+                      </ThemedText>
+                    </View>
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="cash"
+                        size={12}
+                        color={colors.textSecondary}
+                      />
+                      <ThemedText className="text-xs ml-1 opacity-70">
+                        ₹{perf.totalRevenue.toFixed(2)}
+                      </ThemedText>
+                    </View>
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="receipt"
+                        size={12}
+                        color={colors.textSecondary}
+                      />
+                      <ThemedText className="text-xs ml-1 opacity-70">
+                        {perf.totalOrders} orders
+                      </ThemedText>
+                    </View>
+                  </View>
+                ) : (
+                  <View className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <View className="flex-row items-center">
+                      <Ionicons name="warning" size={12} color="#F59E0B" />
+                      <ThemedText className="text-xs ml-1 opacity-70">
+                        No sales yet
+                      </ThemedText>
+                    </View>
+                  </View>
+                )}
+              </View>
+            ))}
+        </View>
+      </View>
+
       {/* Category Performance */}
-      {products.category_performance &&
+      {products?.category_performance &&
         products.category_performance.length > 0 && (
           <View
-            className="p-4 rounded-lg mb-4"
+            className="p-4 rounded-lg mt-4"
             style={{ backgroundColor: colors.surface }}
           >
             <ThemedText className="font-semibold mb-3">
@@ -698,60 +948,22 @@ function ProductsTab({ products, colors }: { products: any; colors: any }) {
                   key={category.category}
                   className="flex-row justify-between items-center"
                 >
-                  <View>
-                    <ThemedText className="font-medium">
-                      {category.category}
-                    </ThemedText>
-                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                      {category.total_orders || 0} orders
-                    </ThemedText>
-                  </View>
+                  <ThemedText className="flex-1">
+                    {category.category}
+                  </ThemedText>
                   <View className="items-end">
                     <ThemedText className="font-bold">
                       ₹{(category.total_revenue || 0).toFixed(2)}
                     </ThemedText>
-                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                      Avg: ₹{(category.average_order_value || 0).toFixed(2)}
+                    <ThemedText className="text-sm opacity-70">
+                      {category.units_sold || 0} sold
                     </ThemedText>
                   </View>
                 </View>
               ))}
-              \n{" "}
             </View>
           </View>
         )}
-
-      {/* Low Performing Products */}
-      {products.low_performing && products.low_performing.length > 0 && (
-        <View
-          className="p-4 rounded-lg"
-          style={{ backgroundColor: colors.surface }}
-        >
-          <ThemedText className="font-semibold mb-3">
-            Needs Attention
-          </ThemedText>
-          <View className="gap-y-2">
-            {products.low_performing.slice(0, 3).map((product: any) => (
-              <View
-                key={product.product_id}
-                className="flex-row justify-between items-center"
-              >
-                <View>
-                  <ThemedText className="font-medium">
-                    {product.product_name}
-                  </ThemedText>
-                  <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                    {product.category}
-                  </ThemedText>
-                </View>
-                <ThemedText className="text-sm text-orange-600">
-                  {product.days_since_last_order} days since last order
-                </ThemedText>
-              </View>
-            ))}
-          </View>
-        </View>
-      )}
     </View>
   );
 }

@@ -361,7 +361,7 @@ export default function VendorDetailScreen() {
                   {product.discount_percentage &&
                   product.discount_percentage > 0 ? (
                     <View className="flex-row items-center">
-                      <ThemedText className="text-sm line-through opacity-60 mr-2">
+                      <ThemedText className="text-sm line-through mr-2 text-red-400 dark:text-red-500">
                         ₹{product.price}
                       </ThemedText>
                       <ThemedText
