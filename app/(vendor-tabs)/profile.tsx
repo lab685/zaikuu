@@ -46,6 +46,13 @@ export default function VendorProfile() {
 
   const menuOptions: MenuOption[] = [
     {
+      id: "0",
+      title: "Edit Profile",
+      subtitle: "Update your personal information and business details",
+      icon: "person",
+      action: () => router.push("/profile/edit"),
+    },
+    {
       id: "1",
       title: "Store Information",
       subtitle: "Manage store details, images, and contact information",

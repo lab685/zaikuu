@@ -17,11 +17,36 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// Helper function to get notification type label
+const getNotificationTypeLabel = (type: NotificationType): string => {
+  switch (type) {
+    case NotificationType.ORDER_UPDATE:
+      return "Order Updates";
+    case NotificationType.NEW_ORDER:
+      return "New Orders";
+    case NotificationType.CHAT_MESSAGE:
+      return "Messages";
+    case NotificationType.SYSTEM_ANNOUNCEMENT:
+      return "Announcements";
+    case NotificationType.STORE_UPDATE:
+      return "Store Updates";
+    case NotificationType.PAYMENT_UPDATE:
+      return "Payments";
+    case NotificationType.REVIEW_RECEIVED:
+      return "Reviews";
+    case NotificationType.PROMOTION:
+      return "Promotions";
+    default:
+      return "Other";
+  }
+};
 
 export default function NotificationsScreen() {
   const { data } = useCurrentUser();
@@ -31,6 +56,7 @@ export default function NotificationsScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [selectedTypes, setSelectedTypes] = useState<NotificationType[]>([]);
 
   const {
     data: notifications = [],
@@ -38,11 +64,28 @@ export default function NotificationsScreen() {
     refetch,
   } = useNotifications(user?.user_id || "", {
     status: filter === "unread" ? NotificationStatus.UNREAD : undefined,
+    types: selectedTypes.length > 0 ? selectedTypes : undefined,
     sort_by: "created_at",
     sort_order: "desc",
   });
 
   const markAllAsRead = useMarkAllNotificationsAsRead();
+
+  // Get all available notification types
+  const allNotificationTypes = Object.values(NotificationType).filter(
+    (value) => typeof value === "number"
+  ) as NotificationType[];
+
+  // Toggle notification type selection
+  const toggleNotificationType = (type: NotificationType) => {
+    setSelectedTypes((prev) => {
+      if (prev.includes(type)) {
+        return prev.filter((t) => t !== type);
+      } else {
+        return [...prev, type];
+      }
+    });
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -233,44 +276,80 @@ export default function NotificationsScreen() {
         </View>
 
         {/* Filter Tabs */}
-        <View className="flex-row px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-          <TouchableOpacity
-            onPress={() => setFilter("all")}
-            className={`px-4 py-2 rounded-full mr-3 ${
-              filter === "all"
-                ? "bg-orange-500"
-                : "bg-gray-200 dark:bg-gray-700"
-            }`}
-          >
-            <Text
-              className={`font-medium ${
+        <View className="border-b border-gray-200 dark:border-gray-700">
+          {/* All/Unread Filter */}
+          <View className="flex-row px-4 py-3">
+            <TouchableOpacity
+              onPress={() => setFilter("all")}
+              className={`px-4 py-2 rounded-full mr-3 ${
                 filter === "all"
-                  ? "text-white"
-                  : "text-gray-600 dark:text-gray-300"
+                  ? "bg-orange-500"
+                  : "bg-gray-200 dark:bg-gray-700"
               }`}
             >
-              All
-            </Text>
-          </TouchableOpacity>
+              <Text
+                className={`font-medium ${
+                  filter === "all"
+                    ? "text-white"
+                    : "text-gray-600 dark:text-gray-300"
+                }`}
+              >
+                All
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => setFilter("unread")}
-            className={`px-4 py-2 rounded-full ${
-              filter === "unread"
-                ? "bg-orange-500"
-                : "bg-gray-200 dark:bg-gray-700"
-            }`}
-          >
-            <Text
-              className={`font-medium ${
+            <TouchableOpacity
+              onPress={() => setFilter("unread")}
+              className={`px-4 py-2 rounded-full ${
                 filter === "unread"
-                  ? "text-white"
-                  : "text-gray-600 dark:text-gray-300"
+                  ? "bg-orange-500"
+                  : "bg-gray-200 dark:bg-gray-700"
               }`}
             >
-              Unread
-            </Text>
-          </TouchableOpacity>
+              <Text
+                className={`font-medium ${
+                  filter === "unread"
+                    ? "text-white"
+                    : "text-gray-600 dark:text-gray-300"
+                }`}
+              >
+                Unread
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Notification Type Filters */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="px-4 pb-3"
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {allNotificationTypes.map((type) => {
+              const isSelected = selectedTypes.includes(type);
+              return (
+                <TouchableOpacity
+                  key={type}
+                  onPress={() => toggleNotificationType(type)}
+                  className={`px-4 py-2 rounded-full border ${
+                    isSelected
+                      ? "bg-blue-500 border-blue-500"
+                      : "bg-transparent border-gray-300 dark:border-gray-600"
+                  }`}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      isSelected
+                        ? "text-white"
+                        : "text-gray-700 dark:text-gray-300"
+                    }`}
+                  >
+                    {getNotificationTypeLabel(type)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {/* Notifications List */}

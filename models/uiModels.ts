@@ -10,6 +10,7 @@ export interface AddressFormData {
 export interface MenuOption {
   id: string;
   title: string;
+  subtitle?: string;
   icon: any;
   route?: string;
   action?: () => void;
