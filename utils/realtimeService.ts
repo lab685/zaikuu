@@ -200,7 +200,7 @@ class RealtimeService {
       this.callbacks.set(channelKey, new Set());
 
       // Set up the postgres changes listener
-      (channel as any)
+      channel
         .on(
           "postgres_changes",
           config,
