@@ -15,7 +15,7 @@ import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
-import { AppState, AppStateStatus, Platform } from "react-native";
+import { AppState, AppStateStatus, Platform, NativeEventSubscription } from "react-native";
 import { supabase } from "./supabase";
 
 // Configure notification behavior
@@ -37,7 +37,7 @@ export class NotificationService {
   private inAppNotificationListeners: ((
     notification: InAppNotification
   ) => void)[] = [];
-  private appStateSubscription: any = null;
+  private appStateSubscription: NativeEventSubscription | null = null;
 
   static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -114,6 +114,7 @@ export class NotificationService {
   async registerForPushNotifications(): Promise<string | null> {
     if (!Device.isDevice) {
       console.log("Push notifications are not supported on simulator/emulator");
+      return null;
     }
 
     try {
@@ -268,7 +269,9 @@ export class NotificationService {
 
   private handleNotificationAction(data: Record<string, any>): void {
     if (!data) return;
-    // We can use this data unless in app notification is generated from push notification.
+    // The 'data' object contains routing information for handling the notification.
+    // Note: If this notification was generated from a push notification, 'data' comes from the remote payload.
+    // For in-app notifications, 'data' may have a different shape and should be validated accordingly.
 
     // Handle different notification types
     switch (data.type) {
