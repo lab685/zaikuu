@@ -4,24 +4,24 @@
 
 // import { CreateSupportTicketRequest, SendMessageRequest } from "@/models";
 import {
-  AdminSupportTicket,
-  ChatMessage,
-  SupportMessage,
-} from "@/models/database";
-import { supabase } from "@/utils/supabase";
+  MessageType,
+  SenderType,
+  SupportTicketPriority,
+  SupportTicketStatus,
+} from "@/models";
 import type {
   // AdminSupportTicket,
   // ChatMessage,
   ChatRoomWithDetails,
   CreateSupportTicketRequest,
   SendMessageRequest,
-  // SupportMessage,
 } from "@/models/chatModels";
 import {
-  SenderType,
-  SupportTicketPriority,
-  SupportTicketStatus,
-} from "@/models";
+  AdminSupportTicket,
+  ChatMessage,
+  SupportMessage,
+} from "@/models/database";
+import { supabase } from "@/utils/supabase";
 
 export class ChatClient {
   /**
@@ -111,13 +111,6 @@ export class ChatClient {
           order_status,
           total_amount,
           created_at
-        ),
-        last_message:chat_messages(
-          id,
-          message,
-          sender_type,
-          message_type,
-          created_at
         )
       `
       )
@@ -174,6 +167,21 @@ export class ChatClient {
       imageUrl = await this.uploadChatImage(roomId, request.image_file);
     }
 
+    // Convert message_type string to integer enum
+    let messageTypeValue: number;
+    switch (request.message_type) {
+      case "image":
+        messageTypeValue = MessageType.IMAGE;
+        break;
+      case "system":
+        messageTypeValue = MessageType.SYSTEM;
+        break;
+      case "text":
+      default:
+        messageTypeValue = MessageType.TEXT;
+        break;
+    }
+
     // Create message
     const { data, error } = await supabase
       .from("chat_messages")
@@ -182,7 +190,7 @@ export class ChatClient {
         sender_id: senderId,
         sender_type: senderType,
         message: request.message,
-        message_type: request.message_type || "text",
+        message_type: messageTypeValue,
         image_url: imageUrl,
       })
       .select()
@@ -241,6 +249,8 @@ export class ChatClient {
    * Subscribe to real-time messages
    */
   subscribeToMessages(roomId: string, callback: (payload: any) => void) {
+    console.log("[CHAT_CLIENT] Creating subscription for room:", roomId);
+
     return supabase
       .channel(`chat-${roomId}`)
       .on(
@@ -251,9 +261,19 @@ export class ChatClient {
           table: "chat_messages",
           filter: `room_id=eq.${roomId}`,
         },
-        callback
+        (payload) => {
+          console.log("[CHAT_CLIENT] Received real-time event:", {
+            eventType: payload.eventType,
+            table: payload.table,
+            messageId: payload.new?.id,
+            message: payload.new?.message,
+          });
+          callback(payload);
+        }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log("[CHAT_CLIENT] Subscription status:", status);
+      });
   }
 
   /**
@@ -370,34 +390,56 @@ export class ChatClient {
    */
   private async enrichChatRoom(room: any): Promise<ChatRoomWithDetails> {
     // Get student details
-    const { data: student } = await supabase
+    const { data: student, error: studentError } = await supabase
       .from("users")
       .select("id, first_name, last_name, profile_image")
       .eq("id", room.student_id)
-      .single();
+      .maybeSingle();
+
+    if (studentError) {
+      console.error("Error fetching student:", studentError);
+    }
 
     // Get vendor details
-    const { data: vendor } = await supabase
+    const { data: vendor, error: vendorError } = await supabase
       .from("users")
       .select("id, first_name, last_name, profile_image")
       .eq("id", room.vendor_id)
-      .single();
+      .maybeSingle();
+
+    if (vendorError) {
+      console.error("Error fetching vendor:", vendorError);
+    }
 
     // Get store details
-    const { data: store } = await supabase
+    const { data: store, error: storeError } = await supabase
       .from("stores")
       .select("id, name")
       .eq("user_id", room.vendor_id)
-      .single();
+      .maybeSingle();
+
+    if (storeError) {
+      console.error("Error fetching store:", storeError);
+    }
+
+    // Get last message
+    const { data: lastMessage } = await supabase
+      .from("chat_messages")
+      .select("id, message, sender_type, message_type, created_at")
+      .eq("room_id", room.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
     // Get unread count (this would need the current user context)
     const unreadCount = 0; // Placeholder
 
     return {
       ...room,
-      student,
-      vendor,
-      store,
+      student: student || undefined,
+      vendor: vendor || undefined,
+      store: store || undefined,
+      last_message: lastMessage || undefined,
       unread_count: unreadCount,
     };
   }

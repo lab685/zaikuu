@@ -114,6 +114,14 @@ export default function OrderTrackingScreen() {
     );
   };
 
+  const handleMessageVendor = () => {
+    if (!orderDetails?.id) {
+      showErrorToast("Error", "Order not found");
+      return;
+    }
+    router.push(`/chat/${orderDetails.id}`);
+  };
+
   const handleCancelOrder = async () => {
     if (!orderDetails) return;
 
@@ -542,15 +550,43 @@ export default function OrderTrackingScreen() {
             <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
               <View className="flex-row gap-x-3">
                 <TouchableOpacity
+                  onPress={handleMessageVendor}
+                  className="flex-1 border border-primary-500 py-3 rounded-2xl"
+                >
+                  <View className="flex-row items-center justify-center">
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={18}
+                      color={colors.primary}
+                      style={{ marginRight: 6 }}
+                    />
+                    <ThemedText
+                      className="text-center font-medium"
+                      style={{ color: colors.primary }}
+                    >
+                      Message
+                    </ThemedText>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
                   onPress={handleCallVendor}
                   className="flex-1 border border-primary-500 py-3 rounded-2xl"
                 >
-                  <ThemedText
-                    className="text-center font-medium"
-                    style={{ color: colors.primary }}
-                  >
-                    Call Vendor
-                  </ThemedText>
+                  <View className="flex-row items-center justify-center">
+                    <Ionicons
+                      name="call-outline"
+                      size={18}
+                      color={colors.primary}
+                      style={{ marginRight: 6 }}
+                    />
+                    <ThemedText
+                      className="text-center font-medium"
+                      style={{ color: colors.primary }}
+                    >
+                      Call
+                    </ThemedText>
+                  </View>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -561,7 +597,7 @@ export default function OrderTrackingScreen() {
                   }`}
                 >
                   <ThemedText className="text-white text-center font-medium">
-                    {isCancelling ? "Cancelling..." : "Cancel Order"}
+                    {isCancelling ? "..." : "Cancel"}
                   </ThemedText>
                 </TouchableOpacity>
               </View>

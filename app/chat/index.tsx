@@ -4,14 +4,16 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserType } from "@/models";
+import { MessageType, UserType } from "@/models";
+import { ChatRoomWithDetails } from "@/models/chatModels";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  RefreshControl,
   Text,
   TouchableOpacity,
   View,
@@ -19,8 +21,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface ChatRoomItemProps {
-  room: any;
-  colors: any;
+  room: ChatRoomWithDetails;
+  colors: typeof Colors.light;
   userType: "student" | "vendor";
 }
 
@@ -43,7 +45,6 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
         minute: "2-digit",
       });
     } else if (diffInHours < 168) {
-      // Less than a week
       return date.toLocaleDateString([], { weekday: "short" });
     } else {
       return date.toLocaleDateString([], {
@@ -55,11 +56,9 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
 
   const getLastMessagePreview = () => {
     if (!lastMessage) return "No messages yet";
-
-    if (lastMessage.message_type === "image") {
-      return "📷 Image";
-    }
-
+    if (lastMessage.message_type === MessageType.IMAGE) return "📷 Image";
+    if (!lastMessage.message || !lastMessage.message.trim())
+      return "No messages yet";
     return lastMessage.message.length > 50
       ? lastMessage.message.substring(0, 50) + "..."
       : lastMessage.message;
@@ -71,7 +70,6 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
       className="flex-row items-center p-4 border-b"
       style={{ borderColor: colors.border }}
     >
-      {/* Profile Image */}
       <View className="mr-3">
         {otherUser?.profile_image ? (
           <Image
@@ -90,19 +88,18 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
             />
           </View>
         )}
-        {room.unread_count > 0 && (
+        {(room.unread_count ?? 0) > 0 && (
           <View
             className="absolute -top-1 -right-1 w-5 h-5 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.tint }}
           >
             <Text className="text-white text-xs font-bold">
-              {room.unread_count > 9 ? "9+" : room.unread_count}
+              {(room.unread_count ?? 0) > 9 ? "9+" : room.unread_count}
             </Text>
           </View>
         )}
       </View>
 
-      {/* Chat Info */}
       <View className="flex-1">
         <View className="flex-row items-center justify-between mb-1">
           <ThemedText className="font-semibold text-base">
@@ -123,7 +120,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
             </ThemedText>
             <ThemedText
               className={`text-sm ${
-                room.unread_count > 0
+                (room.unread_count ?? 0) > 0
                   ? "font-medium"
                   : "text-gray-600 dark:text-gray-400"
               }`}
@@ -147,11 +144,22 @@ export default function ChatListScreen() {
   const user = data?.user;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { data: chatRooms, isLoading } = useChatRooms(
-    user?.user_id || "",
-    user?.user_type || UserType.STUDENT
-  );
+  const userTypeStr =
+    user?.user_type === UserType.VENDOR ? "vendor" : "student";
+
+  const {
+    data: chatRooms,
+    isLoading,
+    refetch,
+  } = useChatRooms(user?.user_id || "", userTypeStr);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
 
   if (isLoading) {
     return (
@@ -167,7 +175,6 @@ export default function ChatListScreen() {
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        {/* Header */}
         <View
           className="flex-row items-center justify-between p-4 border-b"
           style={{ borderColor: colors.border }}
@@ -187,18 +194,21 @@ export default function ChatListScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Chat Rooms List */}
         <FlatList
           data={chatRooms || []}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <ChatRoomItem
-              room={item}
-              colors={colors}
-              userType={user?.user_type || UserType.STUDENT}
-            />
+            <ChatRoomItem room={item} colors={colors} userType={userTypeStr} />
           )}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.tint}
+              colors={[colors.tint]}
+            />
+          }
           ListEmptyComponent={
             <View className="flex-1 justify-center items-center p-8">
               <Ionicons

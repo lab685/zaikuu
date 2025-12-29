@@ -147,10 +147,42 @@ export function useChatMessagesSubscription(
   roomId: string,
   onMessage: (payload: any) => void
 ) {
+  const queryClient = useQueryClient();
+
   return useQuery({
     queryKey: ["chat", "subscription", roomId],
     queryFn: () => {
-      const subscription = chatClient.subscribeToMessages(roomId, onMessage);
+      console.log(
+        "[SUBSCRIPTION] Setting up real-time subscription for room:",
+        roomId
+      );
+
+      // Wrap the callback to invalidate queries when new message arrives
+      const wrappedCallback = (payload: any) => {
+        console.log("[SUBSCRIPTION] Received payload:", {
+          event: payload.eventType,
+          table: payload.table,
+          new: payload.new,
+        });
+
+        onMessage(payload);
+
+        // Refetch messages query immediately to show new message
+        console.log(
+          "[SUBSCRIPTION] Refetching messages query for room:",
+          roomId
+        );
+        queryClient.refetchQueries({
+          queryKey: ["chat", "messages", roomId],
+        });
+      };
+
+      const subscription = chatClient.subscribeToMessages(
+        roomId,
+        wrappedCallback
+      );
+
+      console.log("[SUBSCRIPTION] Subscription created successfully");
       return subscription;
     },
     enabled: !!roomId,
