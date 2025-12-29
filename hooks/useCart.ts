@@ -290,19 +290,19 @@ export function useProductInCart(
 
   // Fetch all active carts to check their items
   // Using useQueries to fetch multiple carts in parallel
-  const cartQueries = cartIds.map((cartId) => ({
-    queryKey: ["carts", cartId],
-    queryFn: () => cartClient.getCart(cartId),
-    enabled: Boolean(cartId),
-    staleTime: 10 * 1000,
-  }));
+  // const cartQueries = cartIds.map((cartId) => ({
+  //   queryKey: ["carts", cartId],
+  //   queryFn: () => cartClient.getCart(cartId),
+  //   enabled: Boolean(cartId),
+  //   staleTime: 10 * 1000,
+  // }));
 
   // For now, let's use a simpler approach - check the first cart only
   // In production, you'd want to check all carts
   const firstCartId = cartIds[0];
   const { data: cartDetails } = useCart(firstCartId);
 
-  const cartItem = cartDetails?.items.find(
+  const cartItem = cartDetails?.items?.find(
     (item) => item.product_id === productId
   );
 
