@@ -1,4 +1,4 @@
-// database/queries/users.ts
+// api/users/queries.ts
 // User profile and related data operations
 
 import {
@@ -11,7 +11,7 @@ import {
 import { Profile, UserFavorite } from "@/models/database";
 import { DeliveryAddress } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
-import { STORAGE_BUCKETS, TABLES } from "../client";
+import { STORAGE_BUCKETS, TABLES } from "../../constants/constants";
 
 export const userQueries = {
   // Profile operations
@@ -179,6 +179,27 @@ export const userQueries = {
     userId: string,
     favorite: CreateFavoriteRequest
   ): Promise<UserFavorite> {
+    // First check if it already exists to avoid unique constraint violation
+    const checkQuery = supabase
+      .from(TABLES.USER_FAVORITES)
+      .select("*")
+      .eq("user_id", userId);
+
+    if (favorite.store_id) {
+      checkQuery.eq("store_id", favorite.store_id);
+    }
+    if (favorite.product_id) {
+      checkQuery.eq("product_id", favorite.product_id);
+    }
+
+    const { data: existing } = await checkQuery.maybeSingle();
+
+    // If already exists, return the existing favorite
+    if (existing) {
+      return existing;
+    }
+
+    // Otherwise, insert new favorite
     const { data, error } = await supabase
       .from(TABLES.USER_FAVORITES)
       .insert({ ...favorite, user_id: userId })
@@ -202,7 +223,7 @@ export const userQueries = {
     userId: string,
     storeId?: string,
     productId?: string
-  ): Promise<boolean> {
+  ): Promise<{ is_favorited: boolean; favorite_id?: string }> {
     let query = supabase
       .from(TABLES.USER_FAVORITES)
       .select("id")
@@ -215,10 +236,13 @@ export const userQueries = {
       query = query.eq("product_id", productId);
     }
 
-    const { data, error } = await query.single();
+    const { data, error } = await query.maybeSingle();
 
-    if (error && error.code !== "PGRST116") throw error; // PGRST116 is "not found"
-    return !!data;
+    if (error) throw error;
+    return {
+      is_favorited: !!data,
+      favorite_id: data?.id,
+    };
   },
 
   // User statistics

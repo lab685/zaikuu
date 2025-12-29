@@ -13,19 +13,12 @@ import {
   useDeliveryAddresses,
 } from "@/hooks";
 import { ConvertCartToOrderRequest } from "@/models/cartModels";
+import { PaymentMethod } from "@/models/paymentsModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface PaymentMethod {
-  id: string;
-  type: "card" | "upi" | "wallet" | "cod";
-  name: string;
-  details: string;
-  icon: string;
-}
 // TODO: option to add phone no. as well (if someone wants to send or someone else (he/she should be able to add a no. as well.))
 // const mockAddresses: DeliveryAddress[] = [
 //   {

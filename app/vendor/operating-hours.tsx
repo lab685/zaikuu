@@ -2,7 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useCurrentUser } from "@/hooks";
 import { useStoreByUser, useUpdateStore } from "@/hooks/useStores";
-import { DayOfWeek } from "@/models";
+import { DayOfWeek, DaySchedule } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
@@ -13,14 +13,6 @@ import {
   Switch,
   TextInput,
 } from "react-native";
-
-interface DaySchedule {
-  day: DayOfWeek;
-  displayName: string;
-  isActive: boolean;
-  openTime: string;
-  closeTime: string;
-}
 
 export default function OperatingHoursScreen() {
   const { data } = useCurrentUser();

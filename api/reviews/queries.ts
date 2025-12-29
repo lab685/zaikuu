@@ -1,9 +1,9 @@
-// database/queries/reviews.ts
+// api/reviews/queries.ts
 // Review related database operations
 
 import { CreateReviewRequest, Review, UpdateReviewRequest } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const reviewQueries = {
   // Get review by ID
@@ -48,7 +48,7 @@ export const reviewQueries = {
     return data || [];
   },
 
-  // Get reviews by store
+  // Get reviews by store (store reviews, not product reviews for a store)
   async getReviewsByStore(
     storeId: string,
     limit: number = 20,
@@ -59,11 +59,11 @@ export const reviewQueries = {
       .select(
         `
         *,
-        buyer:profiles!reviews_buyer_id_fkey(*),
-        product:products(*)
+        buyer:users!reviews_buyer_id_fkey(*)
       `
       )
-      .eq("seller_id", storeId)
+      .eq("store_id", storeId)
+      .is("product_id", null)
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);

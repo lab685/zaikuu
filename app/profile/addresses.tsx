@@ -9,6 +9,7 @@ import {
   useDeliveryAddresses,
   useUpdateDeliveryAddress,
 } from "@/hooks/useUsers";
+import { AddressFormData } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -22,12 +23,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface AddressFormData {
-  address_name: string;
-  full_address: string;
-  is_default: boolean;
-}
 
 export default function AddressesScreen() {
   const colorScheme = useColorScheme();
@@ -53,7 +48,7 @@ export default function AddressesScreen() {
     useCreateDeliveryAddress();
   const { mutateAsync: updateAddress, isPending: isUpdatingAddress } =
     useUpdateDeliveryAddress();
-  const {mutateAsync: deleteAddress} = useDeleteDeliveryAddress();
+  const { mutateAsync: deleteAddress } = useDeleteDeliveryAddress();
 
   const resetForm = () => {
     setFormData({
@@ -332,11 +327,10 @@ export default function AddressesScreen() {
                     className="flex-row items-center py-3"
                   >
                     <View
-                      className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center ${
-                        formData.is_default
+                      className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center ${formData.is_default
                           ? "bg-blue-500 border-blue-500"
                           : "border-gray-400"
-                      }`}
+                        }`}
                     >
                       {formData.is_default && (
                         <ThemedText className="text-white text-xs">

@@ -119,24 +119,12 @@ export interface DeliveryTracking {
   delivery_location?: DeliveryLocation;
 }
 
-// Payment related types
-export interface PaymentMethod {
-  id: string;
-  type: "card" | "upi" | "wallet" | "cod";
-  display_name: string;
-  last_four?: string; // for cards
-  is_default: boolean;
-  is_active: boolean;
-}
-
-export interface PaymentDetails {
-  method: PaymentMethod;
-  amount: number;
-  currency: string;
-  transaction_id?: string;
-  payment_status: "pending" | "completed" | "failed" | "refunded";
-  paid_at?: string;
-}
+// Payment related types (moved to paymentsModels.ts)
+// Re-export for backwards compatibility
+export type {
+  PaymentDetails,
+  DbPaymentMethod as PaymentMethod,
+} from "./paymentsModels";
 
 // File upload types
 export interface FileUpload {

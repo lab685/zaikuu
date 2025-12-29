@@ -2,7 +2,7 @@
 // USERS HOOKS
 // ==================================================================
 
-import { userQueries } from "@/database/queries/users";
+import { userQueries } from "@/api/users/queries";
 import { CreateFavoriteRequest, CreateProfileRequest } from "@/models";
 import type {
   CreateDeliveryAddressRequest,

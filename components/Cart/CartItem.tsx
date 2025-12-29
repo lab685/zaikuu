@@ -12,12 +12,14 @@ interface CartItemProps {
   item: CartItemResponse;
   onUpdateQuantity: (itemId: string, newQuantity: number) => void;
   onRemoveItem: (itemId: string) => void;
+  storeName?: string;
 }
 
 export default function CartItem({
   item,
   onUpdateQuantity,
   onRemoveItem,
+  storeName,
 }: CartItemProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -39,7 +41,7 @@ export default function CartItem({
                 {item.product?.name}
               </ThemedText>
               <ThemedText className="text-sm opacity-70 mb-1">
-                {item.product?.store_id}
+                {storeName || "Store"}
               </ThemedText>
               <ThemedText
                 className="text-sm font-medium"

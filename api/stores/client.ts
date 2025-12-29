@@ -26,11 +26,13 @@ export class StoresClient {
         id,
         name,
         address,
+        category,
         store_images,
         average_rating,
         total_reviews,
         opening_time,
-        closing_time
+        closing_time,
+        is_active
       `
       )
       .eq("is_active", true);
@@ -100,14 +102,7 @@ export class StoresClient {
         `
         *,
         owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no),
-        products(id, name, price, product_images, is_available, is_active),
-        recent_reviews:reviews(
-          id,
-          rating,
-          review_text,
-          created_at,
-          buyer:users!reviews_buyer_id_fkey(first_name, last_name)
-        )
+        products(id, name, price, product_images, is_available, is_active)
       `
       )
       .eq("id", storeId)
@@ -134,17 +129,9 @@ export class StoresClient {
     // Filter active products
     const activeProducts = data.products?.filter((p: any) => p.is_active) || [];
 
-    // Format recent reviews
-    const formattedReviews =
-      data.recent_reviews?.slice(0, 5).map((review: any) => ({
-        ...review,
-        buyer_name: `${review.buyer.first_name} ${review.buyer.last_name}`,
-      })) || [];
-
     return {
       ...data,
       products: activeProducts,
-      recent_reviews: formattedReviews,
       is_favorited,
       is_open: this.isStoreCurrentlyOpen(data),
     };

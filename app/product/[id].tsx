@@ -1,3 +1,4 @@
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -22,44 +23,11 @@ import {
   View,
 } from "react-native";
 
+import { ProductDetails } from "@/models/productsModels";
+
 const { width, height } = Dimensions.get("window");
 
 //TODO: product details api
-
-interface Review {
-  id: string;
-  user_name: string;
-  rating: number;
-  comment: string;
-  created_at: string;
-}
-
-interface ProductDetails {
-  id: string;
-  name: string;
-  price: number;
-  images: string[];
-  vendor: string;
-  vendor_id: string;
-  category: string;
-  rating: number;
-  reviews: number;
-  inStock: boolean;
-  description: string;
-  ingredients: string[];
-  preparationTime: string;
-  vendorLocation: string;
-  discount?: number;
-  nutritionalInfo?: {
-    calories: number;
-    protein: string;
-    carbs: string;
-    fat: string;
-  };
-  allergens?: string[];
-  customizations?: string[];
-  recentReviews: Review[];
-}
 
 // Mock product data - in real app, fetch based on ID
 const mockProduct: ProductDetails = {
@@ -219,7 +187,9 @@ export default function ProductDetailScreen() {
   };
 
   const handleViewVendor = () => {
-    router.push(`/vendor/${product.vendor_id}`);
+    if (productData?.store_id) {
+      router.push(`/vendor/${productData.store_id}`);
+    }
   };
 
   const toggleCustomization = (customization: string) => {
@@ -274,22 +244,20 @@ export default function ProductDetailScreen() {
           {/* Back Button */}
           <TouchableOpacity
             onPress={() => router.back()}
-            className="absolute top-12 left-4 bg-black/50 p-3 rounded-full"
+            className="absolute top-12 left-4 bg-black/50 p-3 rounded-full z-10"
           >
             <Ionicons name="arrow-back" size={24} color="white" />
           </TouchableOpacity>
 
           {/* Favorite Button */}
-          <TouchableOpacity
-            onPress={handleToggleFavorite}
-            className="absolute top-12 right-4 bg-black/50 p-3 rounded-full"
-          >
-            <Ionicons
-              name={isFavorited ? "heart" : "heart-outline"}
+          <View className="absolute top-12 right-4 bg-black/50 rounded-full z-10">
+            <FavoriteButton
+              productId={productId}
               size={24}
-              color={isFavorited ? "#EF4444" : "white"}
+              iconColor="white"
+              activeColor="#EF4444"
             />
-          </TouchableOpacity>
+          </View>
 
           {/* Stock Status */}
           <View

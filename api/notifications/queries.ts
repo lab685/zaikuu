@@ -1,4 +1,4 @@
-// database/queries/notifications.ts
+// api/notifications/queries.ts
 // Notification related database operations
 
 import {
@@ -10,9 +10,9 @@ import {
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models";
-import { supabase } from "@/utils/supabase";
-import { TABLES } from "../client";
 import { NotificationPreference } from "@/models/database";
+import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const notificationQueries = {
   // Get notifications for user

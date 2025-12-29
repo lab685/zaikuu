@@ -8,7 +8,7 @@ import {
   useStoreByUser,
   useUpdateStore,
 } from "@/hooks/useStores";
-import { StoreCategory } from "@/models";
+import { StoreCategory, StoreFormData } from "@/models";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,15 +23,6 @@ import {
   TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface StoreFormData {
-  name: string;
-  description: string;
-  category: StoreCategory;
-  address: string;
-  social_links: Array<{ platform: string; url: string }>;
-  store_images: Array<string>;
-}
 
 export default function StoreInfoScreen() {
   const { data } = useCurrentUser();

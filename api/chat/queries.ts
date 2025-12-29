@@ -1,4 +1,4 @@
-// database/queries/chat.ts
+// api/chat/queries.ts
 // Chat related database operations
 
 import {
@@ -7,8 +7,8 @@ import {
   CreateChatRoomRequest,
   SendMessageRequest,
 } from "@/models";
-import { TABLES } from "../client";
 import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const chatQueries = {
   // Get chat rooms for user

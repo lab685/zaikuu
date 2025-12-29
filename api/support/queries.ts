@@ -1,4 +1,4 @@
-// database/queries/support.ts
+// api/support/queries.ts
 // Support ticket related database operations
 
 import {
@@ -6,9 +6,9 @@ import {
   CreateSupportTicketRequest,
   UpdateSupportTicketRequest,
 } from "@/models";
-import { TABLES } from "../client";
-import { supabase } from "@/utils/supabase";
 import { AdminSupportTicket, SupportMessage } from "@/models/database";
+import { supabase } from "@/utils/supabase";
+import { TABLES } from "../../constants/constants";
 
 export const supportQueries = {
   // Get support tickets for user
@@ -22,7 +22,7 @@ export const supportQueries = {
           *,
           sender:profiles(*)
         )
-      `,
+      `
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
@@ -42,7 +42,7 @@ export const supportQueries = {
           *,
           sender:profiles(*)
         )
-      `,
+      `
       )
       .eq("id", ticketId)
       .single();
@@ -54,7 +54,7 @@ export const supportQueries = {
   // Create support ticket
   async createSupportTicket(
     userId: string,
-    ticket: CreateSupportTicketRequest,
+    ticket: CreateSupportTicketRequest
   ): Promise<AdminSupportTicket> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -74,7 +74,7 @@ export const supportQueries = {
   // Update support ticket
   async updateSupportTicket(
     ticketId: string,
-    updates: UpdateSupportTicketRequest,
+    updates: UpdateSupportTicketRequest
   ): Promise<AdminSupportTicket> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -105,7 +105,7 @@ export const supportQueries = {
         `
         *,
         sender:profiles(*)
-      `,
+      `
       )
       .eq("ticket_id", ticketId)
       .order("created_at", { ascending: true });
@@ -117,7 +117,7 @@ export const supportQueries = {
   // Create support message
   async createSupportMessage(
     senderId: string,
-    message: CreateSupportMessageRequest,
+    message: CreateSupportMessageRequest
   ): Promise<SupportMessage> {
     const { data, error } = await supabase
       .from(TABLES.SUPPORT_MESSAGES)

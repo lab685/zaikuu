@@ -1,12 +1,20 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import {
+  PopularVendor,
+  StoreCategory,
+  StoreCategoryLabels,
+  VendorCategory,
+} from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   ScrollView,
   TextInput,
@@ -15,116 +23,130 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface VendorCategory {
-  id: string;
-  name: string;
-  icon: string;
-  count: number;
-  description: string;
-  image: string;
-}
+// Category icon mapping
+const categoryIcons: Record<StoreCategory, string> = {
+  [StoreCategory.RESTAURANT]: "restaurant-outline",
+  [StoreCategory.CAFE]: "cafe-outline",
+  [StoreCategory.FAST_FOOD]: "fast-food-outline",
+  [StoreCategory.GROCERY]: "cart-outline",
+  [StoreCategory.BAKERY]: "pizza-outline",
+  [StoreCategory.BEVERAGES]: "wine-outline",
+  [StoreCategory.SNACKS]: "fast-food-outline",
+  [StoreCategory.PHARMACY]: "medical-outline",
+  [StoreCategory.STATIONERY]: "pencil-outline",
+  [StoreCategory.CLOTHING]: "shirt-outline",
+  [StoreCategory.ELECTRONICS]: "laptop-outline",
+  [StoreCategory.BOOKS]: "book-outline",
+  [StoreCategory.OTHER]: "grid-outline",
+};
 
-interface PopularVendor {
-  id: string;
-  name: string;
-  category: string;
-  rating: number;
-  image: string;
-  distance: number;
-  estimatedDelivery: string;
-  isOpen: boolean;
-}
+// Category images mapping
+const categoryImages: Record<StoreCategory, string> = {
+  [StoreCategory.RESTAURANT]:
+    "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop",
+  [StoreCategory.CAFE]:
+    "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=300&h=200&fit=crop",
+  [StoreCategory.FAST_FOOD]:
+    "https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=300&h=200&fit=crop",
+  [StoreCategory.GROCERY]:
+    "https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=300&h=200&fit=crop",
+  [StoreCategory.BAKERY]:
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=300&h=200&fit=crop",
+  [StoreCategory.BEVERAGES]:
+    "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=300&h=200&fit=crop",
+  [StoreCategory.SNACKS]:
+    "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
+  [StoreCategory.PHARMACY]:
+    "https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=300&h=200&fit=crop",
+  [StoreCategory.STATIONERY]:
+    "https://images.unsplash.com/photo-1612968062487-0e5ac3f00d3b?w=300&h=200&fit=crop",
+  [StoreCategory.CLOTHING]:
+    "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=300&h=200&fit=crop",
+  [StoreCategory.ELECTRONICS]:
+    "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=300&h=200&fit=crop",
+  [StoreCategory.BOOKS]:
+    "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=300&h=200&fit=crop",
+  [StoreCategory.OTHER]:
+    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=300&h=200&fit=crop",
+};
 
-const vendorCategories: VendorCategory[] = [
-  {
-    id: "1",
-    name: "Food Stalls",
-    icon: "restaurant-outline",
-    count: 25,
-    description: "Local food vendors serving fresh meals",
-    image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop",
-  },
-  {
-    id: "2",
-    name: "Snack Corners",
-    icon: "fast-food-outline",
-    count: 18,
-    description: "Quick bites and evening snacks",
-    image:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
-  },
-  {
-    id: "3",
-    name: "Juice Bars",
-    icon: "wine-outline",
-    count: 12,
-    description: "Fresh fruit juices and smoothies",
-    image:
-      "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=300&h=200&fit=crop",
-  },
-  {
-    id: "4",
-    name: "Tea Stalls",
-    icon: "cafe-outline",
-    count: 15,
-    description: "Authentic chai and hot beverages",
-    image:
-      "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
-  },
-];
-
-const popularVendors: PopularVendor[] = [
-  {
-    id: "1",
-    name: "Sharma Snacks",
-    category: "Snacks",
-    rating: 4.5,
-    image:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&h=200&fit=crop",
-    distance: 0.2,
-    estimatedDelivery: "15-20 mins",
-    isOpen: true,
-  },
-  {
-    id: "2",
-    name: "Chai Corner",
-    category: "Beverages",
-    rating: 4.8,
-    image:
-      "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
-    distance: 0.1,
-    estimatedDelivery: "10-15 mins",
-    isOpen: true,
-  },
-  {
-    id: "3",
-    name: "Home Kitchen",
-    category: "Meals",
-    rating: 4.3,
-    image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop",
-    distance: 0.3,
-    estimatedDelivery: "25-30 mins",
-    isOpen: false,
-  },
-  {
-    id: "4",
-    name: "Street Delights",
-    category: "Street Food",
-    rating: 4.6,
-    image:
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop",
-    distance: 0.4,
-    estimatedDelivery: "20-25 mins",
-    isOpen: true,
-  },
-];
+// Category descriptions
+const categoryDescriptions: Record<StoreCategory, string> = {
+  [StoreCategory.RESTAURANT]: "Full-service dining options",
+  [StoreCategory.CAFE]: "Coffee shops and casual eateries",
+  [StoreCategory.FAST_FOOD]: "Quick bites and fast service",
+  [StoreCategory.GROCERY]: "Daily essentials and groceries",
+  [StoreCategory.BAKERY]: "Fresh baked goods and pastries",
+  [StoreCategory.BEVERAGES]: "Drinks and refreshments",
+  [StoreCategory.SNACKS]: "Quick snacks and munchies",
+  [StoreCategory.PHARMACY]: "Medicines and health products",
+  [StoreCategory.STATIONERY]: "Books, pens, and supplies",
+  [StoreCategory.CLOTHING]: "Fashion and apparel",
+  [StoreCategory.ELECTRONICS]: "Gadgets and devices",
+  [StoreCategory.BOOKS]: "Books and reading materials",
+  [StoreCategory.OTHER]: "Other services",
+};
 
 export default function ExploreScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Fetch all stores
+  const { data: storesData, isLoading, error } = useStores();
+
+  // Process stores data to create categories and popular vendors
+  const { vendorCategories, popularVendors } = useMemo(() => {
+    if (!storesData) {
+      return { vendorCategories: [], popularVendors: [] };
+    }
+
+    // Group stores by category and count them
+    const categoryCount = new Map<StoreCategory, number>();
+    storesData.forEach((store) => {
+      categoryCount.set(
+        store.category,
+        (categoryCount.get(store.category) || 0) + 1
+      );
+    });
+
+    // Create vendor categories from actual data
+    const categories: VendorCategory[] = Array.from(categoryCount.entries())
+      .filter(([_, count]) => count > 0)
+      .map(([category, count]) => ({
+        id: category.toString(),
+        name: StoreCategoryLabels[category],
+        icon: categoryIcons[category],
+        color: colors.primary,
+        count,
+        description: categoryDescriptions[category],
+        image: categoryImages[category],
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // Create popular vendors from active stores with highest ratings
+    const popular: PopularVendor[] = storesData
+      .filter((store) => store.is_active)
+      .sort((a, b) => b.average_rating - a.average_rating)
+      .slice(0, 10)
+      .map((store) => ({
+        id: store.id,
+        name: store.name,
+        category: StoreCategoryLabels[store.category],
+        rating: store.average_rating,
+        image:
+          store.store_images && store.store_images.length > 0
+            ? store.store_images[0]
+            : categoryImages[store.category],
+        distance: 0.5, // TODO: Calculate actual distance using coordinates
+        deliveryTime: "15-20 mins", // TODO: Calculate based on distance
+        estimatedDelivery: "15-20 mins",
+        minimumOrder: 50, // TODO: Add minimum_order to store model
+        isOpen: store.is_active, // TODO: Check against opening hours
+      }));
+
+    return { vendorCategories: categories, popularVendors: popular };
+  }, [storesData, colors.primary]);
 
   const handleCategoryPress = (category: VendorCategory) => {
     router.push({
@@ -195,9 +217,8 @@ export default function ExploreScreen() {
           />
 
           <View
-            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${
-              vendor.isOpen ? "bg-green-500" : "bg-red-500"
-            }`}
+            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${vendor.isOpen ? "bg-green-500" : "bg-red-500"
+              }`}
           >
             <ThemedText className="text-white text-xs font-medium">
               {vendor.isOpen ? "Open" : "Closed"}
@@ -279,120 +300,201 @@ export default function ExploreScreen() {
             </View>
           </View>
 
-          {/* Stats Section */}
-          <View className="px-4 mb-6">
-            <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
-              <View className="flex-row justify-between items-center">
-                <View className="items-center flex-1">
-                  <ThemedText type="title" style={{ color: colors.primary }}>
-                    70+
-                  </ThemedText>
-                  <ThemedText className="text-sm opacity-70">
-                    Vendors
-                  </ThemedText>
+          {/* Loading State */}
+          {isLoading && (
+            <View className="py-20">
+              <ActivityIndicator size="large" color={colors.primary} />
+              <ThemedText className="text-center mt-4 opacity-70">
+                Loading vendors...
+              </ThemedText>
+            </View>
+          )}
+
+          {/* Error State */}
+          {error && !isLoading && (
+            <View className="px-4 py-20">
+              <ThemedView className="bg-red-100 dark:bg-red-900/20 rounded-2xl p-6 items-center">
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={48}
+                  color="#EF4444"
+                />
+                <ThemedText className="text-center mt-4 font-semibold">
+                  Failed to load vendors
+                </ThemedText>
+                <ThemedText className="text-center mt-2 opacity-70">
+                  Please check your connection and try again
+                </ThemedText>
+              </ThemedView>
+            </View>
+          )}
+
+          {/* Content */}
+          {!isLoading && !error && storesData && (
+            <>
+              {/* Stats Section */}
+              <View className="px-4 mb-6">
+                <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
+                  <View className="flex-row justify-between items-center">
+                    <View className="items-center flex-1">
+                      <ThemedText
+                        type="title"
+                        style={{ color: colors.primary }}
+                      >
+                        {storesData.length}
+                      </ThemedText>
+                      <ThemedText className="text-sm opacity-70">
+                        Vendors
+                      </ThemedText>
+                    </View>
+                    <View className="items-center flex-1">
+                      <ThemedText
+                        type="title"
+                        style={{ color: colors.primary }}
+                      >
+                        {vendorCategories.length}
+                      </ThemedText>
+                      <ThemedText className="text-sm opacity-70">
+                        Categories
+                      </ThemedText>
+                    </View>
+                    <View className="items-center flex-1">
+                      <ThemedText
+                        type="title"
+                        style={{ color: colors.primary }}
+                      >
+                        {storesData.length > 0
+                          ? (
+                            storesData.reduce(
+                              (sum, store) => sum + store.average_rating,
+                              0
+                            ) / storesData.length
+                          ).toFixed(1)
+                          : "0.0"}
+                        ★
+                      </ThemedText>
+                      <ThemedText className="text-sm opacity-70">
+                        Rating
+                      </ThemedText>
+                    </View>
+                  </View>
+                </ThemedView>
+              </View>
+
+              {/* Categories */}
+              {vendorCategories.length > 0 && (
+                <View className="px-4 mb-6">
+                  <View className="flex-row justify-between items-center mb-4">
+                    <ThemedText type="subtitle">Vendor Categories</ThemedText>
+                    <TouchableOpacity onPress={handleViewAllVendors}>
+                      <ThemedText
+                        className="font-medium"
+                        style={{ color: colors.primary }}
+                      >
+                        View All
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
+
+                  <FlatList
+                    data={vendorCategories}
+                    renderItem={renderCategoryItem}
+                    keyExtractor={(item) => item.id}
+                    scrollEnabled={false}
+                  />
                 </View>
-                <View className="items-center flex-1">
-                  <ThemedText type="title" style={{ color: colors.primary }}>
-                    500+
-                  </ThemedText>
-                  <ThemedText className="text-sm opacity-70">
-                    Products
-                  </ThemedText>
+              )}
+
+              {/* Popular Vendors Section */}
+              {popularVendors.length > 0 && (
+                <View className="mb-6">
+                  <View className="flex-row justify-between items-center px-4 mb-4">
+                    <ThemedText type="subtitle">Popular This Week</ThemedText>
+                    <TouchableOpacity onPress={handleViewAllVendors}>
+                      <ThemedText
+                        className="font-medium"
+                        style={{ color: colors.primary }}
+                      >
+                        See All
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
+
+                  <FlatList
+                    data={popularVendors}
+                    renderItem={renderPopularVendor}
+                    keyExtractor={(item) => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: 16 }}
+                  />
                 </View>
-                <View className="items-center flex-1">
-                  <ThemedText type="title" style={{ color: colors.primary }}>
-                    4.8★
-                  </ThemedText>
-                  <ThemedText className="text-sm opacity-70">Rating</ThemedText>
+              )}
+
+              {/* No Data State */}
+              {vendorCategories.length === 0 && popularVendors.length === 0 && (
+                <View className="px-4 py-20">
+                  <ThemedView className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 items-center">
+                    <Ionicons
+                      name="storefront-outline"
+                      size={48}
+                      color={colors.text}
+                      style={{ opacity: 0.5 }}
+                    />
+                    <ThemedText className="text-center mt-4 font-semibold">
+                      No vendors available yet
+                    </ThemedText>
+                    <ThemedText className="text-center mt-2 opacity-70">
+                      Check back later for new vendors
+                    </ThemedText>
+                  </ThemedView>
+                </View>
+              )}
+
+              {/* Quick Actions */}
+              <View className="px-4 mb-6">
+                <ThemedText type="subtitle" className="mb-4">
+                  Quick Actions
+                </ThemedText>
+
+                <View className="flex-row justify-between">
+                  <TouchableOpacity
+                    onPress={() => router.push("/cart")}
+                    className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 mr-2"
+                  >
+                    <Ionicons
+                      name="cart-outline"
+                      size={24}
+                      color={colors.primary}
+                    />
+                    <ThemedText className="mt-2 font-medium">
+                      View Cart
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Check your items
+                    </ThemedText>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => router.push("/(tabs)/orders")}
+                    className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 ml-2"
+                  >
+                    <Ionicons
+                      name="receipt-outline"
+                      size={24}
+                      color={colors.primary}
+                    />
+                    <ThemedText className="mt-2 font-medium">
+                      My Orders
+                    </ThemedText>
+                    <ThemedText className="text-sm opacity-70">
+                      Track orders
+                    </ThemedText>
+                  </TouchableOpacity>
                 </View>
               </View>
-            </ThemedView>
-          </View>
-
-          {/* Categories */}
-          <View className="px-4 mb-6">
-            <View className="flex-row justify-between items-center mb-4">
-              <ThemedText type="subtitle">Vendor Categories</ThemedText>
-              <TouchableOpacity onPress={handleViewAllVendors}>
-                <ThemedText
-                  className="font-medium"
-                  style={{ color: colors.primary }}
-                >
-                  View All
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-
-            <FlatList
-              data={vendorCategories}
-              renderItem={renderCategoryItem}
-              keyExtractor={(item) => item.id}
-              scrollEnabled={false}
-            />
-          </View>
-
-          {/* Popular Vendors Section */}
-          <View className="mb-6">
-            <View className="flex-row justify-between items-center px-4 mb-4">
-              <ThemedText type="subtitle">Popular This Week</ThemedText>
-              <TouchableOpacity onPress={handleViewAllVendors}>
-                <ThemedText
-                  className="font-medium"
-                  style={{ color: colors.primary }}
-                >
-                  See All
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-
-            <FlatList
-              data={popularVendors}
-              renderItem={renderPopularVendor}
-              keyExtractor={(item) => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16 }}
-            />
-          </View>
-
-          {/* Quick Actions */}
-          <View className="px-4 mb-6">
-            <ThemedText type="subtitle" className="mb-4">
-              Quick Actions
-            </ThemedText>
-
-            <View className="flex-row justify-between">
-              <TouchableOpacity
-                onPress={() => router.push("/cart")}
-                className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 mr-2"
-              >
-                <Ionicons
-                  name="cart-outline"
-                  size={24}
-                  color={colors.primary}
-                />
-                <ThemedText className="mt-2 font-medium">View Cart</ThemedText>
-                <ThemedText className="text-sm opacity-70">
-                  Check your items
-                </ThemedText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => router.push("/(tabs)/orders")}
-                className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 ml-2"
-              >
-                <Ionicons
-                  name="receipt-outline"
-                  size={24}
-                  color={colors.primary}
-                />
-                <ThemedText className="mt-2 font-medium">My Orders</ThemedText>
-                <ThemedText className="text-sm opacity-70">
-                  Track orders
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
+            </>
+          )}
 
           <View className="h-6" />
         </ScrollView>

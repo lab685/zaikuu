@@ -1,5 +1,26 @@
 import { NotificationStatus, NotificationType } from "./enums";
 
+// Push notification service models
+export interface SendPushNotificationRequest {
+  user_ids?: string[];
+  tokens?: string[];
+  title: string;
+  body: string;
+  data?: Record<string, any>;
+  sound?: boolean | string;
+  badge?: number;
+  priority?: "normal" | "high";
+  channelId?: string;
+}
+
+export interface SendPushNotificationResponse {
+  success: boolean;
+  sent_count?: number;
+  expo_response?: any;
+  error?: string;
+}
+
+// Database notification model
 export interface Notification {
   id: string;
   user_id: string;

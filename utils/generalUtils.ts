@@ -1,25 +1,29 @@
-import { Clipboard } from "react-native";
 import Toast from "react-native-toast-message";
+import * as ClipboardUtils from "./clipboardUtils";
 
-export const handleCopyPhone = (phone: string | undefined) => {
+export const handleCopyPhone = async (phone: string | undefined) => {
   if (phone) {
-    Clipboard.setString(phone);
-    Toast.show({
-      type: "success",
-      text1: "Copied",
-      text2: "Phone number copied to clipboard",
-    });
+    const success = await ClipboardUtils.setString(phone);
+    if (success) {
+      Toast.show({
+        type: "success",
+        text1: "Copied",
+        text2: "Phone number copied to clipboard",
+      });
+    }
   }
 };
 
-export const handleCopyEmail = (email: string | undefined) => {
+export const handleCopyEmail = async (email: string | undefined) => {
   if (email) {
-    Clipboard.setString(email);
-    Toast.show({
-      type: "success",
-      text1: "Copied",
-      text2: "Email copied to clipboard",
-    });
+    const success = await ClipboardUtils.setString(email);
+    if (success) {
+      Toast.show({
+        type: "success",
+        text1: "Copied",
+        text2: "Email copied to clipboard",
+      });
+    }
   }
 };
 

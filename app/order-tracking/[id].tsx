@@ -1,13 +1,16 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { OrderStatus } from "@/models";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   RefreshControl,
@@ -16,90 +19,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface OrderStatus {
-  id: string;
-  status:
-    | "initiated"
-    | "confirmed"
-    | "preparing"
-    | "out_for_delivery"
-    | "delivered"
-    | "cancelled";
-  timestamp: string;
-  message?: string;
-}
-
-interface OrderItem {
-  id: string;
-  name: string;
-  quantity: number;
-  price: number;
-  image: string;
-}
-
-interface OrderDetails {
-  id: string;
-  store_name: string;
-  store_phone: string;
-  total_amount: number;
-  estimated_delivery_time: string;
-  delivery_address: string;
-  payment_method: string;
-  items: OrderItem[];
-  status_history: OrderStatus[];
-  current_status: OrderStatus["status"];
-}
-
-// Mock order data
-const mockOrderDetails: OrderDetails = {
-  id: "ORD123456",
-  store_name: "Sharma Snacks",
-  store_phone: "+91 9876543210",
-  total_amount: 120,
-  estimated_delivery_time: "20-30 minutes",
-  delivery_address: "Boys Hostel Block A, Room 204, University Campus",
-  payment_method: "Cash on Delivery",
-  current_status: "preparing",
-  items: [
-    {
-      id: "1",
-      name: "Fresh Samosa",
-      quantity: 2,
-      price: 30,
-      image:
-        "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop",
-    },
-    {
-      id: "2",
-      name: "Masala Chai",
-      quantity: 2,
-      price: 20,
-      image:
-        "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=300&h=200&fit=crop",
-    },
-  ],
-  status_history: [
-    {
-      id: "1",
-      status: "initiated",
-      timestamp: "2024-01-15T10:00:00Z",
-      message: "Order placed successfully",
-    },
-    {
-      id: "2",
-      status: "confirmed",
-      timestamp: "2024-01-15T10:02:00Z",
-      message: "Order confirmed by vendor",
-    },
-    {
-      id: "3",
-      status: "preparing",
-      timestamp: "2024-01-15T10:05:00Z",
-      message: "Your order is being prepared",
-    },
-  ],
-};
 
 const statusConfig = {
   initiated: {
@@ -136,40 +55,71 @@ const statusConfig = {
 
 export default function OrderTrackingScreen() {
   const { id } = useLocalSearchParams();
+  const orderId = Array.isArray(id) ? id[0] : id;
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
-  const [orderDetails, setOrderDetails] =
-    useState<OrderDetails>(mockOrderDetails);
+  const { data } = useCurrentUser();
+  const user = data?.user;
+
+  const {
+    data: orderDetails,
+    isLoading,
+    error,
+    refetch,
+  } = useOrder(orderId || "");
+  const { mutateAsync: cancelOrder, isPending: isCancelling } =
+    useCancelOrder();
+
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    // Simulate API call to refresh order status
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await refetch();
     setRefreshing(false);
   };
 
+  const handleCopyOrderId = async () => {
+    if (orderDetails?.id) {
+      const { setString } = await import("@/utils/clipboardUtils");
+      const success = await setString(orderDetails.id);
+      if (success) {
+        showSuccessToast("Copied", "Order ID copied to clipboard");
+      } else {
+        showErrorToast("Error", "Could not copy to clipboard");
+      }
+    }
+  };
+
   const handleCallVendor = () => {
+    if (!orderDetails?.seller?.phone_no) {
+      showErrorToast("Error", "Vendor phone number not available");
+      return;
+    }
+
     Alert.alert(
       "Call Vendor",
-      `Do you want to call ${orderDetails.store_name}?`,
+      `Do you want to call ${orderDetails.store?.name || "the vendor"}?`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Call",
           onPress: () => {
-            Linking.openURL(`tel:${orderDetails.store_phone}`);
+            if (orderDetails.seller?.phone_no) {
+              Linking.openURL(`tel:${orderDetails.seller.phone_no}`);
+            }
           },
         },
       ]
     );
   };
 
-  const handleCancelOrder = () => {
+  const handleCancelOrder = async () => {
+    if (!orderDetails) return;
+
     if (
-      orderDetails.current_status === "delivered" ||
-      orderDetails.current_status === "cancelled"
+      orderDetails.order_status === OrderStatus.DELIVERED ||
+      orderDetails.order_status === OrderStatus.CANCELLED
     ) {
       showErrorToast("Error", "Cannot cancel this order");
       return;
@@ -180,47 +130,46 @@ export default function OrderTrackingScreen() {
       {
         text: "Yes, Cancel",
         style: "destructive",
-        onPress: () => {
-          setOrderDetails((prev) => ({
-            ...prev,
-            current_status: "cancelled",
-            status_history: [
-              ...prev.status_history,
-              {
-                id: Date.now().toString(),
-                status: "cancelled",
-                timestamp: new Date().toISOString(),
-                message: "Order cancelled by customer",
-              },
-            ],
-          }));
-          showSuccessToast("Success", "Order cancelled successfully");
+        onPress: async () => {
+          try {
+            await cancelOrder({
+              orderId: orderDetails.id,
+              reason: "Cancelled by customer",
+            });
+            showSuccessToast("Success", "Order cancelled successfully");
+          } catch (error) {
+            showErrorToast("Error", "Failed to cancel order");
+          }
         },
       },
     ]);
   };
 
-  const getStatusIndex = (status: OrderStatus["status"]) => {
+  const getStatusIndex = (status: OrderStatus) => {
     const statusOrder = [
-      "initiated",
-      "confirmed",
-      "preparing",
-      "out_for_delivery",
-      "delivered",
+      OrderStatus.INITIATED,
+      OrderStatus.CONFIRMED,
+      OrderStatus.PREPARING,
+      OrderStatus.OUT_FOR_DELIVERY,
+      OrderStatus.DELIVERED,
     ];
     return statusOrder.indexOf(status);
   };
 
-  const currentStatusIndex = getStatusIndex(orderDetails.current_status);
+  const currentStatusIndex = orderDetails
+    ? getStatusIndex(orderDetails.order_status)
+    : -1;
 
   const renderStatusStep = (
     status: keyof typeof statusConfig,
     index: number
   ) => {
+    if (!orderDetails) return null;
+
     const config = statusConfig[status];
     const isCompleted = index <= currentStatusIndex;
     const isCurrent = index === currentStatusIndex;
-    const isCancelled = orderDetails.current_status === "cancelled";
+    const isCancelled = orderDetails.order_status === OrderStatus.CANCELLED;
 
     return (
       <View key={status} className="flex-row items-center mb-6">
@@ -268,32 +217,94 @@ export default function OrderTrackingScreen() {
             {config.label}
           </ThemedText>
 
-          {orderDetails.status_history.find((s) => s.status === status) && (
-            <ThemedText
-              className={`text-sm opacity-70 ${
-                isCancelled && status !== "cancelled" ? "opacity-30" : ""
-              }`}
-            >
-              {new Date(
-                orderDetails.status_history.find(
-                  (s) => s.status === status
-                )!.timestamp
-              ).toLocaleTimeString()}
-            </ThemedText>
-          )}
+          {(() => {
+            const statusKey = status.toUpperCase().replace(/_/g, "_");
+            const statusHistory = orderDetails.status_history?.find(
+              (s: any) =>
+                s.status === OrderStatus[statusKey as keyof typeof OrderStatus]
+            );
 
-          {isCurrent && !isCancelled && (
-            <ThemedText
-              className="text-sm mt-1"
-              style={{ color: colors.primary }}
-            >
-              Current Status
-            </ThemedText>
-          )}
+            if (!statusHistory) return null;
+
+            return (
+              <View>
+                <ThemedText
+                  className={`text-sm opacity-70 ${
+                    isCancelled && status !== "cancelled" ? "opacity-30" : ""
+                  }`}
+                >
+                  {new Date(statusHistory.created_at).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </ThemedText>
+                {statusHistory.notes && (
+                  <ThemedText
+                    className={`text-xs opacity-60 mt-1 ${
+                      isCancelled && status !== "cancelled" ? "opacity-30" : ""
+                    }`}
+                  >
+                    {statusHistory.notes}
+                  </ThemedText>
+                )}
+              </View>
+            );
+          })()}
         </View>
       </View>
     );
   };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color={colors.primary} />
+          <ThemedText className="mt-4 opacity-70">
+            Loading order details...
+          </ThemedText>
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !orderDetails) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1">
+          <View className="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+            <TouchableOpacity onPress={() => router.back()} className="mb-4">
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          <View className="flex-1 justify-center items-center px-4">
+            <Ionicons
+              name="alert-circle-outline"
+              size={64}
+              color={colors.text}
+            />
+            <ThemedText type="subtitle" className="mt-4 text-center">
+              Order Not Found
+            </ThemedText>
+            <ThemedText className="mt-2 text-center opacity-70">
+              The order you're looking for doesn't exist or has been removed.
+            </ThemedText>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="mt-6 bg-primary-500 px-6 py-3 rounded-2xl"
+            >
+              <ThemedText className="text-white font-medium">
+                Go Back
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
@@ -306,9 +317,23 @@ export default function OrderTrackingScreen() {
             </TouchableOpacity>
             <View>
               <ThemedText type="title">Track Order</ThemedText>
-              <ThemedText className="text-sm opacity-70">
-                #{orderDetails.id}
-              </ThemedText>
+              <View className="flex-row items-center">
+                <ThemedText className="text-sm opacity-70">
+                  #{orderDetails.id.substring(0, 8)}
+                </ThemedText>
+                <TouchableOpacity
+                  onPress={handleCopyOrderId}
+                  className="ml-2 p-1"
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="copy-outline"
+                    size={16}
+                    color={colors.text}
+                    style={{ opacity: 0.7 }}
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 
@@ -330,30 +355,46 @@ export default function OrderTrackingScreen() {
                 <ThemedText type="subtitle">Order Status</ThemedText>
                 <View
                   className={`px-3 py-1 rounded-full ${
-                    orderDetails.current_status === "delivered"
+                    orderDetails.order_status === OrderStatus.DELIVERED
                       ? "bg-green-100 dark:bg-green-900/30"
-                      : orderDetails.current_status === "cancelled"
+                      : orderDetails.order_status === OrderStatus.CANCELLED
                         ? "bg-red-100 dark:bg-red-900/30"
                         : "bg-blue-100 dark:bg-blue-900/30"
                   }`}
                 >
                   <ThemedText
                     className={`text-sm font-medium ${
-                      orderDetails.current_status === "delivered"
+                      orderDetails.order_status === OrderStatus.DELIVERED
                         ? "text-green-600 dark:text-green-400"
-                        : orderDetails.current_status === "cancelled"
+                        : orderDetails.order_status === OrderStatus.CANCELLED
                           ? "text-red-600 dark:text-red-400"
                           : "text-blue-600 dark:text-blue-400"
                     }`}
                   >
-                    {statusConfig[orderDetails.current_status].label}
+                    {(() => {
+                      const statusKey = Object.keys(statusConfig).find(
+                        (key) => {
+                          const enumKey =
+                            key.toUpperCase() as keyof typeof OrderStatus;
+                          return (
+                            OrderStatus[enumKey] === orderDetails.order_status
+                          );
+                        }
+                      );
+                      return statusKey
+                        ? statusConfig[statusKey as keyof typeof statusConfig]
+                            .label
+                        : "Unknown";
+                    })()}
                   </ThemedText>
                 </View>
               </View>
 
-              <ThemedText className="opacity-70 mb-4">
-                Estimated delivery: {orderDetails.estimated_delivery_time}
-              </ThemedText>
+              {orderDetails.estimated_delivery_time && (
+                <ThemedText className="opacity-70 mb-4">
+                  Estimated delivery: {orderDetails.estimated_delivery_time}
+                </ThemedText>
+              )}
 
               {/* Status Timeline */}
               <View className="mt-4">
@@ -367,7 +408,7 @@ export default function OrderTrackingScreen() {
                   ] as const
                 ).map((status, index) => renderStatusStep(status, index))}
 
-                {orderDetails.current_status === "cancelled" &&
+                {orderDetails.order_status === OrderStatus.CANCELLED &&
                   renderStatusStep("cancelled", 999)}
               </View>
             </ThemedView>
@@ -382,7 +423,7 @@ export default function OrderTrackingScreen() {
             <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-6">
               <View className="flex-row items-center justify-between mb-4">
                 <ThemedText type="defaultSemiBold">
-                  {orderDetails.store_name}
+                  {orderDetails.store?.name || "Store"}
                 </ThemedText>
                 <TouchableOpacity onPress={handleCallVendor}>
                   <Ionicons
@@ -393,17 +434,21 @@ export default function OrderTrackingScreen() {
                 </TouchableOpacity>
               </View>
 
-              {orderDetails.items.map((item, index) => (
+              {orderDetails.items?.map((item, index) => (
                 <View
                   key={item.id}
                   className={`flex-row items-center py-3 ${
-                    index < orderDetails.items.length - 1
+                    index < (orderDetails.items?.length || 0) - 1
                       ? "border-b border-gray-200 dark:border-gray-700"
                       : ""
                   }`}
                 >
                   <Image
-                    source={{ uri: item.image }}
+                    source={{
+                      uri:
+                        item.product?.product_images?.[0] ||
+                        "https://via.placeholder.com/50",
+                    }}
                     style={{ width: 50, height: 50 }}
                     className="rounded-lg mr-3"
                     contentFit="cover"
@@ -411,7 +456,7 @@ export default function OrderTrackingScreen() {
 
                   <View className="flex-1">
                     <ThemedText type="defaultSemiBold" className="mb-1">
-                      {item.name}
+                      {item.product?.name || "Product"}
                     </ThemedText>
                     <ThemedText className="text-sm opacity-70">
                       Qty: {item.quantity}
@@ -422,10 +467,14 @@ export default function OrderTrackingScreen() {
                     type="defaultSemiBold"
                     style={{ color: colors.primary }}
                   >
-                    ₹{item.price}
+                    ₹{item.unit_price}
                   </ThemedText>
                 </View>
-              ))}
+              )) || (
+                <ThemedText className="opacity-70 text-center py-4">
+                  No items in this order
+                </ThemedText>
+              )}
 
               <View className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
                 <View className="flex-row justify-between">
@@ -460,7 +509,9 @@ export default function OrderTrackingScreen() {
                     Delivery Address
                   </ThemedText>
                   <ThemedText className="opacity-70">
-                    {orderDetails.delivery_address}
+                    {orderDetails.delivery_address?.full_address ||
+                      orderDetails.delivery_address?.address_name ||
+                      "Address not provided"}
                   </ThemedText>
                 </View>
               </View>
@@ -477,7 +528,7 @@ export default function OrderTrackingScreen() {
                     Payment Method
                   </ThemedText>
                   <ThemedText className="opacity-70">
-                    {orderDetails.payment_method}
+                    Cash on Delivery
                   </ThemedText>
                 </View>
               </View>
@@ -486,8 +537,8 @@ export default function OrderTrackingScreen() {
         </ScrollView>
 
         {/* Action Buttons */}
-        {orderDetails.current_status !== "delivered" &&
-          orderDetails.current_status !== "cancelled" && (
+        {orderDetails.order_status !== OrderStatus.DELIVERED &&
+          orderDetails.order_status !== OrderStatus.CANCELLED && (
             <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
               <View className="flex-row gap-x-3">
                 <TouchableOpacity
@@ -504,10 +555,13 @@ export default function OrderTrackingScreen() {
 
                 <TouchableOpacity
                   onPress={handleCancelOrder}
-                  className="flex-1 bg-red-500 py-3 rounded-2xl"
+                  disabled={isCancelling}
+                  className={`flex-1 py-3 rounded-2xl ${
+                    isCancelling ? "bg-red-300" : "bg-red-500"
+                  }`}
                 >
                   <ThemedText className="text-white text-center font-medium">
-                    Cancel Order
+                    {isCancelling ? "Cancelling..." : "Cancel Order"}
                   </ThemedText>
                 </TouchableOpacity>
               </View>
