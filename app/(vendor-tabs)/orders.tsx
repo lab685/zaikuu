@@ -1,28 +1,20 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useCurrentUser } from "@/hooks";
-import {
-  useGenerateReport,
-  useOrderExport,
-  useVendorAnalytics,
-  useVendorOrders,
-} from "@/hooks/useOrders";
+import { useOrderExport, useVendorOrders } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import type {
   OrderItemWithProduct,
   OrderSearchFilters,
   OrderWithDetails,
-  TimePeriod,
 } from "@/models";
 import { OrderStatus, UserType } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   ScrollView,
-  Share,
   TextInput,
   TouchableOpacity,
   View,
@@ -31,7 +23,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 type FilterTab = "all" | "pending" | "completed" | "cancelled";
 type SortOption = "date" | "amount" | "status";
-type ViewMode = "list" | "analytics";
 
 export default function VendorOrders() {
   const { data } = useCurrentUser();
@@ -39,13 +30,7 @@ export default function VendorOrders() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [sortBy, setSortBy] = useState<SortOption>("date");
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
-  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("month");
   const [showFilters, setShowFilters] = useState(false);
-  const [dateRange] = useState<{
-    from?: string;
-    to?: string;
-  }>({});
 
   const tintColor = useThemeColor({}, "tint");
   const textColor = useThemeColor({}, "text");
@@ -56,14 +41,6 @@ export default function VendorOrders() {
     user?.user_id || ""
   );
 
-  const { data: analytics, isLoading: analyticsLoading } = useVendorAnalytics(
-    user?.user_id || "",
-    selectedPeriod,
-    dateRange.from,
-    dateRange.to
-  );
-
-  const generateReport = useGenerateReport();
   const exportOrders = useOrderExport();
 
   // Build search filters (for reference, not currently used)
@@ -96,12 +73,8 @@ export default function VendorOrders() {
       }
     }
 
-    // Apply date range
-    if (dateRange.from) filters.date_from = dateRange.from;
-    if (dateRange.to) filters.date_to = dateRange.to;
-
     return filters;
-  }, [user?.user_id, activeTab, sortBy, dateRange]);
+  }, [user?.user_id, activeTab, sortBy]);
 
   // Filter orders based on search and filters
   const filteredOrders = useMemo(() => {
@@ -169,61 +142,17 @@ export default function VendorOrders() {
     return filtered;
   }, [orders, searchQuery, activeTab, sortBy]);
 
-  const handleExportReport = async (
-    reportType: "earnings" | "sales" | "products" | "performance"
-  ) => {
-    if (!user?.user_id) return;
-
-    try {
-      const report = await generateReport.mutateAsync({
-        sellerId: user.user_id,
-        reportType,
-        period: selectedPeriod,
-        customDateFrom: dateRange.from,
-        customDateTo: dateRange.to,
-      });
-
-      // Create shareable content
-      const reportContent = `
-ZaiKuu ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report
-Period: ${selectedPeriod}
-Generated: ${new Date(report.generated_at).toLocaleDateString()}
-
-Summary:
-- Total Revenue: ₹${report.summary.total_revenue.toFixed(2)}
-- Total Orders: ${report.summary.total_orders}
-- Average Order Value: ₹${report.summary.average_order_value.toFixed(2)}
-- Top Product: ${report.summary.top_product}
-- Best Day: ${report.summary.best_day}
-
-Full report data available in app.
-      `.trim();
-
-      await Share.share({
-        message: reportContent,
-        title: `ZaiKuu ${reportType} Report`,
-      });
-    } catch {
-      Alert.alert(
-        "Export Error",
-        "Failed to generate report. Please try again."
-      );
-    }
-  };
-
-  const handleExportOrders = async (format: "csv" | "json" = "csv") => {
+  const handleExportOrders = async () => {
     try {
       const exportData = await exportOrders.mutateAsync({
         orders: filteredOrders,
-        format,
+        format: "csv",
       });
 
-      await Share.share({
-        message: exportData.content,
-        title: `Order Export - ${exportData.filename}`,
-      });
-    } catch {
-      Alert.alert("Export Error", "Failed to export orders. Please try again.");
+      // Simple download/share logic - implementation depends on platform
+      console.log("Export data:", exportData);
+    } catch (error) {
+      console.error("Export error:", error);
     }
   };
 
@@ -342,200 +271,6 @@ Full report data available in app.
     </TouchableOpacity>
   );
 
-  const renderAnalyticsView = () => (
-    <ScrollView className="flex-1">
-      {/* Period Selector */}
-      <View className="mb-6">
-        <ThemedText className="text-lg font-semibold mb-3">
-          Analytics Period
-        </ThemedText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-x-2">
-            {(
-              ["today", "week", "month", "quarter", "year"] as TimePeriod[]
-            ).map((period) => (
-              <TouchableOpacity
-                key={period}
-                className={`px-4 py-2 rounded-full ${
-                  selectedPeriod === period
-                    ? "bg-orange-500"
-                    : "bg-gray-200 dark:bg-gray-700"
-                }`}
-                onPress={() => setSelectedPeriod(period)}
-              >
-                <ThemedText
-                  className={`capitalize ${
-                    selectedPeriod === period
-                      ? "text-white font-medium"
-                      : "text-gray-700 dark:text-gray-300"
-                  }`}
-                >
-                  {period}
-                </ThemedText>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
-
-      {analyticsLoading ? (
-        <ThemedView className="flex-1 justify-center items-center">
-          <ThemedText>Loading analytics...</ThemedText>
-        </ThemedView>
-      ) : analytics ? (
-        <>
-          {/* Earnings Overview */}
-          <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-            <ThemedText className="text-lg font-semibold mb-3">
-              Earnings Overview
-            </ThemedText>
-            <View className="gap-y-2">
-              <View className="flex-row justify-between">
-                <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Gross Revenue
-                </ThemedText>
-                <ThemedText className="font-semibold">
-                  ₹{analytics.earnings.gross_revenue.toFixed(2)}
-                </ThemedText>
-              </View>
-              <View className="flex-row justify-between">
-                <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Platform Fee
-                </ThemedText>
-                <ThemedText className="text-red-500">
-                  -₹{analytics.earnings.platform_fee.toFixed(2)}
-                </ThemedText>
-              </View>
-              <View className="flex-row justify-between border-t border-gray-200 dark:border-gray-700 pt-2">
-                <ThemedText className="font-semibold">Net Earnings</ThemedText>
-                <ThemedText className="font-bold text-green-500">
-                  ₹{analytics.earnings.net_earnings.toFixed(2)}
-                </ThemedText>
-              </View>
-            </View>
-          </View>
-
-          {/* Order Statistics */}
-          <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-            <ThemedText className="text-lg font-semibold mb-3">
-              Order Statistics
-            </ThemedText>
-            <View className="flex-row justify-between mb-2">
-              <ThemedText className="text-gray-600 dark:text-gray-400">
-                Total Orders
-              </ThemedText>
-              <ThemedText className="font-semibold">
-                {analytics.earnings.total_orders}
-              </ThemedText>
-            </View>
-            <View className="flex-row justify-between">
-              <ThemedText className="text-gray-600 dark:text-gray-400">
-                Average Order Value
-              </ThemedText>
-              <ThemedText className="font-semibold">
-                ₹{analytics.earnings.average_order_value.toFixed(2)}
-              </ThemedText>
-            </View>
-          </View>
-
-          {/* Best Selling Products */}
-          {analytics.products.best_selling.length > 0 && (
-            <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-              <ThemedText className="text-lg font-semibold mb-3">
-                Best Selling Products
-              </ThemedText>
-              {analytics.products.best_selling
-                .slice(0, 5)
-                .map((product, index) => (
-                  <View
-                    key={product.product_id}
-                    className="flex-row justify-between items-center py-2"
-                  >
-                    <View className="flex-1">
-                      <ThemedText className="font-medium">
-                        {product.product_name}
-                      </ThemedText>
-                      <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                        {product.units_sold} units sold
-                      </ThemedText>
-                    </View>
-                    <ThemedText className="font-semibold">
-                      ₹{product.total_revenue.toFixed(2)}
-                    </ThemedText>
-                  </View>
-                ))}
-            </View>
-          )}
-
-          {/* Performance Metrics */}
-          <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-            <ThemedText className="text-lg font-semibold mb-3">
-              Performance Metrics
-            </ThemedText>
-            <View className="gap-y-2">
-              <View className="flex-row justify-between">
-                <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Completion Rate
-                </ThemedText>
-                <ThemedText className="font-semibold">
-                  {analytics.performance.completion_rate.toFixed(1)}%
-                </ThemedText>
-              </View>
-              <View className="flex-row justify-between">
-                <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Avg Prep Time
-                </ThemedText>
-                <ThemedText className="font-semibold">
-                  {analytics.performance.average_preparation_time} min
-                </ThemedText>
-              </View>
-              <View className="flex-row justify-between">
-                <ThemedText className="text-gray-600 dark:text-gray-400">
-                  Customer Satisfaction
-                </ThemedText>
-                <ThemedText className="font-semibold">
-                  {analytics.performance.customer_satisfaction.toFixed(1)}/5.0
-                </ThemedText>
-              </View>
-            </View>
-          </View>
-
-          {/* Export Reports */}
-          <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-            <ThemedText className="text-lg font-semibold mb-3">
-              Export Reports
-            </ThemedText>
-            <View className="gap-y-2">
-              {(["earnings", "sales", "products", "performance"] as const).map(
-                (reportType) => (
-                  <TouchableOpacity
-                    key={reportType}
-                    className="flex-row justify-between items-center py-3 px-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
-                    onPress={() => handleExportReport(reportType)}
-                    disabled={generateReport.isPending}
-                  >
-                    <ThemedText className="font-medium capitalize">
-                      {reportType} Report
-                    </ThemedText>
-                    <Ionicons
-                      name="download-outline"
-                      size={20}
-                      color={tintColor}
-                    />
-                  </TouchableOpacity>
-                )
-              )}
-            </View>
-          </View>
-        </>
-      ) : (
-        <ThemedView className="flex-1 justify-center items-center">
-          <ThemedText>No analytics data available</ThemedText>
-        </ThemedView>
-      )}
-    </ScrollView>
-  );
-
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
@@ -546,171 +281,139 @@ Full report data available in app.
               Order Management
             </ThemedText>
             <View className="flex-row gap-x-2">
-              {viewMode === "list" && filteredOrders.length > 0 && (
+              {filteredOrders.length > 0 && (
                 <TouchableOpacity
                   className="p-2 bg-green-500 rounded-lg"
-                  onPress={() => handleExportOrders("csv")}
+                  onPress={handleExportOrders}
                   disabled={exportOrders.isPending}
                 >
                   <Ionicons name="download-outline" size={20} color="white" />
                 </TouchableOpacity>
               )}
               <TouchableOpacity
-                className={`p-2 rounded-lg ${
-                  viewMode === "list"
-                    ? "bg-orange-500"
-                    : "bg-gray-200 dark:bg-gray-700"
-                }`}
-                onPress={() => setViewMode("list")}
+                className="p-2 bg-orange-500 rounded-lg"
+                onPress={() => router.push("/analytics/earnings")}
               >
-                <Ionicons
-                  name="list-outline"
-                  size={20}
-                  color={viewMode === "list" ? "white" : tintColor}
-                />
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`p-2 rounded-lg ${
-                  viewMode === "analytics"
-                    ? "bg-orange-500"
-                    : "bg-gray-200 dark:bg-gray-700"
-                }`}
-                onPress={() => setViewMode("analytics")}
-              >
-                <Ionicons
-                  name="analytics-outline"
-                  size={20}
-                  color={viewMode === "analytics" ? "white" : tintColor}
-                />
+                <Ionicons name="analytics-outline" size={20} color="white" />
               </TouchableOpacity>
             </View>
           </View>
 
-          {viewMode === "list" && (
-            <>
-              {/* Search Bar */}
-              <View className="flex-row items-center mb-4">
-                <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
-                  <Ionicons name="search-outline" size={20} color={textColor} />
-                  <TextInput
-                    className="flex-1 ml-2 text-base"
-                    style={{ color: textColor }}
-                    placeholder="Search orders, customers, products..."
-                    placeholderTextColor={textColor + "80"}
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                  />
-                </View>
-                <TouchableOpacity
-                  className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
-                  onPress={() => setShowFilters(!showFilters)}
-                >
-                  <Ionicons name="filter-outline" size={20} color={tintColor} />
-                </TouchableOpacity>
-              </View>
+          {/* Search Bar */}
+          <View className="flex-row items-center mb-4">
+            <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
+              <Ionicons name="search-outline" size={20} color={textColor} />
+              <TextInput
+                className="flex-1 ml-2 text-base"
+                style={{ color: textColor }}
+                placeholder="Search orders, customers, products..."
+                placeholderTextColor={textColor + "80"}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
+            </View>
+            <TouchableOpacity
+              className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
+              onPress={() => setShowFilters(!showFilters)}
+            >
+              <Ionicons name="filter-outline" size={20} color={tintColor} />
+            </TouchableOpacity>
+          </View>
 
-              {/* Filter Tabs */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-x-2">
-                  {(
-                    ["all", "pending", "completed", "cancelled"] as FilterTab[]
-                  ).map((tab) => (
+          {/* Filter Tabs */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View className="flex-row gap-x-2">
+              {(
+                ["all", "pending", "completed", "cancelled"] as FilterTab[]
+              ).map((tab) => (
+                <TouchableOpacity
+                  key={tab}
+                  className={`px-4 py-2 rounded-full ${
+                    activeTab === tab
+                      ? "bg-orange-500"
+                      : "bg-gray-200 dark:bg-gray-700"
+                  }`}
+                  onPress={() => setActiveTab(tab)}
+                >
+                  <ThemedText
+                    className={`capitalize ${
+                      activeTab === tab
+                        ? "text-white font-medium"
+                        : "text-gray-700 dark:text-gray-300"
+                    }`}
+                  >
+                    {tab}
+                  </ThemedText>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+
+          {/* Sort Options */}
+          {showFilters && (
+            <View className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <ThemedText className="font-medium mb-2">Sort by:</ThemedText>
+              <View className="flex-row gap-x-2">
+                {(["date", "amount", "status"] as SortOption[]).map(
+                  (option) => (
                     <TouchableOpacity
-                      key={tab}
-                      className={`px-4 py-2 rounded-full ${
-                        activeTab === tab
+                      key={option}
+                      className={`px-3 py-1 rounded-full ${
+                        sortBy === option
                           ? "bg-orange-500"
                           : "bg-gray-200 dark:bg-gray-700"
                       }`}
-                      onPress={() => setActiveTab(tab)}
+                      onPress={() => setSortBy(option)}
                     >
                       <ThemedText
-                        className={`capitalize ${
-                          activeTab === tab
-                            ? "text-white font-medium"
+                        className={`capitalize text-sm ${
+                          sortBy === option
+                            ? "text-white"
                             : "text-gray-700 dark:text-gray-300"
                         }`}
                       >
-                        {tab}
+                        {option}
                       </ThemedText>
                     </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
-
-              {/* Sort Options */}
-              {showFilters && (
-                <View className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <ThemedText className="font-medium mb-2">Sort by:</ThemedText>
-                  <View className="flex-row gap-x-2">
-                    {(["date", "amount", "status"] as SortOption[]).map(
-                      (option) => (
-                        <TouchableOpacity
-                          key={option}
-                          className={`px-3 py-1 rounded-full ${
-                            sortBy === option
-                              ? "bg-orange-500"
-                              : "bg-gray-200 dark:bg-gray-700"
-                          }`}
-                          onPress={() => setSortBy(option)}
-                        >
-                          <ThemedText
-                            className={`capitalize text-sm ${
-                              sortBy === option
-                                ? "text-white"
-                                : "text-gray-700 dark:text-gray-300"
-                            }`}
-                          >
-                            {option}
-                          </ThemedText>
-                        </TouchableOpacity>
-                      )
-                    )}
-                  </View>
-                </View>
-              )}
-            </>
+                  )
+                )}
+              </View>
+            </View>
           )}
         </View>
 
         {/* Content */}
-        {viewMode === "analytics" ? (
-          <View className="flex-1 p-4">{renderAnalyticsView()}</View>
-        ) : (
-          <View className="flex-1">
-            {ordersLoading ? (
-              <ThemedView className="flex-1 justify-center items-center">
-                <ThemedText>Loading orders...</ThemedText>
-              </ThemedView>
-            ) : filteredOrders.length > 0 ? (
-              <FlatList
-                data={filteredOrders}
-                renderItem={renderOrderItem}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={{ padding: 16 }}
-                showsVerticalScrollIndicator={false}
+        <View className="flex-1">
+          {ordersLoading ? (
+            <ThemedView className="flex-1 justify-center items-center">
+              <ThemedText>Loading orders...</ThemedText>
+            </ThemedView>
+          ) : filteredOrders.length > 0 ? (
+            <FlatList
+              data={filteredOrders}
+              renderItem={renderOrderItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ padding: 16 }}
+              showsVerticalScrollIndicator={false}
+            />
+          ) : (
+            <ThemedView className="flex-1 justify-center items-center p-4">
+              <Ionicons
+                name="receipt-outline"
+                size={64}
+                color={textColor + "40"}
               />
-            ) : (
-              <ThemedView className="flex-1 justify-center items-center p-4">
-                <Ionicons
-                  name="receipt-outline"
-                  size={64}
-                  color={textColor + "40"}
-                />
-                <ThemedText className="text-lg font-medium mt-4 mb-2">
-                  No orders found
-                </ThemedText>
-                <ThemedText className="text-center text-gray-600 dark:text-gray-400">
-                  {searchQuery.trim()
-                    ? "Try adjusting your search or filters"
-                    : "Orders will appear here once customers start placing them"}
-                </ThemedText>
-              </ThemedView>
-            )}
-          </View>
-        )}
-
-        {/* Order Detail Modal */}
+              <ThemedText className="text-lg font-medium mt-4 mb-2">
+                No orders found
+              </ThemedText>
+              <ThemedText className="text-center text-gray-600 dark:text-gray-400">
+                {searchQuery.trim()
+                  ? "Try adjusting your search or filters"
+                  : "Orders will appear here once customers start placing them"}
+              </ThemedText>
+            </ThemedView>
+          )}
+        </View>
       </ThemedView>
     </SafeAreaView>
   );
