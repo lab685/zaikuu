@@ -1,14 +1,21 @@
-// api/favorites/queries.ts
-// Favorites related database operations (separate from users for better organization)
+// ==================================================================
+// FAVORITES API CLIENT
+// ==================================================================
 
-import { supabase } from "@/utils/supabase";
-import { TABLES } from "../../constants/constants";
+import { TABLES } from "@/constants/constants";
 import { CreateFavoriteRequest } from "@/models/request";
 import { UserFavorite } from "@/models/usersModels";
+import { supabase } from "@/utils/supabase";
+import {
+  FavoriteStats,
+  IFavoritesClient,
+  ToggleFavoriteResult,
+} from "./IFavoritesClient";
 
-// UNUSED
-export const favoriteQueries = {
-  // Get all favorites for user
+export class FavoritesClient implements IFavoritesClient {
+  /**
+   * Get all favorites for user
+   */
   async getUserFavorites(userId: string): Promise<UserFavorite[]> {
     const { data, error } = await supabase
       .from(TABLES.USER_FAVORITES)
@@ -24,9 +31,11 @@ export const favoriteQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Get favorite stores for user
+  /**
+   * Get favorite stores for user
+   */
   async getFavoriteStores(userId: string): Promise<UserFavorite[]> {
     const { data, error } = await supabase
       .from(TABLES.USER_FAVORITES)
@@ -42,9 +51,11 @@ export const favoriteQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Get favorite products for user
+  /**
+   * Get favorite products for user
+   */
   async getFavoriteProducts(userId: string): Promise<UserFavorite[]> {
     const { data, error } = await supabase
       .from(TABLES.USER_FAVORITES)
@@ -60,9 +71,11 @@ export const favoriteQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Add to favorites
+  /**
+   * Add to favorites
+   */
   async addToFavorites(
     userId: string,
     favorite: CreateFavoriteRequest
@@ -89,9 +102,11 @@ export const favoriteQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Remove from favorites
+  /**
+   * Remove from favorites
+   */
   async removeFromFavorites(favoriteId: string): Promise<void> {
     const { error } = await supabase
       .from(TABLES.USER_FAVORITES)
@@ -99,9 +114,11 @@ export const favoriteQueries = {
       .eq("id", favoriteId);
 
     if (error) throw error;
-  },
+  }
 
-  // Remove from favorites by item
+  /**
+   * Remove from favorites by item
+   */
   async removeFromFavoritesByItem(
     userId: string,
     storeId?: string,
@@ -121,9 +138,11 @@ export const favoriteQueries = {
 
     const { error } = await query;
     if (error) throw error;
-  },
+  }
 
-  // Check if item is favorited
+  /**
+   * Check if item is favorited
+   */
   async checkIfFavorited(
     userId: string,
     storeId?: string,
@@ -145,14 +164,16 @@ export const favoriteQueries = {
 
     if (error && error.code !== "PGRST116") throw error; // PGRST116 is "not found"
     return data;
-  },
+  }
 
-  // Toggle favorite status
+  /**
+   * Toggle favorite status
+   */
   async toggleFavorite(
     userId: string,
     storeId?: string,
     productId?: string
-  ): Promise<{ favorited: boolean; favorite?: UserFavorite }> {
+  ): Promise<ToggleFavoriteResult> {
     const existing = await this.checkIfFavorited(userId, storeId, productId);
 
     if (existing) {
@@ -165,10 +186,12 @@ export const favoriteQueries = {
       });
       return { favorited: true, favorite };
     }
-  },
+  }
 
-  // Get favorite statistics
-  async getFavoriteStats(userId: string) {
+  /**
+   * Get favorite statistics
+   */
+  async getFavoriteStats(userId: string): Promise<FavoriteStats> {
     const [storesResult, productsResult] = await Promise.all([
       supabase
         .from(TABLES.USER_FAVORITES)
@@ -188,5 +211,7 @@ export const favoriteQueries = {
       total_favorite_products: productsResult.count || 0,
       total_favorites: (storesResult.count || 0) + (productsResult.count || 0),
     };
-  },
-};
+  }
+}
+
+export const favoritesClient = new FavoritesClient();

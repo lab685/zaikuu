@@ -7,7 +7,7 @@ import {
   useSendSupportMessage,
   useSupportMessages,
   useSupportTickets,
-} from "@/hooks/useChat";
+} from "@/hooks/useSupport";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { AdminSupportTicket } from "@/models/database";
 import {

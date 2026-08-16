@@ -1,17 +1,21 @@
-// api/support/queries.ts
-// Support ticket related database operations
+// ==================================================================
+// SUPPORT API CLIENT
+// ==================================================================
 
-import { AdminSupportTicket, SupportMessage } from "@/models/database";
-import { supabase } from "@/utils/supabase";
-import { TABLES } from "../../constants/constants";
+import { TABLES } from "@/constants/constants";
 import { CreateSupportTicketRequest } from "@/models/chatModels";
+import { AdminSupportTicket, SupportMessage } from "@/models/database";
 import {
-  UpdateSupportTicketRequest,
   CreateSupportMessageRequest,
+  UpdateSupportTicketRequest,
 } from "@/models/request";
+import { supabase } from "@/utils/supabase";
+import { ISupportClient, SupportTicketStats } from "./ISupportClient";
 
-export const supportQueries = {
-  // Get support tickets for user
+export class SupportClient implements ISupportClient {
+  /**
+   * Get support tickets for user
+   */
   async getSupportTickets(userId: string): Promise<AdminSupportTicket[]> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -29,9 +33,11 @@ export const supportQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Get support ticket by ID
+  /**
+   * Get support ticket by ID
+   */
   async getSupportTicket(ticketId: string): Promise<AdminSupportTicket | null> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -49,9 +55,11 @@ export const supportQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Create support ticket
+  /**
+   * Create support ticket
+   */
   async createSupportTicket(
     userId: string,
     ticket: CreateSupportTicketRequest
@@ -69,9 +77,11 @@ export const supportQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Update support ticket
+  /**
+   * Update support ticket
+   */
   async updateSupportTicket(
     ticketId: string,
     updates: UpdateSupportTicketRequest
@@ -85,9 +95,11 @@ export const supportQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Delete support ticket
+  /**
+   * Delete support ticket
+   */
   async deleteSupportTicket(ticketId: string): Promise<void> {
     const { error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -95,9 +107,11 @@ export const supportQueries = {
       .eq("id", ticketId);
 
     if (error) throw error;
-  },
+  }
 
-  // Get support messages
+  /**
+   * Get support messages
+   */
   async getSupportMessages(ticketId: string): Promise<SupportMessage[]> {
     const { data, error } = await supabase
       .from(TABLES.SUPPORT_MESSAGES)
@@ -112,9 +126,11 @@ export const supportQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Create support message
+  /**
+   * Create support message
+   */
   async createSupportMessage(
     senderId: string,
     message: CreateSupportMessageRequest
@@ -138,9 +154,11 @@ export const supportQueries = {
       .eq("id", message.ticket_id);
 
     return data;
-  },
+  }
 
-  // Close support ticket
+  /**
+   * Close support ticket
+   */
   async closeSupportTicket(ticketId: string): Promise<AdminSupportTicket> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
@@ -151,10 +169,12 @@ export const supportQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Get support ticket statistics
-  async getSupportTicketStats(userId: string) {
+  /**
+   * Get support ticket statistics
+   */
+  async getSupportTicketStats(userId: string): Promise<SupportTicketStats> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
       .select("status")
@@ -172,5 +192,7 @@ export const supportQueries = {
     };
 
     return stats;
-  },
-};
+  }
+}
+
+export const supportClient = new SupportClient();

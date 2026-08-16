@@ -1,13 +1,17 @@
-// api/reviews/queries.ts
-// Review related database operations
+// ==================================================================
+// REVIEWS API CLIENT
+// ==================================================================
 
-import { supabase } from "@/utils/supabase";
-import { TABLES } from "../../constants/constants";
+import { TABLES } from "@/constants/constants";
 import { Review } from "@/models/database";
 import { CreateReviewRequest, UpdateReviewRequest } from "@/models/request";
+import { supabase } from "@/utils/supabase";
+import { IReviewsClient, ReviewStats } from "./IReviewsClient";
 
-export const reviewQueries = {
-  // Get review by ID
+export class ReviewsClient implements IReviewsClient {
+  /**
+   * Get review by ID
+   */
   async getReview(reviewId: string): Promise<Review | null> {
     const { data, error } = await supabase
       .from(TABLES.REVIEWS)
@@ -24,9 +28,11 @@ export const reviewQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Get reviews by product
+  /**
+   * Get reviews by product
+   */
   async getReviewsByProduct(
     productId: string,
     limit: number = 20,
@@ -47,9 +53,11 @@ export const reviewQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Get reviews by store (store reviews, not product reviews for a store)
+  /**
+   * Get reviews by store
+   */
   async getReviewsByStore(
     storeId: string,
     limit: number = 20,
@@ -71,9 +79,11 @@ export const reviewQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Get reviews by buyer
+  /**
+   * Get reviews by buyer
+   */
   async getReviewsByBuyer(buyerId: string): Promise<Review[]> {
     const { data, error } = await supabase
       .from(TABLES.REVIEWS)
@@ -89,9 +99,11 @@ export const reviewQueries = {
 
     if (error) throw error;
     return data || [];
-  },
+  }
 
-  // Create review
+  /**
+   * Create review
+   */
   async createReview(
     buyerId: string,
     review: CreateReviewRequest
@@ -110,13 +122,19 @@ export const reviewQueries = {
     if (error) throw error;
 
     // Update product and store average ratings
-    await this.updateProductRating(review.product_id);
-    await this.updateStoreRating(review.seller_id);
+    if (review.product_id) {
+      await this.updateProductRating(review.product_id);
+    }
+    if (review.seller_id) {
+      await this.updateStoreRating(review.seller_id);
+    }
 
     return data;
-  },
+  }
 
-  // Update review
+  /**
+   * Update review
+   */
   async updateReview(
     reviewId: string,
     updates: UpdateReviewRequest
@@ -132,14 +150,20 @@ export const reviewQueries = {
 
     // Update ratings if rating changed
     if (updates.rating !== undefined) {
-      await this.updateProductRating(data.product_id);
-      await this.updateStoreRating(data.seller_id);
+      if (data.product_id) {
+        await this.updateProductRating(data.product_id);
+      }
+      if (data.seller_id) {
+        await this.updateStoreRating(data.seller_id);
+      }
     }
 
     return data;
-  },
+  }
 
-  // Delete review
+  /**
+   * Delete review
+   */
   async deleteReview(reviewId: string): Promise<void> {
     // Get review details before deletion
     const review = await this.getReview(reviewId);
@@ -153,12 +177,18 @@ export const reviewQueries = {
 
     // Update ratings after deletion
     if (review) {
-      await this.updateProductRating(review.product_id);
-      await this.updateStoreRating(review.seller_id);
+      if (review.product_id) {
+        await this.updateProductRating(review.product_id);
+      }
+      if (review.seller_id) {
+        await this.updateStoreRating(review.seller_id);
+      }
     }
-  },
+  }
 
-  // Add seller response to review
+  /**
+   * Add seller response to review
+   */
   async addSellerResponse(reviewId: string, response: string): Promise<Review> {
     const { data, error } = await supabase
       .from(TABLES.REVIEWS)
@@ -169,23 +199,38 @@ export const reviewQueries = {
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Vote review as helpful
+  /**
+   * Vote review as helpful
+   */
   async voteReviewHelpful(reviewId: string): Promise<Review> {
+    const { data: review, error: fetchError } = await supabase
+      .from(TABLES.REVIEWS)
+      .select("helpful_votes")
+      .eq("id", reviewId)
+      .single();
+
+    if (fetchError) throw fetchError;
+
     const { data, error } = await supabase
       .from(TABLES.REVIEWS)
-      .update({ helpful_votes: supabase.sql`helpful_votes + 1` })
+      .update({ helpful_votes: (review?.helpful_votes || 0) + 1 })
       .eq("id", reviewId)
       .select()
       .single();
 
     if (error) throw error;
     return data;
-  },
+  }
 
-  // Get review statistics
-  async getReviewStats(productId?: string, storeId?: string) {
+  /**
+   * Get review statistics
+   */
+  async getReviewStats(
+    productId?: string,
+    storeId?: string
+  ): Promise<ReviewStats> {
     let query = supabase
       .from(TABLES.REVIEWS)
       .select("rating")
@@ -240,9 +285,11 @@ export const reviewQueries = {
       average_rating: averageRating,
       rating_distribution: ratingDistribution,
     };
-  },
+  }
 
-  // Update product average rating
+  /**
+   * Update product average rating
+   */
   async updateProductRating(productId: string): Promise<void> {
     const stats = await this.getReviewStats(productId);
 
@@ -253,9 +300,11 @@ export const reviewQueries = {
         // If not, you might need to calculate this in the application layer
       })
       .eq("id", productId);
-  },
+  }
 
-  // Update store average rating
+  /**
+   * Update store average rating
+   */
   async updateStoreRating(storeId: string): Promise<void> {
     const stats = await this.getReviewStats(undefined, storeId);
 
@@ -266,9 +315,11 @@ export const reviewQueries = {
         total_reviews: stats.total_reviews,
       })
       .eq("id", storeId);
-  },
+  }
 
-  // Check if user can review order
+  /**
+   * Check if user can review order
+   */
   async canUserReviewOrder(buyerId: string, orderId: string): Promise<boolean> {
     // Check if order is delivered and not already reviewed
     const { data: order } = await supabase
@@ -289,5 +340,7 @@ export const reviewQueries = {
       .single();
 
     return !existingReview; // Can review if no existing review
-  },
-};
+  }
+}
+
+export const reviewsClient = new ReviewsClient();

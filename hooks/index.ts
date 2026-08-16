@@ -31,3 +31,9 @@ export * from "./useCart";
 
 // Review hooks
 export * from "./useReviews";
+
+// Favorite hooks
+export * from "./useFavorites";
+
+// Support hooks
+export * from "./useSupport";
