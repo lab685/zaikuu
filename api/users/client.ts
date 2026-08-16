@@ -2,319 +2,248 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { supabase } from "@/utils/supabase";
-import type {
-  AddFavoriteRequest,
+import { STORAGE_BUCKETS, TABLES } from "@/constants/constants";
+import { Profile, UserFavorite } from "@/models/database";
+import { UserStatus } from "@/models/enums";
+import {
+  CreateFavoriteRequest,
+  CreateProfileRequest,
+  UpdateProfileRequest,
+} from "@/models/request";
+import { UserStatsData } from "@/models/uiModels";
+import {
   CreateDeliveryAddressRequest,
   DeliveryAddress,
   UpdateDeliveryAddressRequest,
-  UpdateProfileRequest,
-  UploadProfileImageRequest,
-  UserFavorite,
-  UserProfile,
-  UserRoleValidationRequest,
-  UserStats,
 } from "@/models/usersModels";
-import { UserStatus, UserType } from "@/models/enums";
+import { supabase } from "@/utils/supabase";
+import { IUsersClient } from "./IUsersClient";
 
-export class UsersClient {
+export class UsersClient implements IUsersClient {
   /**
    * Get user profile by ID
    */
-  async getPublicProfile(userId: string): Promise<UserProfile> {
+  async getProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase
-      .from("profiles") // TODO: get from profiles
+      .from(TABLES.USERS)
       .select("*")
       .eq("user_id", userId)
       .single();
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw error;
+    return data;
+  }
 
+  /**
+   * Create user profile
+   */
+  async createProfile(
+    userId: string,
+    updates: CreateProfileRequest
+  ): Promise<Profile> {
+    const { data, error } = await supabase
+      .from(TABLES.USERS)
+      .insert(updates)
+      .eq("user_id", userId)
+      .select()
+      .single();
+
+    if (error) throw error;
     return data;
   }
 
   /**
    * Update user profile
    */
-  // async updateProfile(
-  //   userId: string,
-  //   request: UpdateProfileRequest
-  // ): Promise<UserProfile> {
-  //   const { data, error } = await supabase
-  //     .from("users")
-  //     .update(request)
-  //     .eq("user_id", userId)
-  //     .select()
-  //     .single();
+  async updateProfile(
+    userId: string,
+    updates: UpdateProfileRequest
+  ): Promise<Profile> {
+    const { data, error } = await supabase
+      .from(TABLES.USERS)
+      .update(updates)
+      .eq("user_id", userId)
+      .select()
+      .single();
 
-  //   if (error) {
-  //     console.log("error is: ", error);
-  //     throw new Error(error.message);
-  //   }
-
-  //   return data;
-  // }
+    if (error) throw error;
+    return data;
+  }
 
   /**
    * Upload profile image
    */
-  async uploadProfileImage(
-    request: UploadProfileImageRequest
-  ): Promise<string> {
-    try {
-      // Generate unique filename with timestamp
-      const timestamp = Date.now();
-      const fileExt = request.file.type?.split("/")[1] || "jpg";
-      const fileName = `${request.userId}/profile_${timestamp}.${fileExt}`;
+  async uploadProfileImage(userId: string, file: File): Promise<string> {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${userId}/profile.${fileExt}`;
 
-      // Upload to Supabase storage
-      const { error: uploadError } = await supabase.storage
-        .from("user-profiles")
-        .upload(fileName, request.file, {
-          upsert: true,
-          cacheControl: "3600",
-        });
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_BUCKETS.USER_PROFILES)
+      .upload(fileName, file, { upsert: true });
 
-      if (uploadError) {
-        throw new Error(`Upload failed: ${uploadError.message}`);
-      }
+    if (uploadError) throw uploadError;
 
-      // Get public URL
-      const { data } = supabase.storage
-        .from("user-profiles")
-        .getPublicUrl(fileName);
+    const { data } = supabase.storage
+      .from(STORAGE_BUCKETS.USER_PROFILES)
+      .getPublicUrl(fileName);
 
-      if (!data.publicUrl) {
-        throw new Error("Failed to get public URL for uploaded image");
-      }
-
-      // Update user profile with image URL
-      const { error: updateError } = await supabase
-        .from("users")
-        .update({
-          profile_image: data.publicUrl,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", request.userId);
-
-      if (updateError) {
-        throw new Error(`Profile update failed: ${updateError.message}`);
-      }
-
-      return data.publicUrl;
-    } catch (error) {
-      console.error("Profile image upload error:", error);
-      throw error;
-    }
+    return data.publicUrl;
   }
 
   /**
    * Delete profile image
    */
   async deleteProfileImage(userId: string): Promise<void> {
-    try {
-      // Get current profile image
-      const { data: user, error: getUserError } = await supabase
-        .from("users")
-        .select("profile_image")
-        .eq("id", userId)
-        .single();
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKETS.USER_PROFILES)
+      .remove([`${userId}/profile`]);
 
-      if (getUserError) {
-        throw new Error(getUserError.message);
-      }
-
-      if (user.profile_image) {
-        // Extract filename from URL
-        const url = new URL(user.profile_image);
-        const fileName = url.pathname.split("/").pop();
-
-        if (fileName) {
-          // Delete from storage
-          const { error: deleteError } = await supabase.storage
-            .from("user-profiles")
-            .remove([`${userId}/${fileName}`]);
-
-          if (deleteError) {
-            console.warn(
-              "Failed to delete image from storage:",
-              deleteError.message
-            );
-          }
-        }
-      }
-
-      // Update user profile to remove image URL
-      const { error: updateError } = await supabase
-        .from("users")
-        .update({
-          profile_image: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", userId);
-
-      if (updateError) {
-        throw new Error(updateError.message);
-      }
-    } catch (error) {
-      console.error("Profile image deletion error:", error);
-      throw error;
-    }
+    if (error) throw error;
   }
 
-  // In database folder (working)
   /**
    * Get user delivery addresses
    */
-  // async getDeliveryAddresses(userId: string): Promise<DeliveryAddress[]> {
-  //   const { data, error } = await supabase
-  //     .from("delivery_addresses")
-  //     .select("*")
-  //     .eq("user_id", userId)
-  //     .order("is_default", { ascending: false })
-  //     .order("created_at", { ascending: false });
+  async getDeliveryAddresses(userId: string): Promise<DeliveryAddress[]> {
+    const { data, error } = await supabase
+      .from(TABLES.DELIVERY_ADDRESSES)
+      .select("*")
+      .eq("user_id", userId)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: false });
 
-  //   if (error) {
-  //     throw new Error(error.message);
-  //   }
+    if (error) throw error;
+    return data || [];
+  }
 
-  //   return data || [];
-  // }
-
-  // In database folder (working)
   /**
-   Create delivery address
-  */
+   * Create delivery address
+   */
+  async createDeliveryAddress(
+    userId: string,
+    address: CreateDeliveryAddressRequest
+  ): Promise<DeliveryAddress> {
+    // If this is set as default, unset other defaults first
+    if (address.is_default) {
+      await supabase
+        .from(TABLES.DELIVERY_ADDRESSES)
+        .update({ is_default: false })
+        .eq("user_id", userId);
+    }
 
-  // async createDeliveryAddress(
-  //   userId: string,
-  //   request: CreateDeliveryAddressRequest
-  // ): Promise<DeliveryAddress> {
-  //   // If this is set as default, unset other defaults
-  //   console.log('inside crte delivery address clietn...')
-  //   console.log('request nin client; ', request);
-  //   if (request.is_default) {
-  //     console.log('result is default');
-  //     await supabase
-  //       .from("delivery_addresses")
-  //       .update({ is_default: false })
-  //       .eq("user_id", userId);
-  //   }
+    const { data, error } = await supabase
+      .from(TABLES.DELIVERY_ADDRESSES)
+      .insert({ ...address, user_id: userId })
+      .select()
+      .single();
 
-  //   const { data, error } = await supabase
-  //     .from("delivery_addresses")
-  //     .insert({
-  //       user_id: userId,
-  //       ...request,
-  //     })
-  //     .select()
-  //     .single();
+    if (error) {
+      throw error;
+    }
+    return data;
+  }
 
-  //   if (error) {
-  //     console.log('error in client: ', error)
-  //     throw new Error(error.message);
-  //   }
-
-  //   return data;
-  // }
-
-  // In database folder (working)
   /**
-  Update delivery address
-  */
-  // async updateDeliveryAddress(
-  //   addressId: string,
-  //   request: UpdateDeliveryAddressRequest
-  // ): Promise<DeliveryAddress> {
-  //   // If this is set as default, unset other defaults for the same user
-  //   if (request.is_default) {
-  //     const { data: address } = await supabase
-  //       .from("delivery_addresses")
-  //       .select("user_id")
-  //       .eq("id", addressId)
-  //       .single();
+   * Update delivery address
+   */
+  async updateDeliveryAddress(
+    addressId: string,
+    updates: UpdateDeliveryAddressRequest
+  ): Promise<DeliveryAddress> {
+    // If this is set as default, unset other defaults first
+    if (updates.is_default) {
+      const { data: address } = await supabase
+        .from(TABLES.DELIVERY_ADDRESSES)
+        .select("user_id")
+        .eq("id", addressId)
+        .single();
 
-  //     if (address) {
-  //       await supabase
-  //         .from("delivery_addresses")
-  //         .update({ is_default: false })
-  //         .eq("user_id", address.user_id);
-  //     }
-  //   }
+      if (address) {
+        await supabase
+          .from(TABLES.DELIVERY_ADDRESSES)
+          .update({ is_default: false })
+          .eq("user_id", address.user_id);
+      }
+    }
 
-  //   const { data, error } = await supabase
-  //     .from("delivery_addresses")
-  //     .update(request)
-  //     .eq("id", addressId)
-  //     .select()
-  //     .single();
+    const { data, error } = await supabase
+      .from(TABLES.DELIVERY_ADDRESSES)
+      .update(updates)
+      .eq("id", addressId)
+      .select()
+      .single();
 
-  //   if (error) {
-  //     throw new Error(error.message);
-  //   }
-
-  //   return data;
-  // }
+    if (error) throw error;
+    return data;
+  }
 
   /**
    * Delete delivery address
    */
-  // async deleteDeliveryAddress(addressId: string): Promise<void> {
-  //   const { error } = await supabase
-  //     .from("delivery_addresses")
-  //     .delete()
-  //     .eq("id", addressId);
+  async deleteDeliveryAddress(addressId: string): Promise<void> {
+    const { error } = await supabase
+      .from(TABLES.DELIVERY_ADDRESSES)
+      .delete()
+      .eq("id", addressId);
 
-  //   if (error) {
-  //     throw new Error(error.message);
-  //   }
-  // }
+    if (error) throw error;
+  }
 
   /**
    * Get user favorites
    */
-  // async getFavorites(userId: string): Promise<UserFavorite[]> {
-  //   const { data, error } = await supabase
-  //     .from("user_favorites")
-  //     .select(
-  //       `
-  //       *,
-  //       store:stores(*),
-  //       product:products(*)
-  //     `
-  //     )
-  //     .eq("user_id", userId)
-  //     .order("created_at", { ascending: false });
+  async getFavorites(userId: string): Promise<UserFavorite[]> {
+    const { data, error } = await supabase
+      .from(TABLES.USER_FAVORITES)
+      .select(
+        `
+        *,
+        store:stores(*),
+        product:products(*)
+      `
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
 
-  //   if (error) {
-  //     throw new Error(error.message);
-  //   }
-
-  //   return data || [];
-  // }
+    if (error) throw error;
+    return data || [];
+  }
 
   /**
    * Add favorite
    */
   async addFavorite(
     userId: string,
-    request: AddFavoriteRequest
+    favorite: CreateFavoriteRequest
   ): Promise<UserFavorite> {
+    // First check if it already exists to avoid unique constraint violation
+    const checkQuery = supabase
+      .from(TABLES.USER_FAVORITES)
+      .select("*")
+      .eq("user_id", userId);
+
+    if (favorite.store_id) {
+      checkQuery.eq("store_id", favorite.store_id);
+    }
+    if (favorite.product_id) {
+      checkQuery.eq("product_id", favorite.product_id);
+    }
+
+    const { data: existing } = await checkQuery.maybeSingle();
+
+    // If already exists, return the existing favorite
+    if (existing) {
+      return existing;
+    }
+
+    // Otherwise, insert new favorite
     const { data, error } = await supabase
-      .from("user_favorites")
-      .insert({
-        user_id: userId,
-        ...request,
-      })
+      .from(TABLES.USER_FAVORITES)
+      .insert({ ...favorite, user_id: userId })
       .select()
       .single();
 
-    if (error) {
-      throw new Error(error.message);
-    }
-
+    if (error) throw error;
     return data;
   }
 
@@ -323,13 +252,11 @@ export class UsersClient {
    */
   async removeFavorite(favoriteId: string): Promise<void> {
     const { error } = await supabase
-      .from("user_favorites")
+      .from(TABLES.USER_FAVORITES)
       .delete()
       .eq("id", favoriteId);
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw error;
   }
 
   /**
@@ -339,9 +266,9 @@ export class UsersClient {
     userId: string,
     storeId?: string,
     productId?: string
-  ): Promise<boolean> {
+  ): Promise<{ is_favorited: boolean; favorite_id?: string }> {
     let query = supabase
-      .from("user_favorites")
+      .from(TABLES.USER_FAVORITES)
       .select("id")
       .eq("user_id", userId);
 
@@ -352,73 +279,45 @@ export class UsersClient {
       query = query.eq("product_id", productId);
     }
 
-    const { data, error } = await query.single();
+    const { data, error } = await query.maybeSingle();
 
-    if (error && error.code !== "PGRST116") {
-      throw new Error(error.message);
-    }
-
-    return !!data;
+    if (error) throw error;
+    return {
+      is_favorited: !!data,
+      favorite_id: data?.id,
+    };
   }
 
   /**
    * Get user statistics
    */
-  async getUserStats(userId: string): Promise<UserStats> {
-    // Get total orders and spent amount
-    const { data: orderStats } = await supabase
-      .from("orders")
-      .select("total_amount")
-      .eq("buyer_id", userId)
-      .eq("order_status", "delivered");
+  async getUserStats(userId: string): Promise<UserStatsData> {
+    const [ordersResult, favoritesResult, spentResult] = await Promise.all([
+      supabase
+        .from(TABLES.ORDERS)
+        .select("id, total_amount")
+        .eq("buyer_id", userId),
 
-    // Get favorite counts
-    const { data: favoriteStores } = await supabase
-      .from("user_favorites")
-      .select("id")
-      .eq("user_id", userId)
-      .not("store_id", "is", null);
+      supabase.from(TABLES.USER_FAVORITES).select("id").eq("user_id", userId),
 
-    const { data: favoriteProducts } = await supabase
-      .from("user_favorites")
-      .select("id")
-      .eq("user_id", userId)
-      .not("product_id", "is", null);
+      supabase
+        .from(TABLES.ORDERS)
+        .select("total_amount")
+        .eq("buyer_id", userId)
+        .eq("order_status", 4), // DELIVERED
+    ]);
 
+    const totalOrders = ordersResult.data?.length || 0;
+    const totalFavorites = favoritesResult.data?.length || 0;
     const totalSpent =
-      orderStats?.reduce((sum, order) => sum + Number(order.total_amount), 0) ||
+      spentResult.data?.reduce((sum, order) => sum + order.total_amount, 0) ||
       0;
 
     return {
-      total_orders: orderStats?.length || 0,
+      total_orders: totalOrders,
+      total_favorites: totalFavorites,
       total_spent: totalSpent,
-      favorite_stores: favoriteStores?.length || 0,
-      favorite_products: favoriteProducts?.length || 0,
     };
-  }
-
-  /**
-   * Validate user role and associated data
-   */
-  async validateUserRole(request: UserRoleValidationRequest): Promise<boolean> {
-    try {
-      // Basic validation based on user type
-      if (request.user_type === UserType.VENDOR) {
-        if (!request.vendor_business_name) {
-          return false;
-        }
-      }
-
-      if (request.user_type === UserType.STUDENT) {
-        // Student validation can be added here if needed
-        // For now, students don't require additional validation
-      }
-
-      return true;
-    } catch (error) {
-      console.error("User role validation error:", error);
-      return false;
-    }
   }
 
   /**
@@ -427,21 +326,15 @@ export class UsersClient {
   async updateUserStatus(
     userId: string,
     status: UserStatus
-  ): Promise<UserProfile> {
+  ): Promise<Profile> {
     const { data, error } = await supabase
-      .from("users")
-      .update({
-        status,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId)
+      .from(TABLES.USERS)
+      .update({ status })
+      .eq("user_id", userId)
       .select()
       .single();
 
-    if (error) {
-      throw new Error(error.message);
-    }
-
+    if (error) throw error;
     return data;
   }
 
@@ -450,17 +343,14 @@ export class UsersClient {
    */
   async verifyUserEmail(userId: string): Promise<void> {
     const { error } = await supabase
-      .from("users")
+      .from(TABLES.USERS)
       .update({
         is_email_verified: true,
         email_verified_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       })
-      .eq("id", userId);
+      .eq("user_id", userId);
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw error;
   }
 
   /**
@@ -468,16 +358,13 @@ export class UsersClient {
    */
   async verifyUserPhone(userId: string): Promise<void> {
     const { error } = await supabase
-      .from("users")
+      .from(TABLES.USERS)
       .update({
         phone_verified_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       })
-      .eq("id", userId);
+      .eq("user_id", userId);
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw error;
   }
 }
 

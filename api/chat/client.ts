@@ -15,6 +15,8 @@ import type {
 } from "@/models/chatModels";
 import { SenderType, SupportTicketPriority, SupportTicketStatus } from "@/models/enums";
 
+// FUnction to get a singleChatROom
+
 export class ChatClient {
   /**
    * Get or create chat room for an order
