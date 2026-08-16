@@ -3,12 +3,9 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import {
-  PopularVendor,
-  StoreCategory,
-  StoreCategoryLabels,
-  VendorCategory,
-} from "@/models";
+import { StoreCategory, StoreCategoryLabels } from "@/models/enums";
+import { VendorCategory } from "@/models/uiModels";
+import { PopularVendor } from "@/models/vendorModels";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -217,8 +214,9 @@ export default function ExploreScreen() {
           />
 
           <View
-            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${vendor.isOpen ? "bg-green-500" : "bg-red-500"
-              }`}
+            className={`absolute top-2 left-2 px-2 py-1 rounded-full ${
+              vendor.isOpen ? "bg-green-500" : "bg-red-500"
+            }`}
           >
             <ThemedText className="text-white text-xs font-medium">
               {vendor.isOpen ? "Open" : "Closed"}
@@ -365,11 +363,11 @@ export default function ExploreScreen() {
                       >
                         {storesData.length > 0
                           ? (
-                            storesData.reduce(
-                              (sum, store) => sum + store.average_rating,
-                              0
-                            ) / storesData.length
-                          ).toFixed(1)
+                              storesData.reduce(
+                                (sum, store) => sum + store.average_rating,
+                                0
+                              ) / storesData.length
+                            ).toFixed(1)
                           : "0.0"}
                         ★
                       </ThemedText>

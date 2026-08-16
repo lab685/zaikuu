@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "./enums";
 
 export interface Order {
   id: string;
@@ -104,13 +104,7 @@ export interface UpdateOrderStatusRequest {
 // Order tracking view interfaces
 export interface OrderStatusHistory {
   id: string;
-  status:
-    | "initiated"
-    | "confirmed"
-    | "preparing"
-    | "out_for_delivery"
-    | "delivered"
-    | "cancelled";
+  status:OrderStatus;
   timestamp: string;
   message?: string;
 }

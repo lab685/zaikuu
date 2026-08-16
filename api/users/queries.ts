@@ -1,17 +1,16 @@
 // api/users/queries.ts
 // User profile and related data operations
 
+import { Profile, UserFavorite } from "@/models/database";
 import {
   CreateDeliveryAddressRequest,
-  CreateFavoriteRequest,
-  CreateProfileRequest,
+  DeliveryAddress,
   UpdateDeliveryAddressRequest,
   UpdateProfileRequest,
-} from "@/models";
-import { Profile, UserFavorite } from "@/models/database";
-import { DeliveryAddress } from "@/models/usersModels";
+} from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
 import { STORAGE_BUCKETS, TABLES } from "../../constants/constants";
+import { CreateProfileRequest, CreateFavoriteRequest } from "@/models/request";
 
 export const userQueries = {
   // Profile operations

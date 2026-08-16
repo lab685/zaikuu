@@ -1,4 +1,5 @@
-import { UserStatus, UserType } from "@/models";
+import { UserType, UserStatus } from "./enums";
+
 
 export interface UserProfile {
   id: string;

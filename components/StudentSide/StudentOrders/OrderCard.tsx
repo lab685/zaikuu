@@ -8,7 +8,7 @@ import {
   getStatusText,
 } from "@/helpers/orderHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";

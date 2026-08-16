@@ -2,7 +2,7 @@
 // Higher-order component for authentication protection
 
 import { useCurrentUser } from "@/hooks";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -29,7 +29,7 @@ export function withAuth<P extends object>(
     const { data, isLoading } = useCurrentUser();
     const router = useRouter();
     const user = data?.user;
-    console.log('user is with auth: ', data, user)
+    console.log("user is with auth: ", data, user);
 
     // Show loading while checking authentication
     if (isLoading) {

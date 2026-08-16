@@ -1,4 +1,4 @@
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "./enums";
 
 export interface Product {
   id: string;

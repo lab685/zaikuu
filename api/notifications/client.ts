@@ -2,7 +2,7 @@
 // NOTIFICATIONS API CLIENT
 // ==================================================================
 
-import { NotificationStatus } from "@/models";
+import { NotificationStatus } from "@/models/enums";
 import type {
   CreateNotificationRequest,
   Notification,

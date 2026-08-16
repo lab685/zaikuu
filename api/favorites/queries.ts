@@ -1,10 +1,12 @@
 // api/favorites/queries.ts
 // Favorites related database operations (separate from users for better organization)
 
-import { CreateFavoriteRequest, UserFavorite } from "@/models";
 import { supabase } from "@/utils/supabase";
 import { TABLES } from "../../constants/constants";
+import { CreateFavoriteRequest } from "@/models/request";
+import { UserFavorite } from "@/models/usersModels";
 
+// UNUSED
 export const favoriteQueries = {
   // Get all favorites for user
   async getUserFavorites(userId: string): Promise<UserFavorite[]> {

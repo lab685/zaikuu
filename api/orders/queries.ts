@@ -1,17 +1,15 @@
 // api/orders/queries.ts
 // Order related database operations
 
-import {
-  AddOrderStatusRequest,
-  BulkCreateOrderItemsRequest,
-  CreateOrderRequest,
-  Order,
-  OrderItem,
-  OrderStatusHistory,
-  UpdateOrderRequest,
-} from "@/models";
 import { supabase } from "@/utils/supabase";
 import { TABLES } from "../../constants/constants";
+import { Order, OrderStatusHistory, OrderItem } from "@/models/database";
+import {
+  CreateOrderRequest,
+  UpdateOrderRequest,
+  AddOrderStatusRequest,
+  BulkCreateOrderItemsRequest,
+} from "@/models/request";
 
 export const orderQueries = {
   // Get order by ID

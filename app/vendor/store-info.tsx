@@ -8,7 +8,8 @@ import {
   useStoreByUser,
   useUpdateStore,
 } from "@/hooks/useStores";
-import { StoreCategory, StoreFormData } from "@/models";
+import { StoreCategory } from "@/models/enums";
+import { StoreFormData } from "@/models/vendorModels";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";

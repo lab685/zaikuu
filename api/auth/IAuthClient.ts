@@ -11,8 +11,8 @@ import {
   UpdatePasswordRequest,
   User,
 } from "@/models/authModels";
-import { UserProfile } from "../users/interfaces";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
+import { UserProfile } from "@/models/usersModels";
 import { AuthUser, Session } from "@supabase/supabase-js";
 
 export interface IAuthClient {

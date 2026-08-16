@@ -1,14 +1,14 @@
 // api/products/queries.ts
 // Product related database operations
 
-import {
-  CreateProductRequest,
-  Product,
-  SearchRequest,
-  UpdateProductRequest,
-} from "@/models";
 import { supabase } from "@/utils/supabase";
 import { STORAGE_BUCKETS, TABLES } from "../../constants/constants";
+import { Product } from "@/models/database";
+import {
+  CreateProductRequest,
+  UpdateProductRequest,
+  SearchRequest,
+} from "@/models/request";
 
 export const productQueries = {
   // Get product by ID

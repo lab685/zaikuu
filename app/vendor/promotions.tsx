@@ -11,7 +11,7 @@ import {
 } from "@/hooks/useDeals";
 import { useProducts } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { DealFormData } from "@/models";
+import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -406,10 +406,11 @@ export default function PromotionsScreen() {
                     onPress={() =>
                       setFormData({ ...formData, product_id: product.id })
                     }
-                    className={`mr-3 p-3 rounded-lg border-2 ${formData.product_id === product.id
+                    className={`mr-3 p-3 rounded-lg border-2 ${
+                      formData.product_id === product.id
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                         : "border-gray-300 dark:border-gray-600"
-                      }`}
+                    }`}
                   >
                     {product.product_images?.[0] && (
                       <Image

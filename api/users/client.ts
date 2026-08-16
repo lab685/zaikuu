@@ -2,7 +2,6 @@
 // USERS API CLIENT
 // ==================================================================
 
-import { UserStatus, UserType } from "@/models";
 import { supabase } from "@/utils/supabase";
 import type {
   AddFavoriteRequest,
@@ -16,6 +15,7 @@ import type {
   UserRoleValidationRequest,
   UserStats,
 } from "@/models/usersModels";
+import { UserStatus, UserType } from "@/models/enums";
 
 export class UsersClient {
   /**
@@ -165,7 +165,6 @@ export class UsersClient {
   }
 
   // In database folder (working)
-
   /**
    * Get user delivery addresses
    */
@@ -185,10 +184,10 @@ export class UsersClient {
   // }
 
   // In database folder (working)
+  /**
+   Create delivery address
+  */
 
-  // /**
-  //  * Create delivery address
-  //  */
   // async createDeliveryAddress(
   //   userId: string,
   //   request: CreateDeliveryAddressRequest
@@ -223,8 +222,8 @@ export class UsersClient {
 
   // In database folder (working)
   /**
-   * Update delivery address
-   */
+  Update delivery address
+  */
   // async updateDeliveryAddress(
   //   addressId: string,
   //   request: UpdateDeliveryAddressRequest

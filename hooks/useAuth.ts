@@ -54,18 +54,6 @@ export function useRegister() {
   });
 }
 
-// export function useRegister() {
-//   const queryClient = useQueryClient();
-
-//   return useMutation({
-//     mutationFn: (request: RegisterRequest) => authClient.register(request),
-//     onSuccess: (data) => {
-//       queryClient.setQueryData(["auth", "user"], data.user);
-//       queryClient.setQueryData(["auth", "session"], data.session);
-//     },
-//   });
-// }
-
 export function useUpdateUserRole() {
   const queryClient = useQueryClient();
 

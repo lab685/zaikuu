@@ -13,7 +13,7 @@ import type {
   TrendingProduct,
   UpdateProductRequest,
 } from "@/models/productsModels";
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "@/models/enums";
 
 export class ProductsClient {
   /**

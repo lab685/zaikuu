@@ -2,7 +2,7 @@
 // TEST NOTIFICATION UTILITIES
 // ==================================================================
 
-import { NotificationType } from "@/models";
+import { NotificationType } from "@/models/enums";
 import { notificationService } from "./notificationService";
 import { pushNotificationService } from "@/api/notifications/pushService";
 

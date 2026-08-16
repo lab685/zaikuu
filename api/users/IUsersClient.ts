@@ -1,4 +1,4 @@
-import { UserStatus } from "@/models";
+import { UserStatus } from "@/models/enums";
 import {
   AddFavoriteRequest,
   UploadProfileImageRequest,

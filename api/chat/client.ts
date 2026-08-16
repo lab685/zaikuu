@@ -2,7 +2,6 @@
 // CHAT API CLIENT
 // ==================================================================
 
-// import { CreateSupportTicketRequest, SendMessageRequest } from "@/models";
 import {
   AdminSupportTicket,
   ChatMessage,
@@ -10,18 +9,11 @@ import {
 } from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import type {
-  // AdminSupportTicket,
-  // ChatMessage,
   ChatRoomWithDetails,
   CreateSupportTicketRequest,
   SendMessageRequest,
-  // SupportMessage,
 } from "@/models/chatModels";
-import {
-  SenderType,
-  SupportTicketPriority,
-  SupportTicketStatus,
-} from "@/models";
+import { SenderType, SupportTicketPriority, SupportTicketStatus } from "@/models/enums";
 
 export class ChatClient {
   /**
@@ -344,7 +336,7 @@ export class ChatClient {
   }
 
   /**
-   * Upload chat image
+   * Upload chat image -- UNUSED
    */
   private async uploadChatImage(roomId: string, file: File): Promise<string> {
     const fileExt = file.type?.split("/")[1] || "jpg";
@@ -366,7 +358,7 @@ export class ChatClient {
   }
 
   /**
-   * Enrich chat room with user and store details
+   * Enrich chat room with user and store details -- UNUSED
    */
   private async enrichChatRoom(room: any): Promise<ChatRoomWithDetails> {
     // Get student details

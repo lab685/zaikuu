@@ -9,10 +9,11 @@ import {
   useSupportTickets,
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { SupportTicketCategory, SupportTicketPriority } from "@/models";
 import { AdminSupportTicket } from "@/models/database";
 import {
+  SupportTicketCategory,
   SupportTicketCategoryLabels,
+  SupportTicketPriority,
   SupportTicketPriorityLabels,
   SupportTicketStatusLabels,
 } from "@/models/enums";

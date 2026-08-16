@@ -1,4 +1,3 @@
-import { OrderWithDetails } from "@/api/orders/interfaces";
 import ChatFloatingButton from "@/components/ChatFloatingButton";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
@@ -13,7 +12,12 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
-import { NotificationType, OrderStatus, OrderStatusLabels } from "@/models";
+import {
+  NotificationType,
+  OrderStatus,
+  OrderStatusLabels,
+} from "@/models/enums";
+import { OrderWithDetails } from "@/models/ordersModels";
 import { notificationService } from "@/utils/notificationService";
 import { supabase } from "@/utils/supabase";
 import { testNotifications } from "@/utils/testNotifications";

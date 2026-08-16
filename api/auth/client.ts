@@ -2,7 +2,6 @@
 // AUTH API CLIENT
 // ==================================================================
 
-import { UserType } from "@/models";
 import {
   AuthResponse,
   GoogleAuthRequest,
@@ -16,6 +15,7 @@ import {
   User,
   RefreshTokenRequest,
 } from "@/models/authModels";
+import { UserType } from "@/models/enums";
 import { UserProfile } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
 import { AuthUser } from "@supabase/supabase-js";
@@ -215,7 +215,7 @@ export class AuthClient {
   }
 
   /**
-   * Create user profile with enhanced fields
+   * Create user profile with enhanced fields -- UNUSED
    */
   async createUserProfile(
     request: CreateUserProfileRequest
@@ -239,7 +239,7 @@ export class AuthClient {
   }
 
   /**
-   * Validate user role and associated data
+   * Validate user role and associated data -- UNUSED
    */
   async validateUserRole(userId: string, userType: UserType): Promise<boolean> {
     const { data, error } = await supabase
@@ -277,7 +277,7 @@ export class AuthClient {
   }
 
   /**
-   * Refresh session
+   * Refresh session -- UNUSED 
    */
   async refreshSession(request: RefreshTokenRequest): Promise<AuthResponse> {
     const { data, error } = await supabase.auth.refreshSession({

@@ -1,5 +1,5 @@
 import { useCurrentUser, useUpdateProfile } from "@/hooks";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -32,7 +32,7 @@ export default function RoleSelectionScreen() {
     }
 
     if (!data?.user || !data.user.user_id) {
-      console.log("cannot update, no user", data.user);
+      console.log("cannot update, no user", data?.user);
       return;
     }
 

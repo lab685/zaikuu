@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { NotificationType } from "@/models";
-import type { InAppNotification } from "@/models";
+import { NotificationType } from "@/models/enums";
+import { InAppNotification } from "@/models/utility";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
 import { Animated, Text, TouchableOpacity, View } from "react-native";

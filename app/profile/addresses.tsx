@@ -9,7 +9,7 @@ import {
   useDeliveryAddresses,
   useUpdateDeliveryAddress,
 } from "@/hooks/useUsers";
-import { AddressFormData } from "@/models";
+import { AddressFormData } from "@/models/uiModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useState } from "react";

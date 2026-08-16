@@ -3,20 +3,21 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
-import type {
-  InAppNotification,
-  // NotificationPreferences,
-  PushNotificationPayload,
-} from "@/models";
-import { NotificationType } from "@/models";
 import { NotificationPreferences } from "@/models/notificationsModels";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
-import { AppState, AppStateStatus, Platform, NativeEventSubscription } from "react-native";
+import {
+  AppState,
+  AppStateStatus,
+  Platform,
+  NativeEventSubscription,
+} from "react-native";
 import { supabase } from "./supabase";
+import { NotificationType } from "@/models/enums";
+import { InAppNotification, PushNotificationPayload } from "@/models/utility";
 
 // Configure notification behavior
 Notifications.setNotificationHandler({

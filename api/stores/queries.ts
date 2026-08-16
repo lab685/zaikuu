@@ -1,14 +1,10 @@
 // api/stores/queries.ts
 // Store related database operations
 
-import {
-  CreateStoreRequest,
-  SearchRequest,
-  Store,
-  UpdateStoreRequest,
-} from "@/models";
 import { supabase } from "@/utils/supabase";
 import { STORAGE_BUCKETS, TABLES } from "../../constants/constants";
+import { Store } from "@/models/database";
+import { CreateStoreRequest, UpdateStoreRequest, SearchRequest } from "@/models/request";
 
 export const storeQueries = {
   // Get store by ID

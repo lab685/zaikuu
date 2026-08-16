@@ -1,4 +1,3 @@
-import type { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
 import { useUpdateOrderStatus } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +11,8 @@ import {
   View,
 } from "react-native";
 import { ThemedText } from "./ThemedText";
+import { OrderStatus } from "@/models/enums";
+import { OrderWithDetails } from "@/models/ordersModels";
 
 interface OrderDetailModalProps {
   visible: boolean;

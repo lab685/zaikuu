@@ -3,7 +3,7 @@
 // ==================================================================
 
 import { productsClient } from "@/api/products/client";
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "@/models/enums";
 import type {
   CreateProductRequest,
   ProductSearchFilters,

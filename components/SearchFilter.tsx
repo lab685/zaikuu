@@ -3,10 +3,11 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { useState } from "react";
 import { ScrollView, TextInput, TouchableOpacity, View } from "react-native";
 // Animation library removed for performance optimization
-import { ProductCategoryEnum, getProductCategoryLabel } from "@/models";
+import { getProductCategoryLabel } from "@/utils/commonUtils";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 import { AnimatedIcons } from "./ui/AnimatedIcon";
+import { ProductCategoryEnum } from "@/models/enums";
 
 interface SearchFilterProps {
   searchQuery: string;

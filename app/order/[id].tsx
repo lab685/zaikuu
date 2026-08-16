@@ -1,10 +1,10 @@
-import { OrderStatus } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOrder, useUpdateOrderStatus } from "@/hooks/useOrders";
+import { OrderStatus } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";

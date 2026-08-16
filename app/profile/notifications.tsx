@@ -7,7 +7,7 @@ import {
   useUpdateNotificationPreferences,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";

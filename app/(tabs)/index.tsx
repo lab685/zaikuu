@@ -8,7 +8,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useProducts, useQuickAddToCart } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "@/models/enums";
 import { Product } from "@/models/productsModels";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";

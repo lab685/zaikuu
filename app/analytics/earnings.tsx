@@ -1,4 +1,3 @@
-import { TimePeriod } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -12,6 +11,7 @@ import {
   useSalesAnalytics,
   useVendorAnalytics,
 } from "@/hooks/useOrders";
+import { TimePeriod } from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";

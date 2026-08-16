@@ -2,7 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Device } from "@/models";
+import { Device } from "@/models/uiModels";
 import { notificationService } from "@/utils/notificationService";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";

@@ -57,3 +57,6 @@ supabase/.env.local
 !supabase/seed.sql
 !supabase/migrations/
 !supabase/functions/
+
+android/
+ios/

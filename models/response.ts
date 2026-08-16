@@ -5,7 +5,6 @@ import {
   AdminSupportTicket,
   ChatMessage,
   ChatRoom,
-  DeliveryAddress,
   Notification,
   Order,
   OrderItem,
@@ -18,6 +17,7 @@ import {
   SupportMessage,
 } from "./database";
 import { OrderStatus, ProductCategoryEnum } from "./enums";
+import { DeliveryAddress } from "./usersModels";
 
 // Standard API response wrapper
 export interface ApiResponse<T = any> {

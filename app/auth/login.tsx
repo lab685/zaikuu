@@ -7,7 +7,7 @@ import LoginForm from "@/components/Auth/LoginForm";
 import SocialLoginButton from "@/components/Auth/SocialLoginButton";
 import { ActionButton, FormInput } from "@/components/Common";
 import { useLogin } from "@/hooks";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";

@@ -3,7 +3,8 @@
 // ==================================================================
 
 import { userQueries } from "@/api/users/queries";
-import { CreateFavoriteRequest, CreateProfileRequest } from "@/models";
+import { UserStatus } from "@/models/enums";
+import { CreateFavoriteRequest, CreateProfileRequest } from "@/models/request";
 import type {
   CreateDeliveryAddressRequest,
   UpdateDeliveryAddressRequest,
@@ -37,6 +38,7 @@ export function useCreateProfile() {
     },
   });
 }
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
@@ -217,13 +219,8 @@ export function useUpdateUserStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      userId,
-      status,
-    }: {
-      userId: string;
-      status: import("@/models").UserStatus;
-    }) => userQueries.updateUserStatus(userId, status),
+    mutationFn: ({ userId, status }: { userId: string; status: UserStatus }) =>
+      userQueries.updateUserStatus(userId, status),
     onSuccess: (data) => {
       queryClient.setQueryData(["users", data.user_id], data);
       queryClient.invalidateQueries({ queryKey: ["users", data.user_id] });

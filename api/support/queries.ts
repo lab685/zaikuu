@@ -1,14 +1,14 @@
 // api/support/queries.ts
 // Support ticket related database operations
 
-import {
-  CreateSupportMessageRequest,
-  CreateSupportTicketRequest,
-  UpdateSupportTicketRequest,
-} from "@/models";
 import { AdminSupportTicket, SupportMessage } from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import { TABLES } from "../../constants/constants";
+import { CreateSupportTicketRequest } from "@/models/chatModels";
+import {
+  UpdateSupportTicketRequest,
+  CreateSupportMessageRequest,
+} from "@/models/request";
 
 export const supportQueries = {
   // Get support tickets for user

@@ -14,7 +14,8 @@ import {
   useUpdateProduct,
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { ProductCategoryEnum, ProductFormData } from "@/models";
+import { ProductCategoryEnum } from "@/models/enums";
+import { ProductFormData } from "@/models/vendorModels";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";

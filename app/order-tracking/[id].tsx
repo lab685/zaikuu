@@ -3,7 +3,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";

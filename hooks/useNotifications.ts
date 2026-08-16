@@ -3,7 +3,7 @@
 // ==================================================================
 
 import { notificationsClient } from "@/api/notifications/client";
-import { NotificationStatus } from "@/models";
+import { NotificationStatus } from "@/models/enums";
 import type {
   CreateNotificationRequest,
   NotificationBatchRequest,

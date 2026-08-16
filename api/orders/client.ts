@@ -24,7 +24,7 @@ import type {
   VendorAnalytics,
   WeeklySales,
 } from "@/models/ordersModels";
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 
 export class OrdersClient {
   /**

@@ -1,5 +1,5 @@
 import InAppNotificationComponent from "@/components/InAppNotification";
-import type { InAppNotification } from "@/models";
+import { InAppNotification } from "@/models/utility";
 import { notificationService } from "@/utils/notificationService";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { View } from "react-native";

@@ -9,7 +9,7 @@ import {
   useProduct,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { getProductCategoryLabel } from "@/models";
+import { getProductCategoryLabel } from "@/utils/commonUtils";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";

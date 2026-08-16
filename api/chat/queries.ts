@@ -1,17 +1,14 @@
 // api/chat/queries.ts
 // Chat related database operations
 
-import {
-  ChatMessage,
-  ChatRoom,
-  CreateChatRoomRequest,
-  SendMessageRequest,
-} from "@/models";
 import { supabase } from "@/utils/supabase";
 import { TABLES } from "../../constants/constants";
+import { SendMessageRequest } from "@/models/chatModels";
+import { ChatRoom, ChatMessage } from "@/models/database";
+import { CreateChatRoomRequest } from "@/models/request";
 
 export const chatQueries = {
-  // Get chat rooms for user
+  // Get chat rooms for user -- UNUSED
   async getChatRooms(
     userId: string,
     userType: "student" | "vendor"
@@ -40,7 +37,7 @@ export const chatQueries = {
     return data || [];
   },
 
-  // Get chat room by ID
+  // Get chat room by ID -- UNUSED
   async getChatRoom(roomId: string): Promise<ChatRoom | null> {
     const { data, error } = await supabase
       .from(TABLES.CHAT_ROOMS)
@@ -59,7 +56,7 @@ export const chatQueries = {
     return data;
   },
 
-  // Create chat room
+  // Create chat room -- UNUSED
   async createChatRoom(room: CreateChatRoomRequest): Promise<ChatRoom> {
     const { data, error } = await supabase
       .from(TABLES.CHAT_ROOMS)
@@ -71,7 +68,7 @@ export const chatQueries = {
     return data;
   },
 
-  // Get chat messages
+  // Get chat messages -- UNUSED
   async getChatMessages(
     roomId: string,
     limit: number = 50,
@@ -93,7 +90,7 @@ export const chatQueries = {
     return (data || []).reverse(); // Reverse to show oldest first
   },
 
-  // Send message
+  // Send message -- UNUSED
   async sendMessage(
     senderId: string,
     message: SendMessageRequest
@@ -120,7 +117,7 @@ export const chatQueries = {
     return data;
   },
 
-  // Mark message as read
+  // Mark message as read -- UNUSED -- UNIQUE
   async markMessageAsRead(messageId: string): Promise<void> {
     const { error } = await supabase
       .from(TABLES.CHAT_MESSAGES)
@@ -130,7 +127,7 @@ export const chatQueries = {
     if (error) throw error;
   },
 
-  // Mark all messages in room as read
+  // Mark all messages in room as read -- UNUSED -- UNIQUE
   async markRoomMessagesAsRead(roomId: string, userId: string): Promise<void> {
     const { error } = await supabase
       .from(TABLES.CHAT_MESSAGES)
@@ -142,7 +139,7 @@ export const chatQueries = {
     if (error) throw error;
   },
 
-  // Get unread message count
+  // Get unread message count -- UNUSED -- UNIQUE
   async getUnreadMessageCount(roomId: string, userId: string): Promise<number> {
     const { count, error } = await supabase
       .from(TABLES.CHAT_MESSAGES)
@@ -155,7 +152,7 @@ export const chatQueries = {
     return count || 0;
   },
 
-  // Get total unread messages for user
+  // Get total unread messages for user -- UNUSED -- UNIQUE
   async getTotalUnreadMessages(
     userId: string,
     userType: "student" | "vendor"
@@ -177,7 +174,7 @@ export const chatQueries = {
     return count || 0;
   },
 
-  // Delete chat room
+  // Delete chat room -- UNUSED -- UNIQUE
   async deleteChatRoom(roomId: string): Promise<void> {
     const { error } = await supabase
       .from(TABLES.CHAT_ROOMS)

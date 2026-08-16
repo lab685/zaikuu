@@ -2,7 +2,7 @@
 // STORES API CLIENT
 // ==================================================================
 
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 import type {
   CreateStoreRequest,
   Store,

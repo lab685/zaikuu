@@ -1,6 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ProductCategoryEnum } from "@/models";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -16,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { ImagePickerSheet } from "./ImagePickerSheet";
+import { ProductCategoryEnum } from "@/models/enums";
 
 interface ProductFormData {
   name: string;

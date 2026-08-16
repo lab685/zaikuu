@@ -3,7 +3,7 @@
 // ==================================================================
 
 import { reviewQueries } from "@/api/reviews/queries";
-import type { CreateReviewRequest, UpdateReviewRequest } from "@/models";
+import { CreateReviewRequest, UpdateReviewRequest } from "@/models/request";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Get reviews by product

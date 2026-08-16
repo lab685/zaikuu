@@ -2,17 +2,18 @@
 // Notification related database operations
 
 import {
-  CreateNotificationRequest,
-  MarkNotificationReadRequest,
-  Notification,
+  NotificationPreference,
   PushNotificationToken,
-  RegisterPushTokenRequest,
-  UpdateNotificationPreferencesRequest,
-  UpdateNotificationRequest,
-} from "@/models";
-import { NotificationPreference } from "@/models/database";
+} from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import { TABLES } from "../../constants/constants";
+import {
+  CreateNotificationRequest,
+  UpdateNotificationRequest,
+  MarkNotificationReadRequest,
+  UpdateNotificationPreferencesRequest,
+  RegisterPushTokenRequest,
+} from "@/models/request";
 
 export const notificationQueries = {
   // Get notifications for user

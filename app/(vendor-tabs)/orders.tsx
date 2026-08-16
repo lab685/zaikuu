@@ -1,8 +1,3 @@
-import type {
-  OrderSearchFilters,
-  OrderWithDetails,
-  TimePeriod,
-} from "@/api/orders/interfaces";
 import { OrderDetailModal } from "@/components/OrderDetailModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -14,7 +9,8 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { OrderStatus, UserType } from "@/models";
+import { OrderStatus, UserType } from "@/models/enums";
+import { TimePeriod, OrderWithDetails, OrderSearchFilters } from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {

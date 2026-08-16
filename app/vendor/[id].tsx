@@ -20,7 +20,7 @@ import {
   useUpdateReview,
 } from "@/hooks/useReviews";
 import { useStore } from "@/hooks/useStores";
-import { StoreCategoryLabels } from "@/models";
+import { StoreCategoryLabels } from "@/models/enums";
 import { Product } from "@/models/productsModels";
 import {
   showErrorToast,

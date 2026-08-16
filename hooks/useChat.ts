@@ -3,11 +3,11 @@
 // ==================================================================
 
 import { chatClient } from "@/api/chat/client";
-import { SenderType } from "@/models";
 import type {
   CreateSupportTicketRequest,
   SendMessageRequest,
 } from "@/models/chatModels";
+import { SenderType } from "@/models/enums";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useChatRoom(orderId: string) {

@@ -136,7 +136,7 @@ export class CartClient {
   }
 
   /**
-   * Create or get existing cart for store
+   * Create or get existing cart for store -- UNUSED
    */
   async getOrCreateCart(userId: string, storeId: string): Promise<string> {
     // Try to merge existing carts for this store
