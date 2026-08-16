@@ -2,7 +2,7 @@
 // REVIEWS HOOKS
 // ==================================================================
 
-import { reviewsClient } from "@/api/reviews/client";
+import { reviewsClient } from "@/api/reviews/ReviewsClient";
 import { CreateReviewRequest, UpdateReviewRequest } from "@/models/request";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 

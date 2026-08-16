@@ -2,7 +2,7 @@
 // AUTH HOOKS
 // ==================================================================
 
-import { authClient } from "@/api/auth/client";
+import { authClient } from "@/api/auth/AuthClient";
 import {
   GoogleAuthRequest,
   LoginRequest,

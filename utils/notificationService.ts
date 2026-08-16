@@ -2,8 +2,10 @@
 // NOTIFICATION SERVICE
 // ==================================================================
 
-import { notificationsClient } from "@/api/notifications/client";
+import { notificationsClient } from "@/api/notifications/NotificationsClient";
+import { NotificationType } from "@/models/enums";
 import { NotificationPreferences } from "@/models/notificationsModels";
+import { InAppNotification, PushNotificationPayload } from "@/models/utility";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
@@ -12,12 +14,10 @@ import * as Notifications from "expo-notifications";
 import {
   AppState,
   AppStateStatus,
-  Platform,
   NativeEventSubscription,
+  Platform,
 } from "react-native";
 import { supabase } from "./supabase";
-import { NotificationType } from "@/models/enums";
-import { InAppNotification, PushNotificationPayload } from "@/models/utility";
 
 // Configure notification behavior
 Notifications.setNotificationHandler({

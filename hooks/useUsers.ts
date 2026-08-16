@@ -2,7 +2,7 @@
 // USERS HOOKS
 // ==================================================================
 
-import { usersClient } from "@/api/users/client";
+import { usersClient } from "@/api/users/UsersClient";
 import { UserStatus } from "@/models/enums";
 import { CreateFavoriteRequest, CreateProfileRequest } from "@/models/request";
 import type {

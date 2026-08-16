@@ -2,7 +2,7 @@
 // PRODUCTS HOOKS WITH REALTIME
 // ==================================================================
 
-import { productsClient } from "@/api/products/client";
+import { productsClient } from "@/api/products/ProductsClient";
 import { ProductCategoryEnum } from "@/models/enums";
 import type {
   CreateProductRequest,

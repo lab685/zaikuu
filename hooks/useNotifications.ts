@@ -2,7 +2,7 @@
 // NOTIFICATIONS HOOKS WITH REALTIME
 // ==================================================================
 
-import { notificationsClient } from "@/api/notifications/client";
+import { notificationsClient } from "@/api/notifications/NotificationsClient";
 import { NotificationStatus } from "@/models/enums";
 import type {
   CreateNotificationRequest,

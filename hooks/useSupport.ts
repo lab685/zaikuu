@@ -2,7 +2,7 @@
 // SUPPORT HOOKS
 // ==================================================================
 
-import { supportClient } from "@/api/support/client";
+import { supportClient } from "@/api/support/SupportClient";
 import { CreateSupportTicketRequest } from "@/models/chatModels";
 import {
   CreateSupportMessageRequest,

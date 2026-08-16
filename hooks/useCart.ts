@@ -2,7 +2,7 @@
 // CART HOOKS
 // ==================================================================
 
-import { cartClient } from "@/api/cart/client";
+import { cartClient } from "@/api/cart/CartClient";
 import {
   AddToCartRequest,
   BulkAddToCartRequest,

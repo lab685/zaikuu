@@ -2,7 +2,7 @@
 // STORES HOOKS WITH REALTIME
 // ==================================================================
 
-import { storesClient } from "@/api/stores/client";
+import { storesClient } from "@/api/stores/StoresClient";
 import type {
   CreateStoreRequest,
   StoreSearchFilters,

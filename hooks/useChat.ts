@@ -2,7 +2,7 @@
 // CHAT HOOKS
 // ==================================================================
 
-import { chatClient } from "@/api/chat/client";
+import { chatClient } from "@/api/chat/ChatClient";
 import type { SendMessageRequest } from "@/models/chatModels";
 import { SenderType } from "@/models/enums";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

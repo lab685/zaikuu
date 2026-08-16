@@ -2,7 +2,7 @@
 // FAVORITES HOOKS
 // ==================================================================
 
-import { favoritesClient } from "@/api/favorites/client";
+import { favoritesClient } from "@/api/favorites/FavouritesClient";
 import { CreateFavoriteRequest } from "@/models/request";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
