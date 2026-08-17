@@ -19,6 +19,10 @@ import {
 import { OrderStatus, ProductCategoryEnum } from "./enums";
 import { DeliveryAddress } from "./usersModels";
 
+// Re-export AuthResponse from authModels for single source of truth
+export type { AuthResponse } from "./authModels";
+
+// UNUSED: Not currently referenced in the project
 // Standard API response wrapper
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -33,6 +37,7 @@ export interface ApiResponse<T = any> {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 // Paginated response
 export interface PaginatedResponse<T> {
   success: boolean;
@@ -51,18 +56,7 @@ export interface PaginatedResponse<T> {
   };
 }
 
-// Auth responses
-export interface AuthResponse {
-  user: Profile;
-  session: {
-    access_token: string;
-    refresh_token: string;
-    expires_in: number;
-    expires_at: number;
-  };
-  profile_complete?: boolean; // Whether user has completed profile setup
-}
-
+// UNUSED: Not currently referenced in the project
 export interface RefreshTokenResponse {
   access_token: string;
   refresh_token: string;
@@ -70,6 +64,7 @@ export interface RefreshTokenResponse {
   expires_at: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Profile responses
 export interface ProfileResponse extends Profile {
   full_name?: string; // Computed: first_name + last_name
@@ -80,6 +75,7 @@ export interface ProfileResponse extends Profile {
   average_rating_given?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface PublicProfileResponse {
   id: string;
   first_name?: string;
@@ -92,6 +88,7 @@ export interface PublicProfileResponse {
   created_at: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Store responses
 export interface StoreResponse extends Store {
   owner?: PublicProfileResponse;
@@ -103,6 +100,7 @@ export interface StoreResponse extends Store {
   recent_reviews?: ReviewResponse[];
 }
 
+// UNUSED: Not currently referenced in the project
 export interface StoreListItemResponse {
   id: string;
   name: string;
@@ -120,6 +118,7 @@ export interface StoreListItemResponse {
   is_favorited?: boolean;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface StoreDetailResponse extends StoreResponse {
   products?: ProductResponse[];
   special_deals?: SpecialDealResponse[];
@@ -131,6 +130,7 @@ export interface StoreDetailResponse extends StoreResponse {
   }[];
 }
 
+// UNUSED: Not currently referenced in the project
 // Product responses
 export interface ProductResponse extends Product {
   store?: {
@@ -147,6 +147,7 @@ export interface ProductResponse extends Product {
   special_deal?: SpecialDealResponse;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ProductListItemResponse {
   id: string;
   name: string;
@@ -166,6 +167,7 @@ export interface ProductListItemResponse {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 // Special deal responses
 export interface SpecialDealResponse extends SpecialDeal {
   product?: {
@@ -182,6 +184,7 @@ export interface SpecialDealResponse extends SpecialDeal {
   time_remaining?: number; // Minutes until deal expires
 }
 
+// UNUSED: Not currently referenced in the project
 // Order responses
 export interface OrderResponse extends Order {
   buyer?: PublicProfileResponse;
@@ -200,6 +203,7 @@ export interface OrderResponse extends Order {
   can_review?: boolean; // For buyer, if delivered and not reviewed
 }
 
+// UNUSED: Not currently referenced in the project
 export interface OrderItemResponse extends OrderItem {
   product?: {
     id: string;
@@ -209,6 +213,7 @@ export interface OrderItemResponse extends OrderItem {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 export interface OrderSummaryResponse {
   id: string;
   store_id: string;
@@ -222,6 +227,7 @@ export interface OrderSummaryResponse {
   can_track?: boolean;
 }
 
+// UNUSED: Not currently referenced in the project
 // Review responses
 export interface ReviewResponse extends Review {
   buyer?: {
@@ -242,6 +248,7 @@ export interface ReviewResponse extends Review {
   is_helpful?: boolean; // If current user found it helpful
 }
 
+// UNUSED: Not currently referenced in the project
 // Chat responses
 export interface ChatRoomResponse extends ChatRoom {
   student?: PublicProfileResponse;
@@ -255,6 +262,7 @@ export interface ChatRoomResponse extends ChatRoom {
   unread_count?: number; // For current user
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ChatMessageResponse extends ChatMessage {
   sender?: {
     id: string;
@@ -265,6 +273,7 @@ export interface ChatMessageResponse extends ChatMessage {
   time_ago?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Support responses
 export interface SupportTicketResponse extends AdminSupportTicket {
   messages?: SupportMessageResponse[];
@@ -272,6 +281,7 @@ export interface SupportTicketResponse extends AdminSupportTicket {
   last_message?: SupportMessageResponse;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface SupportMessageResponse extends SupportMessage {
   sender?: {
     id: string;
@@ -281,12 +291,14 @@ export interface SupportMessageResponse extends SupportMessage {
   time_ago?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Notification responses
 export interface NotificationResponse extends Notification {
   time_ago?: string;
   action_url?: string; // Deep link or URL for the notification
 }
 
+// UNUSED: Not currently referenced in the project
 // Dashboard responses
 export interface VendorDashboardResponse {
   store: StoreResponse;
@@ -314,6 +326,7 @@ export interface VendorDashboardResponse {
   }[];
 }
 
+// UNUSED: Not currently referenced in the project
 export interface StudentDashboardResponse {
   user: ProfileResponse;
   stats: {
@@ -329,6 +342,7 @@ export interface StudentDashboardResponse {
   active_chats?: ChatRoomResponse[];
 }
 
+// UNUSED: Not currently referenced in the project
 // Search and filter responses
 export interface SearchResponse<T> extends PaginatedResponse<T> {
   filters_applied: {
@@ -345,6 +359,7 @@ export interface SearchResponse<T> extends PaginatedResponse<T> {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 // Analytics responses
 export interface AnalyticsResponse {
   period: {
@@ -378,6 +393,7 @@ export interface AnalyticsResponse {
   }[];
 }
 
+// UNUSED: Not currently referenced in the project
 // File upload responses
 export interface FileUploadResponse {
   url: string;
@@ -388,6 +404,7 @@ export interface FileUploadResponse {
   uploaded_at: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Location responses
 export interface LocationResponse {
   address: string;
@@ -399,6 +416,7 @@ export interface LocationResponse {
   country?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Validation error response
 export interface ValidationErrorResponse {
   success: false;
@@ -407,6 +425,7 @@ export interface ValidationErrorResponse {
   error_code: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Real-time responses (for websockets/subscriptions)
 export interface OrderUpdateResponse {
   order_id: string;
@@ -420,12 +439,14 @@ export interface OrderUpdateResponse {
   timestamp: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ChatMessageUpdateResponse {
   room_id: string;
   message: ChatMessageResponse;
   unread_count: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Health check response
 export interface HealthCheckResponse {
   status: "healthy" | "unhealthy";

@@ -79,6 +79,7 @@ export interface UpdatePasswordRequest {
   new_password: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface VerifyEmailRequest {
   token: string;
 }

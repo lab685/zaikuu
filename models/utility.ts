@@ -9,6 +9,7 @@ import {
   UserType,
 } from "./enums";
 
+// UNUSED: Not currently referenced in the project
 // Utility types for forms and UI components
 export interface SelectOption<T = string | number> {
   value: T;
@@ -17,8 +18,9 @@ export interface SelectOption<T = string | number> {
   icon?: string;
 }
 
+// UNUSED: Not currently referenced in the project (see CartItem in database.ts and cartModels.ts)
 // Shopping cart related types
-export interface CartItem {
+export interface CartItemUI {
   product_id: string;
   product_name: string;
   product_image?: string;
@@ -33,8 +35,9 @@ export interface CartItem {
   max_quantity?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface CartSummary {
-  items: CartItem[];
+  items: CartItemUI[];
   subtotal: number;
   delivery_fee: number;
   tax_amount: number;
@@ -46,6 +49,7 @@ export interface CartSummary {
   estimated_delivery_time?: number; // in minutes
 }
 
+// UNUSED: Not currently referenced in the project
 // Search and filtering types
 export interface SearchFilters {
   category?: StoreCategory | ProductCategoryEnum;
@@ -66,6 +70,7 @@ export interface SearchFilters {
   sort_order?: "asc" | "desc";
 }
 
+// UNUSED: Not currently referenced in the project
 export interface LocationFilter {
   latitude: number;
   longitude: number;
@@ -73,6 +78,7 @@ export interface LocationFilter {
   address?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Geolocation types
 export interface Coordinates {
   latitude: number;
@@ -80,6 +86,7 @@ export interface Coordinates {
   accuracy?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface AddressComponents {
   street_number?: string;
   street_name?: string;
@@ -89,18 +96,21 @@ export interface AddressComponents {
   country?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface GeolocationResult extends Coordinates {
   address?: string;
   components?: AddressComponents;
   timestamp: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Order tracking types
 export interface DeliveryLocation extends Coordinates {
   address?: string;
   landmark?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface DeliveryTracking {
   order_id: string;
   current_status: OrderStatus;
@@ -126,6 +136,7 @@ export type {
   DbPaymentMethod as PaymentMethod,
 } from "./paymentsModels";
 
+// UNUSED: Not currently referenced in the project
 // File upload types
 export interface FileUpload {
   file: File;
@@ -135,6 +146,7 @@ export interface FileUpload {
   error?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ImageUpload extends FileUpload {
   dimensions?: {
     width: number;
@@ -143,6 +155,7 @@ export interface ImageUpload extends FileUpload {
   size_mb: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Form validation types
 export interface ValidationRule {
   required?: boolean;
@@ -154,6 +167,7 @@ export interface ValidationRule {
   custom?: (value: any) => boolean | string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface FormField<T = any> {
   value: T;
   error?: string;
@@ -163,6 +177,7 @@ export interface FormField<T = any> {
   rules?: ValidationRule[];
 }
 
+// UNUSED: Not currently referenced in the project
 export interface FormState<T extends Record<string, any>> {
   fields: {
     [K in keyof T]: FormField<T[K]>;
@@ -173,6 +188,7 @@ export interface FormState<T extends Record<string, any>> {
   errors: Record<string, string>;
 }
 
+// UNUSED: Not currently referenced in the project
 // Time and date utility types
 export interface TimeSlot {
   start_time: string; // HH:MM format
@@ -181,6 +197,7 @@ export interface TimeSlot {
   delivery_fee?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface BusinessHours {
   day: number; // 0-6 (Monday-Sunday)
   is_open: boolean;
@@ -190,6 +207,7 @@ export interface BusinessHours {
   break_end?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface DeliverySchedule {
   date: string; // YYYY-MM-DD
   time_slots: TimeSlot[];
@@ -197,6 +215,7 @@ export interface DeliverySchedule {
   special_notes?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Analytics and reporting types
 export interface MetricValue {
   current: number;
@@ -206,6 +225,7 @@ export interface MetricValue {
   trend: "up" | "down" | "stable";
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ChartDataPoint {
   date: string;
   value: number;
@@ -213,6 +233,7 @@ export interface ChartDataPoint {
   color?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface AnalyticsMetrics {
   revenue: MetricValue;
   orders: MetricValue;
@@ -238,6 +259,7 @@ export interface PushNotificationPayload {
   }[];
 }
 
+// UNUSED: Not currently referenced in the project
 export interface NotificationTemplate {
   type: string;
   title_template: string;
@@ -258,6 +280,7 @@ export interface InAppNotification {
   duration?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Error handling types
 export interface AppError {
   code: string;
@@ -269,6 +292,7 @@ export interface AppError {
   stack?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ValidationError {
   field: string;
   message: string;
@@ -276,6 +300,7 @@ export interface ValidationError {
   value?: any;
 }
 
+// UNUSED: Not currently referenced in the project
 // API client types
 export interface RequestConfig {
   timeout?: number;
@@ -284,6 +309,7 @@ export interface RequestConfig {
   params?: Record<string, any>;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ApiClient {
   get<T>(url: string, config?: RequestConfig): Promise<T>;
   post<T>(url: string, data?: any, config?: RequestConfig): Promise<T>;
@@ -292,6 +318,7 @@ export interface ApiClient {
   delete<T>(url: string, config?: RequestConfig): Promise<T>;
 }
 
+// UNUSED: Not currently referenced in the project
 // State management types
 export interface AsyncState<T> {
   data: T | null;
@@ -300,6 +327,7 @@ export interface AsyncState<T> {
   last_updated?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface PaginatedState<T> extends AsyncState<T[]> {
   pagination: {
     page: number;
@@ -310,6 +338,7 @@ export interface PaginatedState<T> extends AsyncState<T[]> {
   filters?: Record<string, any>;
 }
 
+// UNUSED: Not currently referenced in the project
 // Component prop types
 export interface BaseComponentProps {
   className?: string;
@@ -318,6 +347,7 @@ export interface BaseComponentProps {
   testId?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface LoadingProps {
   loading: boolean;
   error?: string | null;
@@ -325,6 +355,7 @@ export interface LoadingProps {
   empty_message?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 // Route and navigation types
 export interface RouteParams {
   id?: string;
@@ -334,6 +365,7 @@ export interface RouteParams {
   categoryId?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface NavigationItem {
   id: string;
   label: string;
@@ -344,6 +376,7 @@ export interface NavigationItem {
   user_types?: UserType[];
 }
 
+// UNUSED: Not currently referenced in the project
 // Theme and styling types
 export interface ColorPalette {
   primary: string;
@@ -364,6 +397,7 @@ export interface ColorPalette {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ThemeConfig {
   colors: ColorPalette;
   typography: {
@@ -377,6 +411,7 @@ export interface ThemeConfig {
   borders: Record<string, string>;
 }
 
+// UNUSED: Not currently referenced in the project
 // Feature flags and configuration
 export interface FeatureFlag {
   key: string;
@@ -386,6 +421,7 @@ export interface FeatureFlag {
   rollout_percentage?: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface AppConfig {
   api_url: string;
   app_version: string;
@@ -405,16 +441,20 @@ export interface AppConfig {
   };
 }
 
+// UNUSED: Not currently referenced in the project
 // Type guards and utility functions
 export type DeepPartial<T> = {
   [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
 };
 
+// UNUSED: Not currently referenced in the project
 export type RequiredFields<T, K extends keyof T> = T & Required<Pick<T, K>>;
 
+// UNUSED: Not currently referenced in the project
 export type OptionalFields<T, K extends keyof T> = Omit<T, K> &
   Partial<Pick<T, K>>;
 
+// UNUSED: Not currently referenced in the project
 // Database query helpers
 export interface QueryFilter {
   field: string;
@@ -422,6 +462,7 @@ export interface QueryFilter {
   value: any;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface QueryOptions {
   select?: string[];
   filters?: QueryFilter[];
@@ -431,6 +472,7 @@ export interface QueryOptions {
   include?: string[];
 }
 
+// UNUSED: Not currently referenced in the project
 // Real-time event types
 export interface RealtimeEvent<T = any> {
   type: string;
@@ -439,6 +481,7 @@ export interface RealtimeEvent<T = any> {
   user_id?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface OrderUpdateEvent {
   order_id: string;
   status: OrderStatus;
@@ -446,6 +489,7 @@ export interface OrderUpdateEvent {
   location?: Coordinates;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface ChatMessageEvent {
   room_id: string;
   message_id: string;
@@ -454,9 +498,11 @@ export interface ChatMessageEvent {
   message_type: number;
 }
 
+// UNUSED: Not currently referenced in the project
 // Export commonly used union types
 export type ID = string;
 export type Timestamp = string;
+// UNUSED: Not currently referenced in the project
 export type JSONValue =
   | string
   | number
@@ -464,5 +510,7 @@ export type JSONValue =
   | null
   | JSONObject
   | JSONArray;
+// UNUSED: Not currently referenced in the project
 export type JSONObject = { [key: string]: JSONValue };
+// UNUSED: Not currently referenced in the project
 export type JSONArray = JSONValue[];

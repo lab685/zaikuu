@@ -64,6 +64,7 @@ export interface OrderWithDetails extends Order {
   status_history?: OrderStatusHistory[];
 }
 
+// UNUSED: Not currently referenced in the project (nested in OrderWithDetails)
 export interface OrderItemWithProduct extends OrderItem {
   product?: {
     id: string;
@@ -89,6 +90,7 @@ export interface CreateOrderRequest {
   custom_instructions?: string;
 }
 
+// UNUSED: Not currently referenced in the project (nested in CreateOrderRequest)
 export interface CreateOrderItemRequest {
   product_id: string;
   quantity: number;
@@ -101,14 +103,15 @@ export interface UpdateOrderStatusRequest {
   estimated_delivery_time?: string;
 }
 
-// Order tracking view interfaces
-export interface OrderStatusHistory {
+// UNUSED: Not currently referenced in the project
+export interface OrderTrackingStatusHistory {
   id: string;
-  status:OrderStatus;
+  status: OrderStatus;
   timestamp: string;
   message?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface OrderTrackingItem {
   id: string;
   name: string;
@@ -117,6 +120,7 @@ export interface OrderTrackingItem {
   image: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface OrderTrackingDetails {
   id: string;
   store_name: string;
@@ -126,8 +130,8 @@ export interface OrderTrackingDetails {
   delivery_address: string;
   payment_method: string;
   items: OrderTrackingItem[];
-  status_history: OrderStatusHistory[];
-  current_status: OrderStatusHistory["status"];
+  status_history: OrderTrackingStatusHistory[];
+  current_status: OrderTrackingStatusHistory["status"];
 }
 
 export interface OrderSearchFilters {
@@ -200,6 +204,7 @@ export interface PerformanceMetrics {
   order_accuracy: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface BestSellingProduct {
   product_id: string;
   product_name: string;
@@ -210,6 +215,7 @@ export interface BestSellingProduct {
   average_rating: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface CategoryPerformance {
   category: string;
   total_orders: number;
@@ -218,6 +224,7 @@ export interface CategoryPerformance {
   growth_rate: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface LowPerformingProduct {
   product_id: string;
   product_name: string;
@@ -227,6 +234,7 @@ export interface LowPerformingProduct {
   days_since_last_order: number;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface TrendingProductStats {
   product_id: string;
   product_name: string;

@@ -43,11 +43,13 @@ export interface UpdateProfileRequest {
   vendor_license_number?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UploadProfileImageRequest {
   file: File | Blob;
   userId: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UserRoleValidationRequest {
   user_type: UserType;
   student_id?: string;
@@ -91,11 +93,13 @@ export interface UserFavorite {
   created_at: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface AddFavoriteRequest {
   store_id?: string;
   product_id?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UserStats {
   total_orders: number;
   total_spent: number;

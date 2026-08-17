@@ -7,15 +7,7 @@ export interface AddressFormData {
   is_default: boolean;
 }
 
-// export interface MenuOptionDetailed {
-//   id: string;
-//   title: string;
-//   icon: any;
-//   route?: string;
-//   action?: () => void;
-//   badge?: number;
-//   color?: string;
-// }
+
 
 export interface VendorCategory {
   id: string;
