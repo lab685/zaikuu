@@ -3,9 +3,10 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { StoreCategory, StoreCategoryLabels } from "@/models/enums";
+import { StoreCategory } from "@/models/enums";
 import { VendorCategory } from "@/models/uiModels";
 import { PopularVendor } from "@/models/vendorModels";
+import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -112,7 +113,7 @@ export default function ExploreScreen() {
       .filter(([_, count]) => count > 0)
       .map(([category, count]) => ({
         id: category.toString(),
-        name: StoreCategoryLabels[category],
+        name: getStoreCategoryLabel(category),
         icon: categoryIcons[category],
         color: colors.primary,
         count,
@@ -129,7 +130,7 @@ export default function ExploreScreen() {
       .map((store) => ({
         id: store.id,
         name: store.name,
-        category: StoreCategoryLabels[store.category],
+        category: getStoreCategoryLabel(store.category),
         rating: store.average_rating,
         image:
           store.store_images && store.store_images.length > 0

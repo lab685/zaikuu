@@ -4,6 +4,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
+import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
@@ -15,7 +16,6 @@ import {
 import {
   NotificationType,
   OrderStatus,
-  OrderStatusLabels,
 } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { notificationService } from "@/utils/notificationService";
@@ -133,7 +133,7 @@ function VendorDashboard() {
               id: `order-update-${payload.new.id}`,
               type: NotificationType.ORDER_UPDATE,
               title: "Order Status Updated",
-              body: `Order #${payload.new.id.slice(-6)} is now ${payload.new.order_status.replace("_", " ")}`,
+              body: `Order #${payload.new.id.slice(-6)} is now ${getOrderStatusLabel(payload.new.order_status)}`,
               timestamp: new Date().toISOString(),
               data: { order_id: payload.new.id },
               onPress: () => router.push(`/order/${payload.new.id}`),
@@ -176,7 +176,7 @@ function VendorDashboard() {
       Toast.show({
         type: "success",
         text1: "Order Updated",
-        text2: `Order status changed to ${OrderStatusLabels[status]}`,
+        text2: `Order status changed to ${getOrderStatusLabel(status)}`,
       });
 
       // Refresh data after update
@@ -194,8 +194,8 @@ function VendorDashboard() {
   // Handle order actions with confirmation
   const handleOrderAction = (order: OrderWithDetails, action: OrderStatus) => {
     Alert.alert(
-      `${OrderStatusLabels[action]} Order`,
-      `Are you sure you want to ${OrderStatusLabels[action]} this order?`,
+      `${getOrderStatusLabel(action)} Order`,
+      `Are you sure you want to ${getOrderStatusLabel(action)} this order?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -477,7 +477,7 @@ function OrderCard({
           style={{ backgroundColor: "#FEF3C7" }}
         >
           <Text className="text-xs font-medium text-yellow-800">
-            {OrderStatusLabels[order.order_status]}
+            {getOrderStatusLabel(order.order_status)}
           </Text>
         </View>
       </View>

@@ -6,6 +6,7 @@ import { getUserInitials } from "@/helpers/profileHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { User } from "@/models/authModels";
 import { UserStatsData } from "@/models/uiModels";
+import { getUserTypeLabel } from "@/utils/commonUtils";
 import { router } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
@@ -64,7 +65,7 @@ export function UserStatusCard({
                 </ThemedText>
               )}
               <ThemedText className="text-center opacity-60 text-sm mb-4 capitalize">
-                {user.user_type} Account
+                {getUserTypeLabel(user.user_type)} Account
               </ThemedText>
 
               {/* User Stats */}

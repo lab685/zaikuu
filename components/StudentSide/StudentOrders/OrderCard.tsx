@@ -3,9 +3,9 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import {
   formatTime,
+  getOrderStatusLabel,
   getShortOrderId,
   getStatusColor,
-  getStatusText,
 } from "@/helpers/orderHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OrderStatus } from "@/models/enums";
@@ -74,7 +74,7 @@ export function OrderCard({
               className="text-xs font-medium"
               style={{ color: getStatusColor(order.order_status) }}
             >
-              {getStatusText(order.order_status)}
+              {getOrderStatusLabel(order.order_status)}
             </ThemedText>
           </View>
         </View>

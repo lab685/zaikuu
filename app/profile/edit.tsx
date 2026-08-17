@@ -11,6 +11,8 @@ import {
 } from "@/hooks/useUsers";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
+import { UserType } from "@/models/enums";
+import { getUserTypeLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -244,7 +246,7 @@ export default function EditProfileScreen() {
             </View>
 
             {/* Role-specific fields */}
-            {user.user_type === 0 && (
+            {user.user_type === UserType.STUDENT && (
               <View>
                 <ThemedText className="text-sm font-medium mb-2">
                   Student ID (Optional)
@@ -263,7 +265,7 @@ export default function EditProfileScreen() {
               </View>
             )}
 
-            {user.user_type === 1 && (
+            {user.user_type === UserType.VENDOR && (
               <>
                 <View>
                   <ThemedText className="text-sm font-medium mb-2">
@@ -320,7 +322,7 @@ export default function EditProfileScreen() {
               </ThemedText>
               <View className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-gray-100 dark:bg-gray-800">
                 <ThemedText className="opacity-60 capitalize">
-                  {user.user_type}
+                  {getUserTypeLabel(user.user_type)}
                 </ThemedText>
               </View>
               <ThemedText className="text-xs opacity-60 mt-1">

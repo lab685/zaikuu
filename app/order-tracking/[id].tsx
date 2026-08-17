@@ -1,6 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OrderStatus } from "@/models/enums";
@@ -371,21 +372,7 @@ export default function OrderTrackingScreen() {
                           : "text-blue-600 dark:text-blue-400"
                     }`}
                   >
-                    {(() => {
-                      const statusKey = Object.keys(statusConfig).find(
-                        (key) => {
-                          const enumKey =
-                            key.toUpperCase() as keyof typeof OrderStatus;
-                          return (
-                            OrderStatus[enumKey] === orderDetails.order_status
-                          );
-                        }
-                      );
-                      return statusKey
-                        ? statusConfig[statusKey as keyof typeof statusConfig]
-                            .label
-                        : "Unknown";
-                    })()}
+                    {getOrderStatusLabel(orderDetails.order_status)}
                   </ThemedText>
                 </View>
               </View>

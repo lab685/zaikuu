@@ -3,8 +3,8 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { StoreCategoryLabels } from "@/models/enums";
 import { StoreListItem } from "@/models/storesModels";
+import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -39,7 +39,7 @@ export default function VendorsScreen() {
   const categories = useMemo(() => {
     if (!storesData) return ["All"];
     const uniqueCategories = Array.from(
-      new Set(storesData.map((store) => StoreCategoryLabels[store.category]))
+      new Set(storesData.map((store) => getStoreCategoryLabel(store.category)))
     );
     return ["All", ...uniqueCategories.sort()];
   }, [storesData]);
@@ -57,7 +57,7 @@ export default function VendorsScreen() {
           store.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (store.address &&
             store.address.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          StoreCategoryLabels[store.category]
+          getStoreCategoryLabel(store.category)
             .toLowerCase()
             .includes(searchQuery.toLowerCase())
       );
@@ -66,7 +66,7 @@ export default function VendorsScreen() {
     // Filter by category
     if (selectedCategory !== "All") {
       filtered = filtered.filter(
-        (store) => StoreCategoryLabels[store.category] === selectedCategory
+        (store) => getStoreCategoryLabel(store.category) === selectedCategory
       );
     }
 
@@ -146,7 +146,7 @@ export default function VendorsScreen() {
                 {store.address}
               </ThemedText>
               <ThemedText className="text-xs opacity-60">
-                {StoreCategoryLabels[store.category]}
+                {getStoreCategoryLabel(store.category)}
               </ThemedText>
             </View>
 

@@ -3,7 +3,6 @@ import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { getProductCategoryText } from "@/helpers/product";
 import { useCurrentUser } from "@/hooks";
 import {
   useCart,
@@ -20,8 +19,11 @@ import {
   useUpdateReview,
 } from "@/hooks/useReviews";
 import { useStore } from "@/hooks/useStores";
-import { StoreCategoryLabels } from "@/models/enums";
 import { Product } from "@/models/productsModels";
+import {
+  getProductCategoryLabel,
+  getStoreCategoryLabel,
+} from "@/utils/commonUtils";
 import {
   showErrorToast,
   showInfoToast,
@@ -137,7 +139,7 @@ export default function VendorDetailScreen() {
   const categories = useMemo(() => {
     if (!products) return ["All"];
     const uniqueCategories = Array.from(
-      new Set(products.map((p) => getProductCategoryText(p.category)))
+      new Set(products.map((p) => getProductCategoryLabel(p.category)))
     );
     return ["All", ...uniqueCategories.sort()];
   }, [products]);
@@ -147,7 +149,7 @@ export default function VendorDetailScreen() {
     if (!products) return [];
     if (selectedCategory === "All") return products;
     return products.filter(
-      (p) => getProductCategoryText(p.category) === selectedCategory
+      (p) => getProductCategoryLabel(p.category) === selectedCategory
     );
   }, [products, selectedCategory]);
 
@@ -603,7 +605,7 @@ export default function VendorDetailScreen() {
                   </ThemedText>
                 )}
                 <ThemedText className="text-sm opacity-60">
-                  {StoreCategoryLabels[store.category]}
+                  {getStoreCategoryLabel(store.category)}
                   {store.latitude && store.longitude && " • Location available"}
                 </ThemedText>
               </View>

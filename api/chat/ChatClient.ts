@@ -13,7 +13,12 @@ import type {
   CreateSupportTicketRequest,
   SendMessageRequest,
 } from "@/models/chatModels";
-import { SenderType, SupportTicketPriority, SupportTicketStatus } from "@/models/enums";
+import {
+  SenderType,
+  SupportTicketPriority,
+  SupportTicketStatus,
+  UserType,
+} from "@/models/enums";
 
 // FUnction to get a singleChatROom
 
@@ -91,9 +96,10 @@ export class ChatClient {
    */
   async getChatRooms(
     userId: string,
-    userType: "student" | "vendor"
+    userType: UserType
   ): Promise<ChatRoomWithDetails[]> {
-    const userField = userType === "student" ? "student_id" : "vendor_id";
+    const userField =
+      userType === UserType.STUDENT ? "student_id" : "vendor_id";
 
     const { data, error } = await supabase
       .from("chat_rooms")

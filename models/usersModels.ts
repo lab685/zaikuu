@@ -1,6 +1,7 @@
 import { UserType } from "./enums";
 
 export interface UpdateProfileRequest {
+  user_type?: UserType;
   first_name?: string;
   last_name?: string;
   phone_no?: string;

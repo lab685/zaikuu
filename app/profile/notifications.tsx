@@ -330,7 +330,7 @@ export default function NotificationsScreen() {
                         push_notifications: true,
                         email_notifications: false,
                         order_updates: true,
-                        new_orders: user.user_type === 1,
+                        new_orders: user.user_type === UserType.VENDOR,
                         chat_messages: true,
                         system_announcements: true,
                         store_updates: false,

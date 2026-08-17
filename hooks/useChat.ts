@@ -4,7 +4,7 @@
 
 import { chatClient } from "@/api/chat/ChatClient";
 import type { SendMessageRequest } from "@/models/chatModels";
-import { SenderType } from "@/models/enums";
+import { SenderType, UserType } from "@/models/enums";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useChatRoom(orderId: string) {
@@ -15,7 +15,10 @@ export function useChatRoom(orderId: string) {
   });
 }
 
-export function useChatRooms(userId: string, userType: "student" | "vendor") {
+export function useChatRooms(
+  userId: string,
+  userType: UserType = UserType.STUDENT
+) {
   return useQuery({
     queryKey: ["chat", "rooms", userId, userType],
     queryFn: () => chatClient.getChatRooms(userId, userType),

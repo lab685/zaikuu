@@ -1,5 +1,6 @@
 import { useCurrentUser, useUpdateProfile } from "@/hooks";
 import { UserType } from "@/models/enums";
+import { getUserTypeLabel } from "@/utils/commonUtils";
 import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -26,7 +27,7 @@ export default function RoleSelectionScreen() {
   };
 
   const handleContinue = async () => {
-    if (!selectedRole || !parsedGoogleUser) {
+    if (selectedRole === null || selectedRole === undefined || !parsedGoogleUser) {
       showErrorToast("Role Required", "Please select a role to continue");
       return;
     }
@@ -106,7 +107,7 @@ export default function RoleSelectionScreen() {
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🎓</Text>
             </View>
-            <Text style={styles.roleTitle}>Student</Text>
+            <Text style={styles.roleTitle}>{getUserTypeLabel(UserType.STUDENT)}</Text>
             <Text style={styles.roleDescription}>
               Browse vendors, place orders, and discover great deals on campus
             </Text>
@@ -122,7 +123,7 @@ export default function RoleSelectionScreen() {
             <View style={styles.roleIcon}>
               <Text style={styles.roleEmoji}>🏪</Text>
             </View>
-            <Text style={styles.roleTitle}>Vendor</Text>
+            <Text style={styles.roleTitle}>{getUserTypeLabel(UserType.VENDOR)}</Text>
             <Text style={styles.roleDescription}>
               Manage your store, process orders, and grow your business
             </Text>
@@ -132,10 +133,10 @@ export default function RoleSelectionScreen() {
         <TouchableOpacity
           style={[
             styles.continueButton,
-            !selectedRole && styles.disabledButton,
+            (selectedRole === null || selectedRole === undefined) && styles.disabledButton,
           ]}
           onPress={handleContinue}
-          disabled={!selectedRole}
+          disabled={selectedRole === null || selectedRole === undefined}
         >
           {/* // isLoading  */}
           {false ? (

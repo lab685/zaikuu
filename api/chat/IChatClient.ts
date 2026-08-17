@@ -9,35 +9,37 @@ import {
   SupportMessage,
 } from "@/models/database";
 
+import { SenderType, UserType } from "@/models/enums";
+
 export interface IChatClient {
   getOrCreateChatRoom: (orderId: string) => Promise<ChatRoomWithDetails>;
   getChatRooms: (
     userId: string,
-    userType: "student" | "vendor",
+    userType: UserType
   ) => Promise<ChatRoomWithDetails[]>;
   getChatMessages: (roomId: string, limit?: number) => Promise<ChatMessage[]>;
   sendMessage: (
     roomId: string,
     senderId: string,
-    senderType: "student" | "vendor",
-    request: Omit<SendMessageRequest, "order_id">,
+    senderType: SenderType,
+    request: Omit<SendMessageRequest, "order_id">
   ) => Promise<ChatMessage>;
   markMessagesAsRead: (roomId: string, userId: string) => Promise<void>;
   getUnreadCount: (roomId: string, userId: string) => Promise<number>;
   subscribeToMessages: (
     roomId: string,
-    callback: (payload: any) => void,
+    callback: (payload: any) => void
   ) => any;
   createSupportTicket: (
     userId: string,
-    request: CreateSupportTicketRequest,
+    request: CreateSupportTicketRequest
   ) => Promise<AdminSupportTicket>;
   getSupportTickets: (userId: string) => Promise<AdminSupportTicket[]>;
   getSupportMessages: (ticketId: string) => Promise<SupportMessage[]>;
   sendSupportMessage: (
     ticketId: string,
     senderId: string,
-    message: string,
+    message: string
   ) => Promise<SupportMessage>;
 
   // Private

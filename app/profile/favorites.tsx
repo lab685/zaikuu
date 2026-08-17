@@ -7,6 +7,10 @@ import { useRemoveFavorite, useUserFavorites } from "@/hooks/useUsers";
 import { Product } from "@/models/productsModels";
 import { Store } from "@/models/storesModels";
 import { UserFavorite } from "@/models/usersModels";
+import {
+  getProductCategoryLabel,
+  getStoreCategoryLabel,
+} from "@/utils/commonUtils";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -126,7 +130,7 @@ export default function FavoritesScreen() {
                     {item.store?.name || "Unknown Store"}
                   </ThemedText>
                   <ThemedText className="text-sm opacity-70 mb-1">
-                    {item.store?.category || "Store"}
+                    {getStoreCategoryLabel(item.store?.category)}
                   </ThemedText>
                   {item.store?.description && (
                     <ThemedText
@@ -221,7 +225,7 @@ export default function FavoritesScreen() {
                     {item.product?.name || "Unknown Product"}
                   </ThemedText>
                   <ThemedText className="text-sm opacity-70 mb-1">
-                    {item.product?.category || "Product"}
+                    {getProductCategoryLabel(item.product?.category)}
                   </ThemedText>
                   {item.product?.description && (
                     <ThemedText

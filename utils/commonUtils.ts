@@ -1,4 +1,13 @@
-import { UserType, OrderStatus, StoreCategory, ProductCategoryEnum } from "@/models/enums";
+import {
+  UserType,
+  UserTypeLabels,
+  OrderStatus,
+  OrderStatusLabels,
+  StoreCategory,
+  StoreCategoryLabels,
+  ProductCategoryEnum,
+  ProductCategoryLabels,
+} from "@/models/enums";
 
 
 // Type helper utilities
@@ -30,85 +39,31 @@ export const isValidURL = (url: string): url is URL => {
 };
 
 // Enum helper functions
-export const getUserTypeLabel = (userType: UserType | undefined): string => {
-  if (userType === undefined) {
-    return "Other";
-  }
-  switch (userType) {
-    case 0:
-      return "Student";
-    case 1:
-      return "Vendor";
-    default:
-      return "Unknown";
-  }
-};
-
-export const getOrderStatusLabel = (
-  status: OrderStatus | undefined
+export const getUserTypeLabel = (
+  userType: UserType | undefined | null
 ): string => {
-  if (status === undefined) {
-    return "Other";
+  if (userType === undefined || userType === null) {
+    return "User";
   }
-
-  const labels = [
-    "Initiated",
-    "Confirmed",
-    "Preparing",
-    "Out for Delivery",
-    "Delivered",
-    "Cancelled",
-    "Rejected",
-  ];
-  return labels[status] || "Unknown";
+  return UserTypeLabels[userType] || "User";
 };
 
 export const getStoreCategoryLabel = (
-  category: StoreCategory | undefined
+  category: StoreCategory | undefined | null
 ): string => {
-  if (category === undefined) {
+  if (category === undefined || category === null) {
     return "Other";
   }
-
-  const labels = [
-    "Restaurant",
-    "Cafe",
-    "Fast Food",
-    "Grocery",
-    "Bakery",
-    "Beverages",
-    "Snacks",
-    "Pharmacy",
-    "Stationery",
-    "Clothing",
-    "Electronics",
-    "Books",
-    "Other",
-  ];
-  return labels[category] || "Other";
+  return StoreCategoryLabels[category] || "Other";
 };
 
 export const getProductCategoryLabel = (
-  category: ProductCategoryEnum | undefined
+  category: ProductCategoryEnum | undefined | null
 ): string => {
-  if (category === undefined) {
+  if (category === undefined || category === null) {
     return "Other";
   }
-  const labels = [
-    "Food",
-    "Beverages",
-    "Snacks",
-    "Desserts",
-    "Groceries",
-    "Medicines",
-    "Stationery",
-    "Clothing",
-    "Electronics",
-    "Books",
-    "Accessories",
-    "Other",
-  ];
-  return labels[category] || "Other";
+  return ProductCategoryLabels[category] || "Other";
 };
 
 // Common validation schemas (if using a validation library like Yup or Zod)

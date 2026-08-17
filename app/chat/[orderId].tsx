@@ -10,6 +10,7 @@ import {
   useSendMessage,
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { SenderType, UserType } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -165,7 +166,10 @@ export default function ChatScreen() {
       await sendMessage.mutateAsync({
         roomId: chatRoom.id,
         senderId: user.user_id,
-        senderType: user.user_type,
+        senderType:
+          user.user_type === UserType.STUDENT
+            ? SenderType.STUDENT
+            : SenderType.VENDOR,
         data: {
           message,
           message_type: "text",
@@ -230,7 +234,10 @@ export default function ChatScreen() {
     );
   }
 
-  const otherUser = user?.user_type === 0 ? chatRoom.vendor : chatRoom.student;
+  const otherUser =
+    user?.user_type === UserType.STUDENT
+      ? chatRoom.vendor
+      : chatRoom.student;
 
   return (
     <KeyboardAvoidingView

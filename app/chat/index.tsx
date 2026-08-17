@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 interface ChatRoomItemProps {
   room: any;
   colors: any;
-  userType: "student" | "vendor";
+  userType: UserType;
 }
 
 const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
@@ -29,7 +29,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
   colors,
   userType,
 }) => {
-  const otherUser = userType === "student" ? room.vendor : room.student;
+  const otherUser = userType === UserType.STUDENT ? room.vendor : room.student;
   const lastMessage = room.last_message;
 
   const formatTime = (timestamp: string) => {
