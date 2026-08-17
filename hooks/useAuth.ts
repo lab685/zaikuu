@@ -10,6 +10,7 @@ import {
   ResetPasswordRequest,
   RoleSelectionRequest,
   UpdatePasswordRequest,
+  VerifyOtpRequest,
 } from "@/models/authModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -88,6 +89,17 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (request: ResetPasswordRequest) =>
       authClient.resetPassword(request),
+  });
+}
+
+export function useVerifyOtp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: VerifyOtpRequest) => authClient.verifyOtp(request),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth", "session"], data.session);
+    },
   });
 }
 

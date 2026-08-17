@@ -14,6 +14,7 @@ import {
   UpdatePasswordRequest,
   User,
   RefreshTokenRequest,
+  VerifyOtpRequest,
 } from "@/models/authModels";
 import { UserType } from "@/models/enums";
 import { UserProfile } from "@/models/usersModels";
@@ -315,13 +316,41 @@ export class AuthClient {
   }
 
   /**
-   * Reset password
+   * Reset password (sends OTP / recovery link to email)
    */
   async resetPassword(request: ResetPasswordRequest): Promise<void> {
     const { error } = await supabase.auth.resetPasswordForEmail(request.email);
     if (error) {
       throw new Error(error.message);
     }
+  }
+
+  /**
+   * Verify OTP (for password recovery, email verification, etc.)
+   */
+  async verifyOtp(request: VerifyOtpRequest): Promise<AuthResponse> {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: request.email,
+      token: request.token,
+      type: request.type || "recovery",
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!data.user || !data.session) {
+      throw new Error("OTP verification failed");
+    }
+
+    return {
+      user: data.user,
+      session: {
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+        expires_at: data.session.expires_at!,
+      },
+    };
   }
 
   /**

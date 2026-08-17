@@ -75,8 +75,14 @@ export interface ResetPasswordRequest {
 }
 
 export interface UpdatePasswordRequest {
-  password: string;
+  password?: string;
   new_password: string;
+}
+
+export interface VerifyOtpRequest {
+  email: string;
+  token: string;
+  type?: "recovery" | "signup" | "email_change" | "magiclink" | "invite" | "email";
 }
 
 // UNUSED: Not currently referenced in the project

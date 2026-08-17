@@ -10,12 +10,14 @@ interface AuthHeaderProps {
   title: string;
   subtitle: string;
   showBackButton?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 export default function AuthHeader({
   title,
   subtitle,
   showBackButton = true,
+  icon = "home",
 }: AuthHeaderProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -35,7 +37,7 @@ export default function AuthHeader({
         className="p-6 rounded-full mb-6"
         style={{ backgroundColor: colors.primary + "40" }}
       >
-        <Ionicons name="home" size={48} color={colors.onSurface} />
+        <Ionicons name={icon} size={48} color={colors.onSurface} />
       </View>
 
       <ThemedText

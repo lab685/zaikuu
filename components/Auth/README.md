@@ -98,3 +98,8 @@ import { FormInput, ActionButton, CheckboxField } from "@/components/Common";
 - **Keyboard navigation**: Full keyboard support
 - **Screen reader support**: Proper semantic labeling
 - **Theme compatibility**: Dark/light mode support
+
+## Password Reset & Recovery Setup
+
+For instructions on configuring Supabase email templates for 6-digit OTP password reset, see [PASSWORD_RESET_OTP_SETUP.md](file:///c:/Users/ASUS/Desktop/Coding/zaikuu/docs/PASSWORD_RESET_OTP_SETUP.md).
+

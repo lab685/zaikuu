@@ -10,6 +10,7 @@ import {
   RoleSelectionRequest,
   UpdatePasswordRequest,
   User,
+  VerifyOtpRequest,
 } from "@/models/authModels";
 import { UserType } from "@/models/enums";
 import { UserProfile } from "@/models/usersModels";
@@ -27,6 +28,7 @@ export interface IAuthClient {
   signOut: () => Promise<void>;
   refreshSession: (request: RefreshTokenRequest) => Promise<AuthResponse>;
   resetPassword: (request: ResetPasswordRequest) => Promise<void>;
+  verifyOtp: (request: VerifyOtpRequest) => Promise<AuthResponse>;
   updatePassword: (request: UpdatePasswordRequest) => Promise<void>;
   getCurrentSession: () => Promise<Session | null>;
   getCurrentUser: () => Promise<{

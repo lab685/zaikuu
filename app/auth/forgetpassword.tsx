@@ -1,35 +1,27 @@
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { Ionicons } from "@expo/vector-icons";
+import AuthBackground from "@/components/Auth/AuthBackground";
+import AuthFooter from "@/components/Auth/AuthFooter";
+import AuthHeader from "@/components/Auth/AuthHeader";
+import LoginForm from "@/components/Auth/LoginForm";
+import { ActionButton, FormInput } from "@/components/Common";
+import { useResetPassword } from "@/hooks";
+import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-// Animation library removed for performance optimization
+import React from "react";
+import { useForm } from "react-hook-form";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email("Enter a valid email"),
+  email: z.string().email("Enter a valid email address"),
 });
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordScreen() {
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
-  const [isLoading, setIsLoading] = useState(false);
+  const { mutateAsync: resetPassword, isPending: isLoading } =
+    useResetPassword();
 
   const {
     control,
@@ -37,20 +29,30 @@ export default function ForgotPasswordScreen() {
     formState: { errors },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: {
+      email: "",
+    },
   });
 
   const onSubmit = async (data: ForgotPasswordFormValues) => {
-    router.push("/auth/verifycode");
-    setIsLoading(true);
-    // Simulate API call
-    // setTimeout(() => {
-    //   setIsLoading(false);
-    //   Alert.alert(
-    //     "Password Reset",
-    //     `If an account exists for ${data.email}, a reset link has been sent.`
-    //   );
-    //   router.push("/auth/verifycode");
-    // }, 1500);
+    try {
+      await resetPassword({ email: data.email.trim() });
+      showSuccessToast(
+        "Code Sent",
+        "A verification code has been sent to your email."
+      );
+      router.push({
+        pathname: "/auth/verifycode",
+        params: { email: data.email.trim() },
+      });
+    } catch (error) {
+      showErrorToast(
+        "Request Failed",
+        error instanceof Error
+          ? error.message
+          : "Failed to send verification code. Please try again."
+      );
+    }
   };
 
   return (
@@ -59,123 +61,40 @@ export default function ForgotPasswordScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
       >
-        {/* Gradient background */}
-        <LinearGradient
-          colors={
-            colorScheme === "dark"
-              ? [colors.background, "#2C2C2C", colors.card]
-              : [colors.primary, colors.secondary, colors.accent]
-          }
-          className="flex-1"
-        >
-          <ThemedView className="flex-1 bg-transparent">
-            {/* Header */}
-            <View className="pt-16 pb-8 px-6 items-center">
-              <TouchableOpacity
-                onPress={() => router.back()}
-                className="absolute left-6 top-8 bg-black/20 dark:bg-white/20 p-3 rounded-full"
-              >
-                <Ionicons
-                  name="chevron-back"
-                  size={24}
-                  color={colors.onSurface}
-                />
-              </TouchableOpacity>
+        <AuthBackground>
+          <AuthHeader
+            title="Forgot Password"
+            subtitle="Enter your email to receive a password reset code"
+            icon="key-outline"
+          />
 
-              <View
-                className="p-6 rounded-full mb-6"
-                style={{ backgroundColor: colors.primary + "40" }}
-              >
-                <Ionicons
-                  name="key-outline"
-                  size={48}
-                  color={colors.onSurface}
-                />
-              </View>
+          <LoginForm title="Reset Password">
+            <FormInput
+              control={control}
+              name="email"
+              label="Email Address"
+              placeholder="Enter your registered email"
+              icon="mail"
+              keyboardType="email-address"
+              autoComplete="email"
+              error={errors.email}
+            />
 
-              <ThemedText
-                type="title"
-                className="text-center mb-2"
-                style={{ color: colors.onSurface }}
-              >
-                Forgot Password
-              </ThemedText>
-              <ThemedText
-                className="text-center"
-                style={{ color: colors.onSurface + "CC" }}
-              >
-                Enter your email to reset your password
-              </ThemedText>
-            </View>
+            <ActionButton
+              onPress={handleSubmit(onSubmit)}
+              title="Send Verification Code"
+              loading={isLoading}
+              size="large"
+              className="w-full mt-2 mb-4"
+            />
 
-            {/* Form */}
-            <View
-              animation="slideInUp"
-              delay={300}
-              className="flex-1 rounded-t-3xl px-6 pt-8"
-              style={{ backgroundColor: colors.surface }}
-            >
-              {/* Email Input */}
-              <View className="mb-6">
-                <ThemedText
-                  className="mb-2 font-medium"
-                  style={{ color: colors.onSurface }}
-                >
-                  Email
-                </ThemedText>
-                <View
-                  className="rounded-2xl px-4 py-4 flex-row items-center"
-                  style={{ backgroundColor: colors.card, gap: 12 }}
-                >
-                  <Ionicons name="mail" size={20} color={colors.icon} />
-                  <Controller
-                    control={control}
-                    name="email"
-                    render={({ field: { onChange, value } }) => (
-                      <TextInput
-                        value={value}
-                        onChangeText={onChange}
-                        placeholder="Enter your email"
-                        placeholderTextColor={colors.icon}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        className="flex-1 text-base"
-                        style={{ color: colors.text }}
-                      />
-                    )}
-                  />
-                </View>
-                {errors.email && (
-                  <ThemedText className="text-red-500 mt-1 text-sm">
-                    {errors.email.message}
-                  </ThemedText>
-                )}
-              </View>
-
-              {/* Submit Button */}
-              <View>
-                <TouchableOpacity
-                  onPress={handleSubmit(onSubmit)}
-                  disabled={isLoading}
-                  className="py-4 rounded-2xl mb-4"
-                  style={{
-                    backgroundColor: colors.primary,
-                    opacity: isLoading ? 0.8 : 1,
-                  }}
-                  activeOpacity={0.9}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <ThemedText className="text-white font-semibold text-center text-lg">
-                      Send Code
-                    </ThemedText>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </ThemedView>
-        </LinearGradient>
+            <AuthFooter
+              text="Remember your password?"
+              linkText="Sign In"
+              onLinkPress={() => router.push("/auth/login")}
+            />
+          </LoginForm>
+        </AuthBackground>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
