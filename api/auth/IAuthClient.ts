@@ -13,7 +13,6 @@ import {
   VerifyOtpRequest,
 } from "@/models/authModels";
 import { UserType } from "@/models/enums";
-import { UserProfile } from "@/models/usersModels";
 import { AuthUser, Session } from "@supabase/supabase-js";
 
 export interface IAuthClient {
@@ -23,7 +22,7 @@ export interface IAuthClient {
   updateUserRole: (request: RoleSelectionRequest) => Promise<void>;
   createUserProfile: (
     request: CreateUserProfileRequest
-  ) => Promise<UserProfile>;
+  ) => Promise<User>;
   validateUserRole: (userId: string, userType: UserType) => Promise<boolean>;
   signOut: () => Promise<void>;
   refreshSession: (request: RefreshTokenRequest) => Promise<AuthResponse>;

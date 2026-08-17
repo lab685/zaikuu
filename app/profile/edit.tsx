@@ -34,9 +34,6 @@ export default function EditProfileScreen() {
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
   const [phoneNo, setPhoneNo] = useState(user?.phone_no || "");
-  const [collegeDomain, setCollegeDomain] = useState(
-    user?.college_domain || ""
-  );
   const [studentId, setStudentId] = useState(user?.student_id || "");
   const [vendorBusinessName, setVendorBusinessName] = useState(
     user?.vendor_business_name || ""
@@ -65,7 +62,7 @@ export default function EditProfileScreen() {
           last_name: lastName,
           phone_no: phoneNo,
           student_id: studentId,
-          profile_image: avatarUrl,
+          profile_image: avatarUrl || undefined,
           vendor_business_name: vendorBusinessName,
           vendor_license_number: vendorLicenseNumber,
         },
@@ -243,25 +240,6 @@ export default function EditProfileScreen() {
                 placeholder="Enter your phone number"
                 placeholderTextColor={colors.text + "60"}
                 keyboardType="phone-pad"
-              />
-            </View>
-
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                College Domain (Optional)
-              </ThemedText>
-              <TextInput
-                value={collegeDomain}
-                onChangeText={setCollegeDomain}
-                className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                style={{
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                }}
-                placeholder="e.g., university.edu"
-                placeholderTextColor={colors.text + "60"}
-                keyboardType="email-address"
-                autoCapitalize="none"
               />
             </View>
 

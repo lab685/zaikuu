@@ -4,15 +4,15 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { getUserInitials } from "@/helpers/profileHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { User } from "@/models/authModels";
 import { UserStatsData } from "@/models/uiModels";
-import { UserProfile } from "@/models/usersModels";
 import { router } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 
 interface UserStatusCardProps {
   isAuthenticated: boolean;
-  user?: UserProfile | null;
+  user?: User | null;
   userStats?: UserStatsData;
   onLogout: () => void;
 }

@@ -1,43 +1,10 @@
-import { UserType, UserStatus } from "./enums";
-
-
-export interface UserProfile {
-  id: string;
-  user_type: UserType;
-  status: UserStatus;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone_no?: string;
-  college_domain?: string; // Optional - no domain restrictions
-  profile_image?: string;
-  is_email_verified: boolean;
-
-  // Google OAuth fields
-  google_id?: string;
-  google_access_token?: string;
-  google_refresh_token?: string;
-
-  // Role-based fields
-  student_id?: string;
-  vendor_business_name?: string;
-  vendor_license_number?: string;
-
-  // Metadata
-  last_login_at?: string;
-  email_verified_at?: string;
-  phone_verified_at?: string;
-
-  // Timestamps
-  created_at: string;
-  updated_at: string;
-}
+import { UserType } from "./enums";
 
 export interface UpdateProfileRequest {
   first_name?: string;
   last_name?: string;
   phone_no?: string;
-  college_domain?: string;
+  profile_image?: string | null;
   student_id?: string;
   vendor_business_name?: string;
   vendor_license_number?: string;

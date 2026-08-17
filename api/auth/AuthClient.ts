@@ -17,7 +17,6 @@ import {
   VerifyOtpRequest,
 } from "@/models/authModels";
 import { UserType } from "@/models/enums";
-import { UserProfile } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
 import { AuthUser } from "@supabase/supabase-js";
 
@@ -220,7 +219,7 @@ export class AuthClient {
    */
   async createUserProfile(
     request: CreateUserProfileRequest
-  ): Promise<UserProfile> {
+  ): Promise<User> {
     const { data, error } = await supabase
       .from("users")
       .insert({
