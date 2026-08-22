@@ -390,11 +390,17 @@ export class ChatClient {
       .eq("user_id", room.vendor_id)
       .single();
 
+    // Normalize last_message if it's returned as an array from the relation
+    const lastMessage = Array.isArray(room.last_message)
+      ? room.last_message[0] || null
+      : room.last_message || null;
+
     // Get unread count (this would need the current user context)
     const unreadCount = 0; // Placeholder
 
     return {
       ...room,
+      last_message: lastMessage,
       student,
       vendor,
       store,

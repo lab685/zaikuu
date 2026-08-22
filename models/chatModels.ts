@@ -26,6 +26,8 @@ export interface ChatRoomWithDetails extends ChatRoom {
     id: string;
     name: string;
   };
+  last_message?: ChatMessage | null;
+  unread_count?: number;
 }
 
 export interface SendMessageRequest {

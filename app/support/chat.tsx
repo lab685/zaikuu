@@ -88,7 +88,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
             {ticket.subject}
           </ThemedText>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {SupportTicketCategoryLabels[ticket.category].toUpperCase()}
+            {(SupportTicketCategoryLabels[ticket.category] || "GENERAL").toUpperCase()}
           </ThemedText>
         </View>
         <View className="items-end">
@@ -102,7 +102,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getStatusColor(ticket.status) }}
             >
-              {SupportTicketStatusLabels[ticket.status].toUpperCase()}
+              {(SupportTicketStatusLabels[ticket.status] || "OPEN").toUpperCase()}
             </Text>
           </View>
           <View
@@ -115,7 +115,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getPriorityColor(ticket.priority) }}
             >
-              {SupportTicketPriorityLabels[ticket.priority].toUpperCase()}
+              {(SupportTicketPriorityLabels[ticket.priority] || "MEDIUM").toUpperCase()}
             </Text>
           </View>
         </View>
@@ -126,7 +126,7 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
           : ticket.description || "No description"}
       </ThemedText>
       <ThemedText className="text-xs text-gray-500 dark:text-gray-500">
-        Created {new Date(ticket.created_at).toLocaleDateString()}
+        Created {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString() : ""}
       </ThemedText>
     </TouchableOpacity>
   );
@@ -212,6 +212,8 @@ export default function SupportChatScreen() {
   );
   const createTicket = useCreateSupportTicket();
   const sendMessage = useSendSupportMessage();
+  console.log('tickets: ', tickets);
+  console.log('messages: ', messages)
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {

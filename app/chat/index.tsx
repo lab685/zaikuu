@@ -30,10 +30,14 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
   userType,
 }) => {
   const otherUser = userType === UserType.STUDENT ? room.vendor : room.student;
-  const lastMessage = room.last_message;
+  const lastMessage = Array.isArray(room.last_message)
+    ? room.last_message[0]
+    : room.last_message;
 
-  const formatTime = (timestamp: string) => {
+  const formatTime = (timestamp?: string) => {
+    if (!timestamp) return "";
     const date = new Date(timestamp);
+    if (isNaN(date.getTime())) return "";
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
 
@@ -58,6 +62,10 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
 
     if (lastMessage.message_type === "image") {
       return "📷 Image";
+    }
+
+    if (!lastMessage.message) {
+      return "No messages yet";
     }
 
     return lastMessage.message.length > 50
@@ -90,7 +98,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
             />
           </View>
         )}
-        {room.unread_count > 0 && (
+        {(room.unread_count || 0) > 0 && (
           <View
             className="absolute -top-1 -right-1 w-5 h-5 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.tint }}
@@ -106,9 +114,9 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
       <View className="flex-1">
         <View className="flex-row items-center justify-between mb-1">
           <ThemedText className="font-semibold text-base">
-            {otherUser?.first_name} {otherUser?.last_name}
+            {otherUser?.first_name || ""} {otherUser?.last_name || ""}
           </ThemedText>
-          {lastMessage && (
+          {lastMessage?.created_at && (
             <ThemedText className="text-xs text-gray-500 dark:text-gray-500">
               {formatTime(lastMessage.created_at)}
             </ThemedText>
@@ -118,12 +126,12 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
         <View className="flex-row items-center justify-between">
           <View className="flex-1">
             <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-              Order #{room.order_id.slice(-6)}
-              {room.store && ` • ${room.store.name}`}
+              Order #{room.order_id ? room.order_id.slice(-6) : "------"}
+              {room.store?.name && ` • ${room.store.name}`}
             </ThemedText>
             <ThemedText
               className={`text-sm ${
-                room.unread_count > 0
+                (room.unread_count || 0) > 0
                   ? "font-medium"
                   : "text-gray-600 dark:text-gray-400"
               }`}
