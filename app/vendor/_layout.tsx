@@ -28,6 +28,10 @@ export default function VendorLayout() {
           headerShown: true,
         }}
       />
+      <Stack.Screen
+        name="product-detail/[id]"
+        options={{ headerShown: false }}
+      />
     </Stack>
     // </SafeAreaView>
   );

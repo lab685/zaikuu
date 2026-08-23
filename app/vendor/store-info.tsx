@@ -19,6 +19,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   TextInput,
@@ -238,212 +240,223 @@ export default function StoreInfoScreen() {
 
   return (
     <ThemedView className="flex-1">
-      <ScrollView className="flex-1 p-4">
-        {/* Store Images Section */}
-        {store && (
-          <ThemedView className="mb-6">
-            <ThemedText className="text-lg font-semibold mb-3">
-              Store Images
-            </ThemedText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {images?.map((imageUrl, index) => (
-                <ThemedView key={index} className="mr-3 relative">
-                  <Image
-                    source={{ uri: imageUrl }}
-                    className="w-32 h-24 rounded-lg"
-                    resizeMode="cover"
-                  />
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView className="flex-1 p-4" keyboardShouldPersistTaps="handled">
+          {/* Store Images Section */}
+          {store && (
+            <ThemedView className="mb-6">
+              <ThemedText className="text-lg font-semibold mb-3">
+                Store Images
+              </ThemedText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {images?.map((imageUrl, index) => (
+                  <ThemedView key={index} className="mr-3 relative">
+                    <Image
+                      source={{ uri: imageUrl }}
+                      className="w-32 h-24 rounded-lg"
+                      resizeMode="cover"
+                    />
+                    <Pressable
+                      onPress={() => handleDeleteImage(imageUrl)}
+                      className="absolute -top-2 -right-2 bg-red-500 rounded-full p-1"
+                    >
+                      <Ionicons name="close" size={16} color="white" />
+                    </Pressable>
+                  </ThemedView>
+                ))}
+                {images.length < 4 && (
                   <Pressable
-                    onPress={() => handleDeleteImage(imageUrl)}
-                    className="absolute -top-2 -right-2 bg-red-500 rounded-full p-1"
+                    onPress={() => setShowImagePicker(true)}
+                    className="w-32 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg justify-center items-center"
+                    disabled={isUpdating}
                   >
-                    <Ionicons name="close" size={16} color="white" />
+                    {isUpdating ? (
+                      <ActivityIndicator size="small" />
+                    ) : (
+                      <>
+                        <Ionicons
+                          name="camera-outline"
+                          size={24}
+                          className="text-gray-400 dark:text-gray-500"
+                        />
+                        <ThemedText className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                          Add Photo
+                        </ThemedText>
+                      </>
+                    )}
                   </Pressable>
+                )}
+              </ScrollView>
+            </ThemedView>
+          )}
+
+          {/* Store Information Form */}
+          <ThemedView className="gap-y-4">
+            <ThemedView>
+              <ThemedText className="text-sm font-medium mb-2">
+                Store Name *
+              </ThemedText>
+              <TextInput
+                value={formData.name}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, name: text })
+                }
+                placeholder="Enter store name"
+                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                editable={isEditing}
+              />
+            </ThemedView>
+
+            <ThemedView>
+              <ThemedText className="text-sm font-medium mb-2">
+                Description
+              </ThemedText>
+              <TextInput
+                value={formData.description}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, description: text })
+                }
+                placeholder="Describe your store"
+                multiline
+                numberOfLines={3}
+                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                editable={isEditing}
+              />
+            </ThemedView>
+
+            <ThemedView>
+              <ThemedText className="text-sm font-medium mb-2">
+                Address *
+              </ThemedText>
+              <TextInput
+                value={formData.address}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, address: text })
+                }
+                placeholder="Enter store address"
+                multiline
+                numberOfLines={2}
+                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                editable={isEditing}
+              />
+            </ThemedView>
+
+            {/* Social Links Section */}
+            <ThemedView>
+              <ThemedView className="flex-row justify-between items-center mb-3">
+                <ThemedText className="text-sm font-medium">
+                  Social Links
+                </ThemedText>
+                {isEditing && (
+                  <Pressable
+                    onPress={addSocialLink}
+                    className="bg-orange-500 px-3 py-1 rounded-lg"
+                  >
+                    <ThemedText className="text-white text-sm">
+                      Add Link
+                    </ThemedText>
+                  </Pressable>
+                )}
+              </ThemedView>
+              {formData.social_links.map((link, index) => (
+                <ThemedView key={index} className="mb-3">
+                  <ThemedView className="flex-row gap-x-2">
+                    <TextInput
+                      value={link.platform}
+                      onChangeText={(text) =>
+                        updateSocialLink(index, "platform", text)
+                      }
+                      placeholder="Platform (e.g., Instagram)"
+                      className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white"
+                      editable={isEditing}
+                    />
+                    <TextInput
+                      value={link.url}
+                      onChangeText={(text) =>
+                        updateSocialLink(index, "url", text)
+                      }
+                      placeholder="URL"
+                      className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white"
+                      editable={isEditing}
+                    />
+                    {isEditing && (
+                      <Pressable
+                        onPress={() => removeSocialLink(index)}
+                        className="bg-red-500 px-3 py-2 rounded-lg justify-center"
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={16}
+                          color="white"
+                        />
+                      </Pressable>
+                    )}
+                  </ThemedView>
                 </ThemedView>
               ))}
-              {images.length < 4 && (
-                <Pressable
-                  onPress={() => setShowImagePicker(true)}
-                  className="w-32 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg justify-center items-center"
-                  disabled={isUpdating}
-                >
-                  {isUpdating ? (
-                    <ActivityIndicator size="small" />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="camera-outline"
-                        size={24}
-                        className="text-gray-400 dark:text-gray-500"
-                      />
-                      <ThemedText className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                        Add Photo
-                      </ThemedText>
-                    </>
-                  )}
-                </Pressable>
-              )}
-            </ScrollView>
-          </ThemedView>
-        )}
-
-        {/* Store Information Form */}
-        <ThemedView className="gap-y-4">
-          <ThemedView>
-            <ThemedText className="text-sm font-medium mb-2">
-              Store Name *
-            </ThemedText>
-            <TextInput
-              value={formData.name}
-              onChangeText={(text) => setFormData({ ...formData, name: text })}
-              placeholder="Enter store name"
-              className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              editable={isEditing}
-            />
-          </ThemedView>
-
-          <ThemedView>
-            <ThemedText className="text-sm font-medium mb-2">
-              Description
-            </ThemedText>
-            <TextInput
-              value={formData.description}
-              onChangeText={(text) =>
-                setFormData({ ...formData, description: text })
-              }
-              placeholder="Describe your store"
-              multiline
-              numberOfLines={3}
-              className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              editable={isEditing}
-            />
-          </ThemedView>
-
-          <ThemedView>
-            <ThemedText className="text-sm font-medium mb-2">
-              Address *
-            </ThemedText>
-            <TextInput
-              value={formData.address}
-              onChangeText={(text) =>
-                setFormData({ ...formData, address: text })
-              }
-              placeholder="Enter store address"
-              multiline
-              numberOfLines={2}
-              className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              editable={isEditing}
-            />
-          </ThemedView>
-
-          {/* Social Links Section */}
-          <ThemedView>
-            <ThemedView className="flex-row justify-between items-center mb-3">
-              <ThemedText className="text-sm font-medium">
-                Social Links
-              </ThemedText>
-              {isEditing && (
-                <Pressable
-                  onPress={addSocialLink}
-                  className="bg-orange-500 px-3 py-1 rounded-lg"
-                >
-                  <ThemedText className="text-white text-sm">
-                    Add Link
-                  </ThemedText>
-                </Pressable>
-              )}
             </ThemedView>
-            {formData.social_links.map((link, index) => (
-              <ThemedView key={index} className="mb-3">
-                <ThemedView className="flex-row gap-x-2">
-                  <TextInput
-                    value={link.platform}
-                    onChangeText={(text) =>
-                      updateSocialLink(index, "platform", text)
-                    }
-                    placeholder="Platform (e.g., Instagram)"
-                    className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white"
-                    editable={isEditing}
-                  />
-                  <TextInput
-                    value={link.url}
-                    onChangeText={(text) =>
-                      updateSocialLink(index, "url", text)
-                    }
-                    placeholder="URL"
-                    className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white"
-                    editable={isEditing}
-                  />
-                  {isEditing && (
-                    <Pressable
-                      onPress={() => removeSocialLink(index)}
-                      className="bg-red-500 px-3 py-2 rounded-lg justify-center"
-                    >
-                      <Ionicons name="trash-outline" size={16} color="white" />
-                    </Pressable>
-                  )}
-                </ThemedView>
-              </ThemedView>
-            ))}
           </ThemedView>
-        </ThemedView>
 
-        {/* Action Buttons */}
-        <ThemedView className="flex-row gap-x-3 mt-8 mb-6">
-          {!isEditing ? (
-            <Pressable
-              onPress={() => setIsEditing(true)}
-              className="flex-1 bg-orange-500 py-3 rounded-lg"
-            >
-              <ThemedText className="text-white font-semibold text-center">
-                Edit Information
-              </ThemedText>
-            </Pressable>
-          ) : (
-            <>
+          {/* Action Buttons */}
+          <ThemedView className="flex-row gap-x-3 mt-8 mb-6">
+            {!isEditing ? (
               <Pressable
-                onPress={() => {
-                  setIsEditing(false);
-                  if (store) {
-                    setFormData({
-                      name: store.name,
-                      description: store.description || "",
-                      category: store.category as StoreCategory,
-                      address: store.address,
-                      social_links: store.social_links || [],
-                    });
-                  }
-                }}
-                className="flex-1 bg-gray-500 py-3 rounded-lg"
+                onPress={() => setIsEditing(true)}
+                className="flex-1 bg-orange-500 py-3 rounded-lg"
               >
                 <ThemedText className="text-white font-semibold text-center">
-                  Cancel
+                  Edit Information
                 </ThemedText>
               </Pressable>
-              <Pressable
-                onPress={handleSave}
-                className="flex-1 bg-green-500 py-3 rounded-lg"
-                disabled={isCreatingStore || isUpdating}
-              >
-                {isCreatingStore || isUpdating ? (
-                  <ActivityIndicator size="small" color="white" />
-                ) : (
+            ) : (
+              <>
+                <Pressable
+                  onPress={() => {
+                    setIsEditing(false);
+                    if (store) {
+                      setFormData({
+                        name: store.name,
+                        description: store.description || "",
+                        category: store.category as StoreCategory,
+                        address: store.address,
+                        social_links: store.social_links || [],
+                      });
+                    }
+                  }}
+                  className="flex-1 bg-gray-500 py-3 rounded-lg"
+                >
                   <ThemedText className="text-white font-semibold text-center">
-                    Save Changes
+                    Cancel
                   </ThemedText>
-                )}
-              </Pressable>
-            </>
-          )}
-        </ThemedView>
+                </Pressable>
+                <Pressable
+                  onPress={handleSave}
+                  className="flex-1 bg-green-500 py-3 rounded-lg"
+                  disabled={isCreatingStore || isUpdating}
+                >
+                  {isCreatingStore || isUpdating ? (
+                    <ActivityIndicator size="small" color="white" />
+                  ) : (
+                    <ThemedText className="text-white font-semibold text-center">
+                      Save Changes
+                    </ThemedText>
+                  )}
+                </Pressable>
+              </>
+            )}
+          </ThemedView>
 
-        <ImagePickerSheet
-          visible={showImagePicker}
-          onClose={() => setShowImagePicker(false)}
-          onImageSelected={handleImageSelected}
-          title="Add Product Image"
-        />
-      </ScrollView>
+          <ImagePickerSheet
+            visible={showImagePicker}
+            onClose={() => setShowImagePicker(false)}
+            onImageSelected={handleImageSelected}
+            title="Add Product Image"
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ThemedView>
   );
 }

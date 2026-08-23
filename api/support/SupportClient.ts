@@ -17,17 +17,12 @@ export class SupportClient implements ISupportClient {
    * Get support tickets for user
    */
   async getSupportTickets(userId: string): Promise<AdminSupportTicket[]> {
+    // NOTE: no embedded relations here -- support_messages.sender_id has an FK
+    // to users, not profiles, so embedding "sender:profiles(*)" fails with a
+    // PostgREST relationship error and makes the whole ticket list fail.
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
-      .select(
-        `
-        *,
-        messages:support_messages(
-          *,
-          sender:profiles(*)
-        )
-      `
-      )
+      .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
@@ -41,15 +36,7 @@ export class SupportClient implements ISupportClient {
   async getSupportTicket(ticketId: string): Promise<AdminSupportTicket | null> {
     const { data, error } = await supabase
       .from(TABLES.ADMIN_SUPPORT_TICKETS)
-      .select(
-        `
-        *,
-        messages:support_messages(
-          *,
-          sender:profiles(*)
-        )
-      `
-      )
+      .select("*")
       .eq("id", ticketId)
       .single();
 
@@ -113,14 +100,12 @@ export class SupportClient implements ISupportClient {
    * Get support messages
    */
   async getSupportMessages(ticketId: string): Promise<SupportMessage[]> {
+    // NOTE: no "sender:profiles(*)" embed -- there is no FK from
+    // support_messages to profiles (sender_id references users), so the
+    // embedded query errors out and messages never load.
     const { data, error } = await supabase
       .from(TABLES.SUPPORT_MESSAGES)
-      .select(
-        `
-        *,
-        sender:profiles(*)
-      `
-      )
+      .select("*")
       .eq("ticket_id", ticketId)
       .order("created_at", { ascending: true });
 

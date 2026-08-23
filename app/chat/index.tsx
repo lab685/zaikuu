@@ -4,7 +4,7 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserType } from "@/models/enums";
+import { MessageType, UserType } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
@@ -60,7 +60,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
   const getLastMessagePreview = () => {
     if (!lastMessage) return "No messages yet";
 
-    if (lastMessage.message_type === "image") {
+    if (lastMessage.message_type === MessageType.IMAGE) {
       return "📷 Image";
     }
 
@@ -186,12 +186,15 @@ export default function ChatListScreen() {
             </TouchableOpacity>
             <ThemedText className="text-xl font-bold">Messages</ThemedText>
           </View>
-          <TouchableOpacity onPress={() => router.push("/support/chat")}>
-            <Ionicons
-              name="help-circle-outline"
-              size={24}
-              color={colors.tint}
-            />
+          <TouchableOpacity
+            onPress={() => router.push("/support/chat")}
+            className="flex-row items-center px-3 py-2 rounded-full"
+            style={{ backgroundColor: "#6366F1" }}
+          >
+            <Ionicons name="headset-outline" size={16} color="white" />
+            <Text className="text-white text-xs font-semibold ml-1.5">
+              Support
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -223,10 +226,13 @@ export default function ChatListScreen() {
               </ThemedText>
               <TouchableOpacity
                 onPress={() => router.push("/support/chat")}
-                className="px-6 py-3 rounded-lg"
-                style={{ backgroundColor: colors.tint }}
+                className="px-6 py-3 rounded-lg flex-row items-center"
+                style={{ backgroundColor: "#6366F1" }}
               >
-                <Text className="text-white font-medium">Contact Support</Text>
+                <Ionicons name="headset-outline" size={18} color="white" />
+                <Text className="text-white font-medium ml-2">
+                  Contact Support
+                </Text>
               </TouchableOpacity>
             </View>
           }

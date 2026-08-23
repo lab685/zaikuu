@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "./ThemedText";
 import { OrderStatus } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
@@ -32,6 +33,7 @@ export function OrderDetailModal({
   const textColor = useThemeColor({}, "text");
   const backgroundColor = useThemeColor({}, "background");
   const borderColor = useThemeColor({}, "border");
+  const cardColor = useThemeColor({}, "card");
 
   const updateOrderStatus = useUpdateOrderStatus();
 
@@ -129,7 +131,7 @@ export function OrderDetailModal({
       padding: 16,
     },
     card: {
-      backgroundColor: backgroundColor === "#000000" ? "#1F2937" : "#FFFFFF",
+      backgroundColor: cardColor,
       padding: 16,
       borderRadius: 8,
       marginBottom: 16,
@@ -170,7 +172,7 @@ export function OrderDetailModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {/* Header */}
         <View style={styles.header}>
           <ThemedText style={{ fontSize: 20, fontWeight: "bold" }}>
@@ -225,7 +227,7 @@ export function OrderDetailModal({
 
             <View style={styles.divider}>
               <ThemedText style={{ fontSize: 24, fontWeight: "bold" }}>
-                ${order.total_amount.toFixed(2)}
+                ₹{order.total_amount.toFixed(2)}
               </ThemedText>
             </View>
           </View>
@@ -308,12 +310,12 @@ export function OrderDetailModal({
                     {item.product?.name}
                   </ThemedText>
                   <ThemedText style={{ fontSize: 14, color: textColor + "80" }}>
-                    ${item.unit_price.toFixed(2)} each
+                    ₹{item.unit_price.toFixed(2)} each
                   </ThemedText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <ThemedText style={{ fontWeight: "500" }}>
-                    {item.quantity}x = ${item.item_total.toFixed(2)}
+                    {item.quantity}x = ₹{item.item_total.toFixed(2)}
                   </ThemedText>
                 </View>
               </View>
@@ -333,7 +335,7 @@ export function OrderDetailModal({
                   Subtotal
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.subtotal.toFixed(2)}
+                  ₹{order.subtotal.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={styles.row}>
@@ -341,13 +343,13 @@ export function OrderDetailModal({
                   Delivery Fee
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.delivery_fee.toFixed(2)}
+                  ₹{order.delivery_fee.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={styles.row}>
                 <ThemedText style={{ color: textColor + "80" }}>Tax</ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.tax_amount.toFixed(2)}
+                  ₹{order.tax_amount.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={[styles.row, styles.divider]}>
@@ -355,7 +357,7 @@ export function OrderDetailModal({
                   Total
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "bold", fontSize: 18 }}>
-                  ${order.total_amount.toFixed(2)}
+                  ₹{order.total_amount.toFixed(2)}
                 </ThemedText>
               </View>
             </View>
@@ -403,7 +405,7 @@ export function OrderDetailModal({
             </View>
           )}
         </ScrollView>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

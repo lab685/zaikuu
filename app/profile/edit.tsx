@@ -20,6 +20,8 @@ import React, { useState } from "react";
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   TextInput,
   TouchableOpacity,
@@ -44,7 +46,9 @@ export default function EditProfileScreen() {
     user?.vendor_license_number || ""
   );
   const [showImagePicker, setShowImagePicker] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.profile_image || null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    user?.profile_image || null
+  );
 
   const { mutateAsync: updateProfile, isPending: isUpdatingProfile } =
     useUpdateProfile();
@@ -145,200 +149,209 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          {/* Profile Image Section */}
-          <View className="items-center py-6">
-            <View className="relative">
-              {avatarUrl ? (
-                <Image
-                  source={{ uri: avatarUrl }}
-                  className="w-24 h-24 rounded-full"
-                />
-              ) : (
-                <View
-                  className="w-24 h-24 rounded-full items-center justify-center"
-                  style={{ backgroundColor: colors.primary + "20" }}
-                >
-                  <ThemedText
-                    className="text-2xl font-bold"
-                    style={{ color: colors.primary }}
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Profile Image Section */}
+            <View className="items-center py-6">
+              <View className="relative">
+                {avatarUrl ? (
+                  <Image
+                    source={{ uri: avatarUrl }}
+                    className="w-24 h-24 rounded-full"
+                  />
+                ) : (
+                  <View
+                    className="w-24 h-24 rounded-full items-center justify-center"
+                    style={{ backgroundColor: colors.primary + "20" }}
                   >
-                    {firstName.charAt(0).toUpperCase()}
+                    <ThemedText
+                      className="text-2xl font-bold"
+                      style={{ color: colors.primary }}
+                    >
+                      {firstName.charAt(0).toUpperCase()}
+                    </ThemedText>
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  onPress={() => setShowImagePicker(true)}
+                  className="absolute -bottom-2 -right-2 bg-blue-500 w-8 h-8 rounded-full items-center justify-center"
+                  disabled={isUploadingImage}
+                >
+                  <Ionicons name="camera" size={16} color="white" />
+                </TouchableOpacity>
+              </View>
+
+              {user.profile_image && (
+                <TouchableOpacity
+                  onPress={handleDeleteImage}
+                  className="mt-2"
+                  disabled={isDeletingImage}
+                >
+                  <ThemedText className="text-red-500 text-sm">
+                    {isDeletingImage ? "Deleting..." : "Remove Photo"}
                   </ThemedText>
-                </View>
+                </TouchableOpacity>
               )}
-
-              <TouchableOpacity
-                onPress={() => setShowImagePicker(true)}
-                className="absolute -bottom-2 -right-2 bg-blue-500 w-8 h-8 rounded-full items-center justify-center"
-                disabled={isUploadingImage}
-              >
-                <Ionicons name="camera" size={16} color="white" />
-              </TouchableOpacity>
             </View>
 
-            {user.profile_image && (
-              <TouchableOpacity
-                onPress={handleDeleteImage}
-                className="mt-2"
-                disabled={isDeletingImage}
-              >
-                <ThemedText className="text-red-500 text-sm">
-                  {isDeletingImage ? "Deleting..." : "Remove Photo"}
-                </ThemedText>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Form Fields */}
-          <View className="px-4 gap-y-4">
-            {/* Basic Information */}
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                First Name
-              </ThemedText>
-              <TextInput
-                value={firstName}
-                onChangeText={setFirstName}
-                className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                style={{
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                }}
-                placeholder="Enter your first name"
-                placeholderTextColor={colors.text + "60"}
-              />
-            </View>
-
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                Last Name
-              </ThemedText>
-              <TextInput
-                value={lastName}
-                onChangeText={setLastName}
-                className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                style={{
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                }}
-                placeholder="Enter your last name"
-                placeholderTextColor={colors.text + "60"}
-              />
-            </View>
-
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                Phone Number
-              </ThemedText>
-              <TextInput
-                value={phoneNo}
-                onChangeText={setPhoneNo}
-                className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                style={{
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                }}
-                placeholder="Enter your phone number"
-                placeholderTextColor={colors.text + "60"}
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            {/* Role-specific fields */}
-            {user.user_type === UserType.STUDENT && (
+            {/* Form Fields */}
+            <View className="px-4 gap-y-4">
+              {/* Basic Information */}
               <View>
                 <ThemedText className="text-sm font-medium mb-2">
-                  Student ID (Optional)
+                  First Name
                 </ThemedText>
                 <TextInput
-                  value={studentId}
-                  onChangeText={setStudentId}
+                  value={firstName}
+                  onChangeText={setFirstName}
                   className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
                   style={{
                     color: colors.text,
                     backgroundColor: colors.background,
                   }}
-                  placeholder="Enter your student ID"
+                  placeholder="Enter your first name"
                   placeholderTextColor={colors.text + "60"}
                 />
               </View>
-            )}
 
-            {user.user_type === UserType.VENDOR && (
-              <>
-                <View>
-                  <ThemedText className="text-sm font-medium mb-2">
-                    Business Name
-                  </ThemedText>
-                  <TextInput
-                    value={vendorBusinessName}
-                    onChangeText={setVendorBusinessName}
-                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                    style={{
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                    }}
-                    placeholder="Enter your business name"
-                    placeholderTextColor={colors.text + "60"}
-                  />
-                </View>
-
-                <View>
-                  <ThemedText className="text-sm font-medium mb-2">
-                    License Number (Optional)
-                  </ThemedText>
-                  <TextInput
-                    value={vendorLicenseNumber}
-                    onChangeText={setVendorLicenseNumber}
-                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                    style={{
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                    }}
-                    placeholder="Enter your license number"
-                    placeholderTextColor={colors.text + "60"}
-                  />
-                </View>
-              </>
-            )}
-
-            {/* Read-only fields */}
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                Email
-              </ThemedText>
-              <View className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-gray-100 dark:bg-gray-800">
-                <ThemedText className="opacity-60">{user.email}</ThemedText>
+              <View>
+                <ThemedText className="text-sm font-medium mb-2">
+                  Last Name
+                </ThemedText>
+                <TextInput
+                  value={lastName}
+                  onChangeText={setLastName}
+                  className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                  style={{
+                    color: colors.text,
+                    backgroundColor: colors.background,
+                  }}
+                  placeholder="Enter your last name"
+                  placeholderTextColor={colors.text + "60"}
+                />
               </View>
-              <ThemedText className="text-xs opacity-60 mt-1">
-                Email cannot be changed
-              </ThemedText>
-            </View>
 
-            <View>
-              <ThemedText className="text-sm font-medium mb-2">
-                Account Type
-              </ThemedText>
-              <View className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-gray-100 dark:bg-gray-800">
-                <ThemedText className="opacity-60 capitalize">
-                  {getUserTypeLabel(user.user_type)}
+              <View>
+                <ThemedText className="text-sm font-medium mb-2">
+                  Phone Number
+                </ThemedText>
+                <TextInput
+                  value={phoneNo}
+                  onChangeText={setPhoneNo}
+                  className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                  style={{
+                    color: colors.text,
+                    backgroundColor: colors.background,
+                  }}
+                  placeholder="Enter your phone number"
+                  placeholderTextColor={colors.text + "60"}
+                  keyboardType="phone-pad"
+                />
+              </View>
+
+              {/* Role-specific fields */}
+              {user.user_type === UserType.STUDENT && (
+                <View>
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Student ID (Optional)
+                  </ThemedText>
+                  <TextInput
+                    value={studentId}
+                    onChangeText={setStudentId}
+                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                    style={{
+                      color: colors.text,
+                      backgroundColor: colors.background,
+                    }}
+                    placeholder="Enter your student ID"
+                    placeholderTextColor={colors.text + "60"}
+                  />
+                </View>
+              )}
+
+              {user.user_type === UserType.VENDOR && (
+                <>
+                  <View>
+                    <ThemedText className="text-sm font-medium mb-2">
+                      Business Name
+                    </ThemedText>
+                    <TextInput
+                      value={vendorBusinessName}
+                      onChangeText={setVendorBusinessName}
+                      className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                      style={{
+                        color: colors.text,
+                        backgroundColor: colors.background,
+                      }}
+                      placeholder="Enter your business name"
+                      placeholderTextColor={colors.text + "60"}
+                    />
+                  </View>
+
+                  <View>
+                    <ThemedText className="text-sm font-medium mb-2">
+                      License Number (Optional)
+                    </ThemedText>
+                    <TextInput
+                      value={vendorLicenseNumber}
+                      onChangeText={setVendorLicenseNumber}
+                      className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                      style={{
+                        color: colors.text,
+                        backgroundColor: colors.background,
+                      }}
+                      placeholder="Enter your license number"
+                      placeholderTextColor={colors.text + "60"}
+                    />
+                  </View>
+                </>
+              )}
+
+              {/* Read-only fields */}
+              <View>
+                <ThemedText className="text-sm font-medium mb-2">
+                  Email
+                </ThemedText>
+                <View className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-gray-100 dark:bg-gray-800">
+                  <ThemedText className="opacity-60">{user.email}</ThemedText>
+                </View>
+                <ThemedText className="text-xs opacity-60 mt-1">
+                  Email cannot be changed
                 </ThemedText>
               </View>
-              <ThemedText className="text-xs opacity-60 mt-1">
-                Account type cannot be changed
-              </ThemedText>
-            </View>
-          </View>
 
-          <View className="h-8" />
-          <ImagePickerSheet
-            visible={showImagePicker}
-            onClose={() => setShowImagePicker(false)}
-            onImageSelected={handleImageSelected}
-            title="Update Profile Picture"
-          />
-        </ScrollView>
+              <View>
+                <ThemedText className="text-sm font-medium mb-2">
+                  Account Type
+                </ThemedText>
+                <View className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-gray-100 dark:bg-gray-800">
+                  <ThemedText className="opacity-60 capitalize">
+                    {getUserTypeLabel(user.user_type)}
+                  </ThemedText>
+                </View>
+                <ThemedText className="text-xs opacity-60 mt-1">
+                  Account type cannot be changed
+                </ThemedText>
+              </View>
+            </View>
+
+            <View className="h-8" />
+          </ScrollView>
+        </KeyboardAvoidingView>
+        <ImagePickerSheet
+          visible={showImagePicker}
+          onClose={() => setShowImagePicker(false)}
+          onImageSelected={handleImageSelected}
+          title="Update Profile Picture"
+        />
       </ThemedView>
     </SafeAreaView>
   );

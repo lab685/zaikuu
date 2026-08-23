@@ -14,11 +14,18 @@ import type {
   SendMessageRequest,
 } from "@/models/chatModels";
 import {
+  MessageType,
   SenderType,
   SupportTicketPriority,
   SupportTicketStatus,
   UserType,
 } from "@/models/enums";
+
+const MESSAGE_TYPE_MAP: Record<string, MessageType> = {
+  text: MessageType.TEXT,
+  image: MessageType.IMAGE,
+  system: MessageType.SYSTEM,
+};
 
 // FUnction to get a singleChatROom
 
@@ -174,7 +181,7 @@ export class ChatClient {
       imageUrl = await this.uploadChatImage(roomId, request.image_file);
     }
 
-    // Create message
+    // Create message (message_type is an integer column in the DB)
     const { data, error } = await supabase
       .from("chat_messages")
       .insert({
@@ -182,7 +189,8 @@ export class ChatClient {
         sender_id: senderId,
         sender_type: senderType,
         message: request.message,
-        message_type: request.message_type || "text",
+        message_type:
+          MESSAGE_TYPE_MAP[request.message_type || "text"] ?? MessageType.TEXT,
         image_url: imageUrl,
       })
       .select()

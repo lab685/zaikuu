@@ -14,11 +14,12 @@ import {
   useUpdateProduct,
 } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { ProductCategoryEnum } from "@/models/enums";
+import { ProductCategoryEnum, ProductCategoryLabels } from "@/models/enums";
 import { ProductFormData } from "@/models/vendorModels";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
@@ -372,7 +373,7 @@ export default function VendorMenu() {
       });
       showSuccessToast(
         "Success",
-        `${selectedProducts.length} products moved to ${category}`
+        `${selectedProducts.length} products moved to ${ProductCategoryLabels[category]}`
       );
       setSelectedProducts([]);
     } catch (error) {
@@ -414,7 +415,10 @@ export default function VendorMenu() {
   };
 
   const renderProductItem = ({ item: product }: { item: any }) => (
-    <ThemedView className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 border border-gray-200 dark:border-gray-700">
+    <Pressable
+      onPress={() => router.push(`/vendor/product-detail/${product.id}`)}
+      className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 border border-gray-200 dark:border-gray-700"
+    >
       <View className="flex-row items-center justify-between">
         <View className="flex-1">
           <View className="flex-row items-center mb-2">
@@ -460,8 +464,9 @@ export default function VendorMenu() {
               </View>
               <View className="flex-row items-center mt-1">
                 <ThemedText className="text-sm text-gray-600 dark:text-gray-400 capitalize">
-                  {/* add mapping to show in ui */}
-                  {product.category}
+                  {ProductCategoryLabels[
+                    product.category as ProductCategoryEnum
+                  ] ?? "Other"}
                 </ThemedText>
                 {product.discount_percentage > 0 && (
                   <View className="bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded-full ml-2">
@@ -522,13 +527,15 @@ export default function VendorMenu() {
           </View>
         </View>
       </View>
-    </ThemedView>
+    </Pressable>
   );
 
   const renderCategorySection = (category: string, categoryProducts: any[]) => (
     <View key={category} className="mb-6">
-      <ThemedText className="text-xl font-bold mb-3 capitalize">
-        {category.replace("_", " ")} ({categoryProducts.length})
+      <ThemedText className="text-xl font-bold mb-3">
+        {ProductCategoryLabels[Number(category) as ProductCategoryEnum] ??
+          category}{" "}
+        ({categoryProducts.length})
       </ThemedText>
       <FlatList
         data={categoryProducts}
@@ -571,12 +578,14 @@ export default function VendorMenu() {
             <View className="flex-row">
               <TouchableOpacity
                 onPress={() => setBulkMode(!bulkMode)}
-                className={`px-3 py-2 rounded-lg mr-2 ${bulkMode ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"
-                  }`}
+                className={`px-3 py-2 rounded-lg mr-2 ${
+                  bulkMode ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"
+                }`}
               >
                 <ThemedText
-                  className={`text-sm font-medium ${bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
-                    }`}
+                  className={`text-sm font-medium ${
+                    bulkMode ? "text-white" : "text-gray-700 dark:text-gray-300"
+                  }`}
                 >
                   Bulk
                 </ThemedText>
@@ -617,7 +626,7 @@ export default function VendorMenu() {
             </View>
             <TouchableOpacity
               className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
-            // onPress={() => setShowFilters(!showFilters)}
+              // onPress={() => setShowFilters(!showFilters)}
             >
               <Ionicons name="filter-outline" size={20} color={"orange"} />
             </TouchableOpacity>
@@ -630,16 +639,18 @@ export default function VendorMenu() {
             <View className="flex-row">
               <TouchableOpacity
                 onPress={() => setFilterCategory(null)}
-                className={`px-3 py-2 rounded-lg mr-2 ${filterCategory === null
+                className={`px-3 py-2 rounded-lg mr-2 ${
+                  filterCategory === null
                     ? "bg-orange-500"
                     : "bg-gray-100 dark:bg-gray-700"
-                  }`}
+                }`}
               >
                 <ThemedText
-                  className={`text-sm ${filterCategory === null
+                  className={`text-sm ${
+                    filterCategory === null
                       ? "text-white"
                       : "text-gray-700 dark:text-gray-300"
-                    }`}
+                  }`}
                 >
                   All
                 </ThemedText>
@@ -648,16 +659,18 @@ export default function VendorMenu() {
                 <TouchableOpacity
                   key={category.key}
                   onPress={() => setFilterCategory(category.key)}
-                  className={`px-3 py-2 rounded-lg mr-2 ${filterCategory === category.key
+                  className={`px-3 py-2 rounded-lg mr-2 ${
+                    filterCategory === category.key
                       ? "bg-orange-500"
                       : "bg-gray-100 dark:bg-gray-700"
-                    }`}
+                  }`}
                 >
                   <ThemedText
-                    className={`text-sm ${filterCategory === category.key
+                    className={`text-sm ${
+                      filterCategory === category.key
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
-                      }`}
+                    }`}
                   >
                     {category.label}
                   </ThemedText>

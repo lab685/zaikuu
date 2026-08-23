@@ -16,7 +16,9 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   TextInput,
   TouchableOpacity,
@@ -246,103 +248,109 @@ export default function AddressesScreen() {
           animationType="slide"
           presentationStyle="pageSheet"
         >
-          <SafeAreaView className="flex-1">
-            <ThemedView className="flex-1">
-              {/* Modal Header */}
-              <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-                <TouchableOpacity
-                  onPress={() => {
-                    setShowAddModal(false);
-                    resetForm();
-                  }}
-                >
-                  <ThemedText className="text-blue-500">Cancel</ThemedText>
-                </TouchableOpacity>
-                <ThemedText type="subtitle">
-                  {editingAddress ? "Edit Address" : "Add Address"}
-                </ThemedText>
-                <TouchableOpacity
-                  onPress={handleSaveAddress}
-                  disabled={isCreatingAddress || isUpdatingAddress}
-                >
-                  <ThemedText className="text-blue-500 font-semibold">
-                    {isCreatingAddress || isUpdatingAddress
-                      ? "Saving..."
-                      : "Save"}
-                  </ThemedText>
-                </TouchableOpacity>
-              </View>
-
-              {/* Form */}
-              <ScrollView className="flex-1 px-4 pt-6">
-                <View className="gap-y-4">
-                  <View>
-                    <ThemedText className="text-sm font-medium mb-2">
-                      Address Name *
-                    </ThemedText>
-                    <TextInput
-                      value={formData.address_name}
-                      onChangeText={(text) =>
-                        setFormData({ ...formData, address_name: text })
-                      }
-                      className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                      style={{
-                        color: colors.text,
-                        backgroundColor: colors.background,
-                      }}
-                      placeholder="e.g., Home, Dorm, Work"
-                      placeholderTextColor={colors.text + "60"}
-                    />
-                  </View>
-
-                  <View>
-                    <ThemedText className="text-sm font-medium mb-2">
-                      Full Address *
-                    </ThemedText>
-                    <TextInput
-                      value={formData.full_address}
-                      onChangeText={(text) =>
-                        setFormData({ ...formData, full_address: text })
-                      }
-                      className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
-                      style={{
-                        color: colors.text,
-                        backgroundColor: colors.background,
-                      }}
-                      placeholder="Enter complete address with landmarks"
-                      placeholderTextColor={colors.text + "60"}
-                      multiline
-                      numberOfLines={3}
-                      textAlignVertical="top"
-                    />
-                  </View>
-
+          <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+            <KeyboardAvoidingView
+              className="flex-1"
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+            >
+              <ThemedView className="flex-1">
+                {/* Modal Header */}
+                <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
                   <TouchableOpacity
-                    onPress={() =>
-                      setFormData({
-                        ...formData,
-                        is_default: !formData.is_default,
-                      })
-                    }
-                    className="flex-row items-center py-3"
+                    onPress={() => {
+                      setShowAddModal(false);
+                      resetForm();
+                    }}
                   >
-                    <View
-                      className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center ${formData.is_default
-                          ? "bg-blue-500 border-blue-500"
-                          : "border-gray-400"
-                        }`}
-                    >
-                      {formData.is_default && (
-                        <ThemedText className="text-white text-xs">
-                          ✓
-                        </ThemedText>
-                      )}
-                    </View>
-                    <ThemedText>Set as default address</ThemedText>
+                    <ThemedText className="text-blue-500">Cancel</ThemedText>
+                  </TouchableOpacity>
+                  <ThemedText type="subtitle">
+                    {editingAddress ? "Edit Address" : "Add Address"}
+                  </ThemedText>
+                  <TouchableOpacity
+                    onPress={handleSaveAddress}
+                    disabled={isCreatingAddress || isUpdatingAddress}
+                  >
+                    <ThemedText className="text-blue-500 font-semibold">
+                      {isCreatingAddress || isUpdatingAddress
+                        ? "Saving..."
+                        : "Save"}
+                    </ThemedText>
                   </TouchableOpacity>
                 </View>
-              </ScrollView>
-            </ThemedView>
+
+                {/* Form */}
+                <ScrollView className="flex-1 px-4 pt-6">
+                  <View className="gap-y-4">
+                    <View>
+                      <ThemedText className="text-sm font-medium mb-2">
+                        Address Name *
+                      </ThemedText>
+                      <TextInput
+                        value={formData.address_name}
+                        onChangeText={(text) =>
+                          setFormData({ ...formData, address_name: text })
+                        }
+                        className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                        style={{
+                          color: colors.text,
+                          backgroundColor: colors.background,
+                        }}
+                        placeholder="e.g., Home, Dorm, Work"
+                        placeholderTextColor={colors.text + "60"}
+                      />
+                    </View>
+
+                    <View>
+                      <ThemedText className="text-sm font-medium mb-2">
+                        Full Address *
+                      </ThemedText>
+                      <TextInput
+                        value={formData.full_address}
+                        onChangeText={(text) =>
+                          setFormData({ ...formData, full_address: text })
+                        }
+                        className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 text-base"
+                        style={{
+                          color: colors.text,
+                          backgroundColor: colors.background,
+                        }}
+                        placeholder="Enter complete address with landmarks"
+                        placeholderTextColor={colors.text + "60"}
+                        multiline
+                        numberOfLines={3}
+                        textAlignVertical="top"
+                      />
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setFormData({
+                          ...formData,
+                          is_default: !formData.is_default,
+                        })
+                      }
+                      className="flex-row items-center py-3"
+                    >
+                      <View
+                        className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center ${
+                          formData.is_default
+                            ? "bg-blue-500 border-blue-500"
+                            : "border-gray-400"
+                        }`}
+                      >
+                        {formData.is_default && (
+                          <ThemedText className="text-white text-xs">
+                            ✓
+                          </ThemedText>
+                        )}
+                      </View>
+                      <ThemedText>Set as default address</ThemedText>
+                    </TouchableOpacity>
+                  </View>
+                </ScrollView>
+              </ThemedView>
+            </KeyboardAvoidingView>
           </SafeAreaView>
         </Modal>
       </ThemedView>
