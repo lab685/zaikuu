@@ -4,7 +4,7 @@
 
 import { ErrorHandler, handleQueryError } from "@/utils/errorHandler";
 import { offlineManager } from "@/utils/offlineManager";
-import { showSuccessToast } from "@/utils/toastUtils";
+import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import {
   useMutation,
   UseMutationOptions,
@@ -32,8 +32,11 @@ export function useEnhancedQuery<TData = unknown, TError = unknown>(
       try {
         // Check if offline and we have cached data
         if (!offlineManager.isDeviceOnline() && offlineKey) {
-          const cachedData =
-            await offlineManager.getCachedData<TData>(offlineKey);
+          // Allow stale data as a last resort while offline
+          const cachedData = await offlineManager.getCachedData<TData>(
+            offlineKey,
+            true
+          );
           if (cachedData) {
             return cachedData;
           }
@@ -54,7 +57,7 @@ export function useEnhancedQuery<TData = unknown, TError = unknown>(
         throw error;
       }
     },
-    retry: (failureCount) => {
+    retry: (failureCount, error) => {
       // Don't retry if offline
       if (!offlineManager.isDeviceOnline()) {
         return false;
@@ -62,9 +65,13 @@ export function useEnhancedQuery<TData = unknown, TError = unknown>(
 
       // Custom retry logic
       if (queryOptions.retry !== undefined) {
-        return typeof queryOptions.retry === "function"
-          ? queryOptions.retry(failureCount, error)
-          : queryOptions.retry;
+        if (typeof queryOptions.retry === "function") {
+          return queryOptions.retry(failureCount, error);
+        }
+        if (typeof queryOptions.retry === "number") {
+          return failureCount < queryOptions.retry;
+        }
+        return queryOptions.retry;
       }
 
       // Default: retry up to 3 times with exponential backoff
@@ -94,6 +101,7 @@ export function useEnhancedMutation<
   }
 ) {
   const queryClient = useQueryClient();
+  const wasQueuedRef = React.useRef(false);
   const {
     successMessage,
     errorMessage,
@@ -106,6 +114,8 @@ export function useEnhancedMutation<
   return useMutation({
     ...mutationOptions,
     mutationFn: async (variables) => {
+      wasQueuedRef.current = false;
+
       // If offline and offline action is specified, queue the action
       if (!offlineManager.isDeviceOnline() && offlineAction) {
         await offlineManager.queueOfflineAction(offlineAction, variables);
@@ -113,23 +123,35 @@ export function useEnhancedMutation<
         // Apply optimistic update
         optimisticUpdate?.(variables);
 
-        // Return a placeholder result
+        wasQueuedRef.current = true;
+
+        // Return a placeholder result (onSuccess treats this specially)
         return {} as TData;
       }
 
       // Execute the original mutation
       return await (mutationOptions.mutationFn as any)?.(variables);
     },
-    onSuccess: (data, variables, context) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (wasQueuedRef.current) {
+        // Queued for later sync - don't claim success and don't run the
+        // original onSuccess (the placeholder result would poison caches)
+        showInfoToast(
+          "Saved offline",
+          "Your change will be synced when you're back online."
+        );
+        return;
+      }
+
       // Show success message
       if (successMessage) {
         showSuccessToast(successMessage);
       }
 
       // Call original onSuccess
-      mutationOptions.onSuccess?.(data, variables, context);
+      mutationOptions.onSuccess?.(data, variables, onMutateResult, context);
     },
-    onError: (error, variables, context) => {
+    onError: (error, variables, onMutateResult, context) => {
       // Handle error
       const message = errorMessage || "Operation failed";
       ErrorHandler.handle(error, message);
@@ -140,7 +162,7 @@ export function useEnhancedMutation<
       }
 
       // Call original onError
-      mutationOptions.onError?.(error, variables, context);
+      mutationOptions.onError?.(error, variables, onMutateResult, context);
     },
   });
 }

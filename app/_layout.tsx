@@ -16,6 +16,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { getToastConfig } from "@/utils/toastUtils";
 import { offlineManager } from "@/utils/offlineManager";
+import { registerDefaultOfflineActions } from "@/utils/offlineActions";
 import { ErrorHandler } from "@/utils/errorHandler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
@@ -60,6 +61,7 @@ export default function RootLayout() {
 
   // Initialize offline caching
   React.useEffect(() => {
+    registerDefaultOfflineActions();
     offlineManager.initialize(queryClient).catch((error) => {
       ErrorHandler.handle(error, "Initialize offline manager");
     });
