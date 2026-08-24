@@ -158,27 +158,37 @@ export class NotificationsClient {
   }
 
   async getNotificationStats(userId: string): Promise<NotificationStats> {
-    const { data, error } = await supabase
-      .from("notifications")
-      .select("status")
-      .eq("user_id", userId);
+    const countFor = async (status?: NotificationStatus): Promise<number> => {
+      let query = supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId);
 
-    if (error) {
-      throw new Error(`Failed to fetch notification stats: ${error.message}`);
-    }
+      if (status !== undefined) {
+        query = query.eq("status", status);
+      }
 
-    const stats = {
-      total_notifications: data.length,
-      unread_count: data.filter((n) => n.status === NotificationStatus.UNREAD)
-        .length,
-      read_count: data.filter((n) => n.status === NotificationStatus.READ)
-        .length,
-      archived_count: data.filter(
-        (n) => n.status === NotificationStatus.ARCHIVED
-      ).length,
+      const { count, error } = await query;
+      if (error) {
+        throw new Error(`Failed to fetch notification stats: ${error.message}`);
+      }
+      return count || 0;
     };
 
-    return stats;
+    const [total_notifications, unread_count, read_count, archived_count] =
+      await Promise.all([
+        countFor(),
+        countFor(NotificationStatus.UNREAD),
+        countFor(NotificationStatus.READ),
+        countFor(NotificationStatus.ARCHIVED),
+      ]);
+
+    return {
+      total_notifications,
+      unread_count,
+      read_count,
+      archived_count,
+    };
   }
 
   // ===== NOTIFICATION PREFERENCES =====

@@ -160,23 +160,30 @@ export class SupportClient implements ISupportClient {
    * Get support ticket statistics
    */
   async getSupportTicketStats(userId: string): Promise<SupportTicketStats> {
-    const { data, error } = await supabase
-      .from(TABLES.ADMIN_SUPPORT_TICKETS)
-      .select("status")
-      .eq("user_id", userId);
+    const countFor = async (status?: number): Promise<number> => {
+      let query = supabase
+        .from(TABLES.ADMIN_SUPPORT_TICKETS)
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId);
 
-    if (error) throw error;
+      if (status !== undefined) {
+        query = query.eq("status", status);
+      }
 
-    const tickets = data || [];
-    const stats = {
-      total: tickets.length,
-      open: tickets.filter((t) => t.status === 0).length,
-      in_progress: tickets.filter((t) => t.status === 1).length,
-      resolved: tickets.filter((t) => t.status === 2).length,
-      closed: tickets.filter((t) => t.status === 3).length,
+      const { count, error } = await query;
+      if (error) throw error;
+      return count || 0;
     };
 
-    return stats;
+    const [total, open, in_progress, resolved, closed] = await Promise.all([
+      countFor(),
+      countFor(0),
+      countFor(1),
+      countFor(2),
+      countFor(3),
+    ]);
+
+    return { total, open, in_progress, resolved, closed };
   }
 }
 

@@ -49,14 +49,24 @@ export class OrdersClient {
     let subtotal = 0;
     const orderItems = [];
 
-    for (const item of request.items) {
-      const { data: product, error: productError } = await supabase
-        .from("products")
-        .select("price, discounted_price, name")
-        .eq("id", item.product_id)
-        .single();
+    const productIds = request.items.map((item) => item.product_id);
+    const { data: products, error: productsError } = await supabase
+      .from("products")
+      .select("id, price, discounted_price, name")
+      .in("id", productIds);
 
-      if (productError || !product) {
+    if (productsError) {
+      throw new Error(productsError.message);
+    }
+
+    const productsById = new Map(
+      (products || []).map((product) => [product.id, product])
+    );
+
+    for (const item of request.items) {
+      const product = productsById.get(item.product_id);
+
+      if (!product) {
         throw new Error(`Product ${item.product_id} not found`);
       }
 

@@ -15,6 +15,8 @@ import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { getToastConfig } from "@/utils/toastUtils";
+import { offlineManager } from "@/utils/offlineManager";
+import { ErrorHandler } from "@/utils/errorHandler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -26,59 +28,42 @@ export default function RootLayout() {
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
 
-  const queryClient = new QueryClient();
+  const queryClient = React.useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: (failureCount) => {
+              // Don't retry if offline
+              if (!offlineManager.isDeviceOnline()) {
+                return false;
+              }
+              return failureCount < 3;
+            },
+            retryDelay: (attemptIndex) =>
+              Math.min(1000 * 2 ** attemptIndex, 30000),
+            staleTime: 5 * 60 * 1000, // 5 minutes
+            gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+          },
+          mutations: {
+            retry: (failureCount) => {
+              if (!offlineManager.isDeviceOnline()) {
+                return false;
+              }
+              return failureCount < 2;
+            },
+          },
+        },
+      }),
+    []
+  );
 
-  // Enhanced QueryClient with better error handling
-  // const queryClient = React.useMemo(
-  //   () =>
-  //     new QueryClient({
-  //       defaultOptions: {
-  //         queries: {
-  //           retry: (failureCount) => {
-  //             // Don't retry if offline
-  //             if (!offlineManager.isDeviceOnline()) {
-  //               return false;
-  //             }
-  //             return failureCount < 3;
-  //           },
-  //           retryDelay: (attemptIndex) =>
-  //             Math.min(1000 * 2 ** attemptIndex, 30000),
-  //           staleTime: 5 * 60 * 1000, // 5 minutes
-  //           gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
-  //         },
-  //         mutations: {
-  //           retry: (failureCount) => {
-  //             if (!offlineManager.isDeviceOnline()) {
-  //               return false;
-  //             }
-  //             return failureCount < 2;
-  //           },
-  //         },
-  //       },
-  //     }),
-  //   []
-  // );
-
-  // Initialize performance optimizations
-  // React.useEffect(() => {
-  //   const initializeOptimizations = async () => {
-  //     try {
-  //       await Promise.all([
-  //         offlineManager.initialize(queryClient),
-  //         imageOptimizer.initialize(),
-  //       ]);
-
-  //       // Start memory monitoring in development
-  //       if (__DEV__) {
-  //         MemoryMonitor.startMonitoring(30000); // Every 30 seconds
-  //       }
-  //     } catch (error) {
-  //       ErrorHandler.handle(error, "Initialize performance optimizations");
-  //     }
-  //   };
-
-  //   initializeOptimizations();
-  // }, [queryClient]);
+  // Initialize offline caching
+  React.useEffect(() => {
+    offlineManager.initialize(queryClient).catch((error) => {
+      ErrorHandler.handle(error, "Initialize offline manager");
+    });
+  }, [queryClient]);
 
   if (!loaded) {
     // Async font loading only occurs in development.

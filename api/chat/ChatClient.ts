@@ -48,6 +48,12 @@ export class ChatClient {
           buyer_id,
           seller_id,
           store_id
+        ),
+        student:users!chat_rooms_student_id_fkey(
+          id, first_name, last_name, profile_image
+        ),
+        vendor:users!chat_rooms_vendor_id_fkey(
+          id, first_name, last_name, profile_image
         )
       `
       )
@@ -55,7 +61,8 @@ export class ChatClient {
       .single();
 
     if (existingRoom && !roomError) {
-      return this.enrichChatRoom(existingRoom);
+      const [enriched] = await this.attachStoreDetails([existingRoom]);
+      return enriched;
     }
 
     // Get order details to create chat room
@@ -95,7 +102,8 @@ export class ChatClient {
       throw new Error(createError.message);
     }
 
-    return this.enrichChatRoom(newRoom);
+    const [enriched] = await this.attachStoreDetails([newRoom]);
+    return enriched;
   }
 
   /**
@@ -125,6 +133,12 @@ export class ChatClient {
           sender_type,
           message_type,
           created_at
+        ),
+        student:users!chat_rooms_student_id_fkey(
+          id, first_name, last_name, profile_image
+        ),
+        vendor:users!chat_rooms_vendor_id_fkey(
+          id, first_name, last_name, profile_image
         )
       `
       )
@@ -136,12 +150,8 @@ export class ChatClient {
       throw new Error(error.message);
     }
 
-    // Enrich with user details
-    const enrichedRooms = await Promise.all(
-      (data || []).map((room) => this.enrichChatRoom(room))
-    );
-
-    return enrichedRooms;
+    // Attach store details with a single batched lookup
+    return this.attachStoreDetails(data || []);
   }
 
   /**
@@ -231,9 +241,9 @@ export class ChatClient {
    * Get unread message count
    */
   async getUnreadCount(roomId: string, userId: string): Promise<number> {
-    const { data, error } = await supabase
+    const { count, error } = await supabase
       .from("chat_messages")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .eq("room_id", roomId)
       .neq("sender_id", userId)
       .is("read_at", null);
@@ -242,7 +252,7 @@ export class ChatClient {
       throw new Error(error.message);
     }
 
-    return data?.length || 0;
+    return count || 0;
   }
 
   /**
@@ -374,46 +384,43 @@ export class ChatClient {
   }
 
   /**
-   * Enrich chat room with user and store details -- UNUSED
+   * Attach store details to rooms with a single batched lookup
    */
-  private async enrichChatRoom(room: any): Promise<ChatRoomWithDetails> {
-    // Get student details
-    const { data: student } = await supabase
-      .from("users")
-      .select("id, first_name, last_name, profile_image")
-      .eq("id", room.student_id)
-      .single();
+  private async attachStoreDetails(
+    rooms: any[]
+  ): Promise<ChatRoomWithDetails[]> {
+    const vendorIds = [
+      ...new Set(rooms.map((room) => room.vendor_id).filter(Boolean)),
+    ];
 
-    // Get vendor details
-    const { data: vendor } = await supabase
-      .from("users")
-      .select("id, first_name, last_name, profile_image")
-      .eq("id", room.vendor_id)
-      .single();
+    const storesByVendorId = new Map<string, { id: string; name: string }>();
+    if (vendorIds.length > 0) {
+      const { data: stores } = await supabase
+        .from("stores")
+        .select("id, name, user_id")
+        .in("user_id", vendorIds);
 
-    // Get store details
-    const { data: store } = await supabase
-      .from("stores")
-      .select("id, name")
-      .eq("user_id", room.vendor_id)
-      .single();
+      for (const store of stores || []) {
+        storesByVendorId.set(store.user_id, { id: store.id, name: store.name });
+      }
+    }
 
-    // Normalize last_message if it's returned as an array from the relation
-    const lastMessage = Array.isArray(room.last_message)
-      ? room.last_message[0] || null
-      : room.last_message || null;
+    return rooms.map((room) => {
+      // Normalize last_message if it's returned as an array from the relation
+      const lastMessage = Array.isArray(room.last_message)
+        ? room.last_message[0] || null
+        : room.last_message || null;
 
-    // Get unread count (this would need the current user context)
-    const unreadCount = 0; // Placeholder
+      const store = storesByVendorId.get(room.vendor_id);
 
-    return {
-      ...room,
-      last_message: lastMessage,
-      student,
-      vendor,
-      store,
-      unread_count: unreadCount,
-    };
+      return {
+        ...room,
+        last_message: lastMessage,
+        store: store || undefined,
+        // Get unread count (this would need the current user context)
+        unread_count: 0, // Placeholder
+      };
+    });
   }
 }
 

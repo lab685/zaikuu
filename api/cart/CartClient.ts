@@ -354,12 +354,9 @@ export class CartClient {
   }
 
   /**
-   * Validate cart for checkout
+   * Validate a fetched cart payload for checkout
    */
-  async validateCartForCheckout(
-    cartId: string
-  ): Promise<CheckoutValidationResponse> {
-    const cart = await this.getCart(cartId);
+  private validateCartPayload(cart: CartResponse): CheckoutValidationResponse {
     console.log("validating cart: ", cart);
 
     const errors = {
@@ -414,23 +411,31 @@ export class CartClient {
   }
 
   /**
+   * Validate cart for checkout
+   */
+  async validateCartForCheckout(
+    cartId: string
+  ): Promise<CheckoutValidationResponse> {
+    const cart = await this.getCart(cartId);
+    return this.validateCartPayload(cart);
+  }
+
+  /**
    * Convert cart to order
    */
   async convertCartToOrder(
     request: ConvertCartToOrderRequest
   ): Promise<ConvertCartToOrderResponse> {
-    // Validate cart first
-    await this.updateCart(request.cart_id, {
+    // Update delivery details and fetch the updated cart in one step
+    const cart = await this.updateCart(request.cart_id, {
       custom_instructions: request.custom_instructions,
       delivery_address_id: request.delivery_address_id,
     });
-    const validation = await this.validateCartForCheckout(request.cart_id);
+    const validation = this.validateCartPayload(cart);
     if (!validation.is_valid) {
       console.log("cart validation failed");
       throw new Error("Cart validation failed");
     }
-
-    const cart = await this.getCart(request.cart_id);
 
     // Create order
     const { data: order, error: orderError } = await supabase
@@ -531,9 +536,50 @@ export class CartClient {
   ): Promise<CartResponse> {
     const cartId = await this.getOrCreateCart(userId, storeId);
 
-    // Add all items
-    for (const item of request.items) {
-      await this.addToCart(userId, storeId, item);
+    const productIds = request.items.map((item) => item.product_id);
+    const { data: products, error: productsError } = await supabase
+      .from("products")
+      .select(
+        "id, price, discount_percentage, discounted_price, is_available, is_active"
+      )
+      .in("id", productIds);
+
+    if (productsError) {
+      throw new Error(productsError.message);
+    }
+
+    const productsById = new Map(
+      (products || []).map((product) => [product.id, product])
+    );
+
+    const rows = request.items.map((item) => {
+      const product = productsById.get(item.product_id);
+
+      if (!product) {
+        throw new Error(`Product ${item.product_id} not found`);
+      }
+      if (!product.is_available || !product.is_active) {
+        throw new Error("Product is not available");
+      }
+
+      return {
+        cart_id: cartId,
+        product_id: item.product_id,
+        quantity: item.quantity,
+        unit_price: product.price,
+        discounted_price: product.discounted_price,
+        special_instructions: item.special_instructions,
+      };
+    });
+
+    if (rows.length > 0) {
+      const { error: itemError } = await supabase
+        .from("cart_items")
+        .upsert(rows);
+
+      if (itemError) {
+        throw new Error(itemError.message);
+      }
     }
 
     return this.getCart(cartId);

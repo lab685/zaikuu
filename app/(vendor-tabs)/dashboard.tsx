@@ -19,7 +19,7 @@ import {
 } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { notificationService } from "@/utils/notificationService";
-import { supabase } from "@/utils/supabase";
+import { realtimeService } from "@/utils/realtimeService";
 import { testNotifications } from "@/utils/testNotifications";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -80,21 +80,16 @@ function VendorDashboard() {
     }
   }, [notificationPreferences]);
 
-  // Set up real-time order subscriptions
+  // Set up real-time order subscription (UI side effects only;
+  // data refresh is handled by query invalidations inside
+  // usePendingOrders / useVendorDashboardStats)
   useEffect(() => {
     if (!user?.user_id) return;
 
-    const channel = supabase
-      .channel("vendor-orders")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "orders",
-          filter: `seller_id=eq.${user?.user_id}`,
-        },
-        (payload) => {
+    const unsubscribe = realtimeService.subscribeToVendorOrders(
+      user.user_id,
+      (payload) => {
+        if (payload.eventType === "INSERT") {
           console.log("New order received:", payload);
           playNotification();
 
@@ -110,49 +105,29 @@ function VendorDashboard() {
             autoHide: true,
             duration: 5000,
           });
-
-          // Refresh data
-          refetchOrders();
-          refetchStats();
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "orders",
-          filter: `seller_id=eq.${user?.user_id}`,
-        },
-        (payload) => {
+        } else if (
+          payload.eventType === "UPDATE" &&
+          payload.old.order_status !== payload.new.order_status
+        ) {
           console.log("Order updated:", payload);
 
-          // Show notification for status changes
-          if (payload.old.order_status !== payload.new.order_status) {
-            notificationService.showInAppNotification({
-              id: `order-update-${payload.new.id}`,
-              type: NotificationType.ORDER_UPDATE,
-              title: "Order Status Updated",
-              body: `Order #${payload.new.id.slice(-6)} is now ${getOrderStatusLabel(payload.new.order_status)}`,
-              timestamp: new Date().toISOString(),
-              data: { order_id: payload.new.id },
-              onPress: () => router.push(`/order/${payload.new.id}`),
-              autoHide: true,
-              duration: 4000,
-            });
-          }
-
-          // Refresh data when order status changes
-          refetchOrders();
-          refetchStats();
+          notificationService.showInAppNotification({
+            id: `order-update-${payload.new.id}`,
+            type: NotificationType.ORDER_UPDATE,
+            title: "Order Status Updated",
+            body: `Order #${payload.new.id.slice(-6)} is now ${getOrderStatusLabel(payload.new.order_status)}`,
+            timestamp: new Date().toISOString(),
+            data: { order_id: payload.new.id },
+            onPress: () => router.push(`/order/${payload.new.id}`),
+            autoHide: true,
+            duration: 4000,
+          });
         }
-      )
-      .subscribe();
+      }
+    );
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user?.user_id, refetchOrders, refetchStats, playNotification]);
+    return unsubscribe;
+  }, [user?.user_id, playNotification]);
 
   // Handle refresh
   const onRefresh = async () => {
