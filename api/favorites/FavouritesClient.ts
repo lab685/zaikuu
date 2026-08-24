@@ -17,20 +17,14 @@ export class FavoritesClient implements IFavoritesClient {
    * Get all favorites for user
    */
   async getUserFavorites(userId: string): Promise<UserFavorite[]> {
-    const { data, error } = await supabase
-      .from(TABLES.USER_FAVORITES)
-      .select(
-        `
-        *,
-        store:stores(*),
-        product:products(*, store:stores(*))
-      `
-      )
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+    // Reuse the split queries to avoid embedding a duplicate store object
+    // inside every product row
+    const [storeFavorites, productFavorites] = await Promise.all([
+      this.getFavoriteStores(userId),
+      this.getFavoriteProducts(userId),
+    ]);
 
-    if (error) throw error;
-    return data || [];
+    return [...storeFavorites, ...productFavorites];
   }
 
   /**

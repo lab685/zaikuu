@@ -105,11 +105,12 @@ export class StoresClient {
         `
         *,
         owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no),
-        products(id, name, price, product_images, is_available, is_active)
+        products!inner(id, name, price, product_images, is_available)
       `
       )
       .eq("id", storeId)
       .eq("is_active", true)
+      .eq("products.is_active", true)
       .single();
 
     if (error) {
@@ -129,12 +130,8 @@ export class StoresClient {
       is_favorited = !!favorite;
     }
 
-    // Filter active products
-    const activeProducts = data.products?.filter((p: any) => p.is_active) || [];
-
     return {
       ...data,
-      products: activeProducts,
       is_favorited,
       is_open: this.isStoreCurrentlyOpen(data),
     };

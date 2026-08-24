@@ -145,6 +145,10 @@ export interface OrderSearchFilters {
   max_amount?: number;
   sort_by?: "created_at" | "total_amount" | "status";
   sort_order?: "asc" | "desc";
+  /** Max rows to return (default 50) */
+  limit?: number;
+  /** Rows to skip, for pagination */
+  offset?: number;
 }
 
 export interface OrderStats {

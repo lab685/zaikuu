@@ -92,6 +92,11 @@ export class ProductsClient {
       query = query.order("created_at", { ascending: false });
     }
 
+    // Apply pagination (default cap keeps queries bounded)
+    const limit = filters?.limit ?? 100;
+    const offset = filters?.offset ?? 0;
+    query = query.range(offset, offset + limit - 1);
+
     const { data, error } = await query;
 
     if (error) {
@@ -406,23 +411,24 @@ export class ProductsClient {
    * Get product statistics (vendor only)
    */
   async getProductStats(productId: string): Promise<ProductStats> {
-    // Get order stats for this product
-    const { data: orderItems } = await supabase
+    // Get delivered-order stats for this product (filtered server-side)
+    const { data: orderItems, error } = await supabase
       .from("order_items")
       .select(
         `
         quantity,
         unit_price,
-        order:orders!order_items_order_id_fkey(order_status)
+        order:orders!order_items_order_id_fkey!inner(order_status)
       `
       )
-      .eq("product_id", productId);
+      .eq("product_id", productId)
+      .eq("order.order_status", "delivered");
 
-    // Filter delivered orders
-    const deliveredItems =
-      orderItems?.filter(
-        (item: any) => item.order?.order_status === "delivered"
-      ) || [];
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const deliveredItems = orderItems || [];
 
     const totalOrders = deliveredItems.length;
     const totalRevenue = deliveredItems.reduce(

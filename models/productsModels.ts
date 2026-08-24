@@ -62,6 +62,10 @@ export interface ProductSearchFilters {
   is_promoted?: boolean;
   sort_by?: "price" | "name" | "rating" | "newest" | "trending";
   sort_order?: "asc" | "desc";
+  /** Max rows to return (default 100) */
+  limit?: number;
+  /** Rows to skip, for pagination */
+  offset?: number;
 }
 
 export interface ProductCategory {

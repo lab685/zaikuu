@@ -214,6 +214,11 @@ export class OrdersClient {
     const ascending = filters?.sort_order === "asc";
     query = query.order(sortBy, { ascending });
 
+    // Apply pagination (default cap keeps queries bounded)
+    const limit = filters?.limit ?? 50;
+    const offset = filters?.offset ?? 0;
+    query = query.range(offset, offset + limit - 1);
+
     const { data, error } = await query;
 
     if (error) {
@@ -402,7 +407,12 @@ export class OrdersClient {
         this.getOrderStats(sellerId, "seller", today),
         this.getOrderStats(sellerId, "seller", weekAgo),
         this.getOrderStats(sellerId, "seller", monthAgo),
-        this.getVendorOrders(sellerId).then((orders) => orders.slice(0, 10)),
+        this.getOrders({
+          seller_id: sellerId,
+          sort_by: "created_at",
+          sort_order: "desc",
+          limit: 10,
+        }),
       ]
     );
 

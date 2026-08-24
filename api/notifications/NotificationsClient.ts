@@ -51,6 +51,11 @@ export class NotificationsClient {
     const sortOrder = filters?.sort_order || "desc";
     query = query.order(sortBy, { ascending: sortOrder === "asc" });
 
+    // Apply pagination (default cap keeps queries bounded)
+    const limit = filters?.limit ?? 100;
+    const offset = filters?.offset ?? 0;
+    query = query.range(offset, offset + limit - 1);
+
     const { data, error } = await query;
 
     if (error) {
