@@ -34,100 +34,31 @@ export class OrdersClient {
     buyerId: string,
     request: CreateOrderRequest
   ): Promise<OrderWithDetails> {
-    // Get store and seller info
-    const { data: store, error: storeError } = await supabase
-      .from("stores")
-      .select("user_id, name")
-      .eq("id", request.store_id)
-      .single();
-
-    if (storeError || !store) {
-      throw new Error("Store not found");
-    }
-
-    // Calculate order totals
-    let subtotal = 0;
-    const orderItems = [];
-
-    const productIds = request.items.map((item) => item.product_id);
-    const { data: products, error: productsError } = await supabase
-      .from("products")
-      .select("id, price, discounted_price, name")
-      .in("id", productIds);
-
-    if (productsError) {
-      throw new Error(productsError.message);
-    }
-
-    const productsById = new Map(
-      (products || []).map((product) => [product.id, product])
-    );
-
-    for (const item of request.items) {
-      const product = productsById.get(item.product_id);
-
-      if (!product) {
-        throw new Error(`Product ${item.product_id} not found`);
-      }
-
-      const unitPrice = product.discounted_price || product.price;
-      const itemTotal = unitPrice * item.quantity;
-      subtotal += itemTotal;
-
-      orderItems.push({
+    // Atomic server-side order creation: prices are computed from the
+    // products table inside the RPC (client-sent totals are never trusted)
+    const { data: order, error } = await supabase.rpc("create_order_atomic", {
+      p_buyer_id: buyerId,
+      p_store_id: request.store_id,
+      p_delivery_address_id: request.delivery_address_id,
+      p_custom_instructions: request.custom_instructions ?? null,
+      p_items: request.items.map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,
-        unit_price: unitPrice,
-      });
-    }
-
-    const deliveryFee = 20; // Fixed delivery fee
-    const taxAmount = subtotal * 0.05; // 5% tax
-    const totalAmount = subtotal + deliveryFee + taxAmount;
-
-    // Create order
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        buyer_id: buyerId,
-        seller_id: store.user_id,
-        store_id: request.store_id,
-        delivery_address_id: request.delivery_address_id,
-        subtotal,
-        delivery_fee: deliveryFee,
-        tax_amount: taxAmount,
-        total_amount: totalAmount,
-        custom_instructions: request.custom_instructions,
-        order_status: OrderStatus.INITIATED,
-      })
-      .select()
-      .single();
-
-    if (orderError) {
-      throw new Error(orderError.message);
-    }
-
-    // Create order items
-    const { error: itemsError } = await supabase.from("order_items").insert(
-      orderItems.map((item) => ({
-        order_id: order.id,
-        ...item,
-      }))
-    );
-
-    if (itemsError) {
-      throw new Error(itemsError.message);
-    }
-
-    // Create initial status history
-    await supabase.from("order_status_history").insert({
-      order_id: order.id,
-      status: "initiated",
-      notes: "Order placed successfully",
+      })),
     });
 
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const orderId = (order as { id: string }).id;
+
+    if (!orderId) {
+      throw new Error("Order creation failed");
+    }
+
     // Return order with details
-    return this.getOrderById(order.id);
+    return this.getOrderById(orderId);
   }
 
   /**
@@ -392,34 +323,30 @@ export class OrdersClient {
    * Get vendor dashboard statistics
    */
   async getVendorDashboardStats(sellerId: string): Promise<DashboardStats> {
-    const now = new Date();
-    const today = now.toISOString().split("T")[0];
-    const weekAgo = new Date(
-      now.getTime() - 7 * 24 * 60 * 60 * 1000
-    ).toISOString();
-    const monthAgo = new Date(
-      now.getTime() - 30 * 24 * 60 * 60 * 1000
-    ).toISOString();
+    const [statsResult, recentOrders] = await Promise.all([
+      supabase.rpc("get_vendor_dashboard_stats", { p_seller_id: sellerId }),
+      this.getOrders({
+        seller_id: sellerId,
+        sort_by: "created_at",
+        sort_order: "desc",
+        limit: 10,
+      }),
+    ]);
 
-    // Get stats for different periods
-    const [todayStats, weekStats, monthStats, recentOrders] = await Promise.all(
-      [
-        this.getOrderStats(sellerId, "seller", today),
-        this.getOrderStats(sellerId, "seller", weekAgo),
-        this.getOrderStats(sellerId, "seller", monthAgo),
-        this.getOrders({
-          seller_id: sellerId,
-          sort_by: "created_at",
-          sort_order: "desc",
-          limit: 10,
-        }),
-      ]
-    );
+    if (statsResult.error) {
+      throw new Error(statsResult.error.message);
+    }
+
+    const periods = statsResult.data as unknown as {
+      today: OrderStats;
+      week: OrderStats;
+      month: OrderStats;
+    };
 
     return {
-      today: todayStats,
-      week: weekStats,
-      month: monthStats,
+      today: periods.today,
+      week: periods.week,
+      month: periods.month,
       recent_orders: recentOrders,
     };
   }

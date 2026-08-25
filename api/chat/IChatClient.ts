@@ -1,13 +1,5 @@
-import {
-  ChatRoomWithDetails,
-  CreateSupportTicketRequest,
-  SendMessageRequest,
-} from "@/models/chatModels";
-import {
-  AdminSupportTicket,
-  ChatMessage,
-  SupportMessage,
-} from "@/models/database";
+import { ChatRoomWithDetails, SendMessageRequest } from "@/models/chatModels";
+import { ChatMessage } from "@/models/database";
 
 import { SenderType, UserType } from "@/models/enums";
 
@@ -30,19 +22,8 @@ export interface IChatClient {
     roomId: string,
     callback: (payload: any) => void
   ) => any;
-  createSupportTicket: (
-    userId: string,
-    request: CreateSupportTicketRequest
-  ) => Promise<AdminSupportTicket>;
-  getSupportTickets: (userId: string) => Promise<AdminSupportTicket[]>;
-  getSupportMessages: (ticketId: string) => Promise<SupportMessage[]>;
-  sendSupportMessage: (
-    ticketId: string,
-    senderId: string,
-    message: string
-  ) => Promise<SupportMessage>;
 
   // Private
   uploadChatImage: (roomId: string, file: File) => Promise<string>;
-  enrichChatRoom: (room: any) => Promise<ChatRoomWithDetails>;
+  attachStoreDetails: (rooms: any[]) => Promise<ChatRoomWithDetails[]>;
 }

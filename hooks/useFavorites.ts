@@ -4,6 +4,7 @@
 
 import { favoritesClient } from "@/api/favorites/FavouritesClient";
 import { CreateFavoriteRequest } from "@/models/request";
+import type { UserFavorite } from "@/models/usersModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Get all favorites for user
@@ -126,8 +127,7 @@ export function useRemoveFromFavoritesByItem() {
       userId: string;
       storeId?: string;
       productId?: string;
-    }) =>
-      favoritesClient.removeFromFavoritesByItem(userId, storeId, productId),
+    }) => favoritesClient.removeFromFavoritesByItem(userId, storeId, productId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["favorites"],
@@ -163,6 +163,75 @@ export function useToggleFavorite() {
       storeId?: string;
       productId?: string;
     }) => favoritesClient.toggleFavorite(userId, storeId, productId),
+    onMutate: async ({ userId, storeId, productId }) => {
+      const checkKey = ["favorites", "check", userId, { storeId, productId }];
+      const previousCheck = queryClient.getQueryData<UserFavorite | null>(
+        checkKey
+      );
+      const isRemoving = !!previousCheck;
+
+      // Snapshot every favorites list cache for rollback
+      const listKeys = [
+        ["favorites", "all", userId],
+        ["favorites", "stores", userId],
+        ["favorites", "products", userId],
+      ] as const;
+      const snapshots = listKeys.map((key) => ({
+        key,
+        data: queryClient.getQueryData(key),
+      }));
+
+      await queryClient.cancelQueries({ queryKey: ["favorites"] });
+
+      if (isRemoving) {
+        // Optimistically remove the favorite everywhere
+        for (const { key } of snapshots) {
+          const list = queryClient.getQueryData<UserFavorite[]>(key);
+          if (list) {
+            queryClient.setQueryData(
+              key,
+              list.filter((favorite) => {
+                if (previousCheck.id && favorite.id === previousCheck.id) {
+                  return false;
+                }
+                if (storeId) return favorite.store_id !== storeId;
+                if (productId) return favorite.product_id !== productId;
+                return true;
+              })
+            );
+          }
+        }
+        queryClient.setQueryData(checkKey, null);
+      } else {
+        // Optimistically add a placeholder favorite
+        const placeholder = {
+          id: `optimistic-${Date.now()}`,
+          user_id: userId,
+          store_id: storeId ?? null,
+          product_id: productId ?? null,
+          created_at: new Date().toISOString(),
+        } as UserFavorite;
+
+        for (const { key } of snapshots) {
+          const isStoreList = key[1] === "stores";
+          const isProductList = key[1] === "products";
+          if (isStoreList && !storeId) continue;
+          if (isProductList && !productId) continue;
+
+          const list = queryClient.getQueryData<UserFavorite[]>(key);
+          queryClient.setQueryData(key, [placeholder, ...(list || [])]);
+        }
+        queryClient.setQueryData(checkKey, placeholder);
+      }
+
+      return { checkKey, snapshots, previousCheck };
+    },
+    onError: (_error, _variables, context) => {
+      if (!context) return;
+
+      restoreFavoritesCaches(queryClient, context.snapshots);
+      queryClient.setQueryData(context.checkKey, context.previousCheck);
+    },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["favorites"],
@@ -180,6 +249,26 @@ export function useToggleFavorite() {
           queryKey: ["products", variables.productId],
         });
       }
+
+      // Keep the per-item check cache in sync with the server result
+      queryClient.setQueryData(
+        [
+          "favorites",
+          "check",
+          variables.userId,
+          { storeId: variables.storeId, productId: variables.productId },
+        ],
+        data.favorited ? (data.favorite ?? null) : null
+      );
     },
   });
+}
+
+function restoreFavoritesCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  snapshots: { key: readonly unknown[]; data: unknown }[]
+) {
+  for (const snapshot of snapshots) {
+    queryClient.setQueryData(snapshot.key, snapshot.data);
+  }
 }

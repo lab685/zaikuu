@@ -17,6 +17,7 @@ import {
   UpdateDeliveryAddressRequest,
 } from "@/models/usersModels";
 import { supabase } from "@/utils/supabase";
+import { favoritesClient } from "@/api/favorites/FavouritesClient";
 import { IUsersClient } from "./IUsersClient";
 
 export class UsersClient implements IUsersClient {
@@ -190,101 +191,58 @@ export class UsersClient implements IUsersClient {
   }
 
   /**
-   * Get user favorites
+   * Get user favorites (delegates to the shared FavoritesClient)
    */
   async getFavorites(userId: string): Promise<UserFavorite[]> {
-    const { data, error } = await supabase
-      .from(TABLES.USER_FAVORITES)
-      .select(
-        `
-        *,
-        store:stores(*),
-        product:products(*)
-      `
-      )
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return data || [];
+    return favoritesClient.getUserFavorites(userId);
   }
 
   /**
-   * Add favorite
+   * Add favorite (delegates to the shared FavoritesClient,
+   * returning the existing row if already favorited)
    */
   async addFavorite(
     userId: string,
     favorite: CreateFavoriteRequest
   ): Promise<UserFavorite> {
-    // First check if it already exists to avoid unique constraint violation
-    const checkQuery = supabase
-      .from(TABLES.USER_FAVORITES)
-      .select("*")
-      .eq("user_id", userId);
-
-    if (favorite.store_id) {
-      checkQuery.eq("store_id", favorite.store_id);
-    }
-    if (favorite.product_id) {
-      checkQuery.eq("product_id", favorite.product_id);
-    }
-
-    const { data: existing } = await checkQuery.maybeSingle();
+    const existing = await favoritesClient.checkIfFavorited(
+      userId,
+      favorite.store_id,
+      favorite.product_id
+    );
 
     // If already exists, return the existing favorite
     if (existing) {
       return existing;
     }
 
-    // Otherwise, insert new favorite
-    const { data, error } = await supabase
-      .from(TABLES.USER_FAVORITES)
-      .insert({ ...favorite, user_id: userId })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
+    return favoritesClient.addToFavorites(userId, favorite);
   }
 
   /**
-   * Remove favorite
+   * Remove favorite (delegates to the shared FavoritesClient)
    */
   async removeFavorite(favoriteId: string): Promise<void> {
-    const { error } = await supabase
-      .from(TABLES.USER_FAVORITES)
-      .delete()
-      .eq("id", favoriteId);
-
-    if (error) throw error;
+    return favoritesClient.removeFromFavorites(favoriteId);
   }
 
   /**
-   * Check if item is favorited
+   * Check if item is favorited (delegates to the shared FavoritesClient)
    */
   async isFavorited(
     userId: string,
     storeId?: string,
     productId?: string
   ): Promise<{ is_favorited: boolean; favorite_id?: string }> {
-    let query = supabase
-      .from(TABLES.USER_FAVORITES)
-      .select("id")
-      .eq("user_id", userId);
+    const existing = await favoritesClient.checkIfFavorited(
+      userId,
+      storeId,
+      productId
+    );
 
-    if (storeId) {
-      query = query.eq("store_id", storeId);
-    }
-    if (productId) {
-      query = query.eq("product_id", productId);
-    }
-
-    const { data, error } = await query.maybeSingle();
-
-    if (error) throw error;
     return {
-      is_favorited: !!data,
-      favorite_id: data?.id,
+      is_favorited: !!existing,
+      favorite_id: existing?.id,
     };
   }
 

@@ -2,24 +2,13 @@
 // CHAT API CLIENT
 // ==================================================================
 
-import {
-  AdminSupportTicket,
-  ChatMessage,
-  SupportMessage,
-} from "@/models/database";
+import { ChatMessage } from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import type {
   ChatRoomWithDetails,
-  CreateSupportTicketRequest,
   SendMessageRequest,
 } from "@/models/chatModels";
-import {
-  MessageType,
-  SenderType,
-  SupportTicketPriority,
-  SupportTicketStatus,
-  UserType,
-} from "@/models/enums";
+import { MessageType, SenderType, UserType } from "@/models/enums";
 
 const MESSAGE_TYPE_MAP: Record<string, MessageType> = {
   text: MessageType.TEXT,
@@ -272,93 +261,6 @@ export class ChatClient {
         callback
       )
       .subscribe();
-  }
-
-  /**
-   * Create admin support ticket
-   */
-  async createSupportTicket(
-    userId: string,
-    request: CreateSupportTicketRequest
-  ): Promise<AdminSupportTicket> {
-    const { data, error } = await supabase
-      .from("admin_support_tickets")
-      .insert({
-        user_id: userId,
-        subject: request.subject,
-        description: request.description,
-        category: request.category,
-        priority: request.priority || SupportTicketPriority.MEDIUM,
-        status: SupportTicketStatus.OPEN,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return data;
-  }
-
-  /**
-   * Get user's support tickets
-   */
-  async getSupportTickets(userId: string): Promise<AdminSupportTicket[]> {
-    const { data, error } = await supabase
-      .from("admin_support_tickets")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return data || [];
-  }
-
-  /**
-   * Get support ticket messages
-   */
-  async getSupportMessages(ticketId: string): Promise<SupportMessage[]> {
-    const { data, error } = await supabase
-      .from("support_messages")
-      .select("*")
-      .eq("ticket_id", ticketId)
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return data || [];
-  }
-
-  /**
-   * Send support message
-   */
-  async sendSupportMessage(
-    ticketId: string,
-    senderId: string,
-    message: string
-  ): Promise<SupportMessage> {
-    const { data, error } = await supabase
-      .from("support_messages")
-      .insert({
-        ticket_id: ticketId,
-        sender_id: senderId,
-        sender_type: SenderType.STUDENT,
-        message,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return data;
   }
 
   /**

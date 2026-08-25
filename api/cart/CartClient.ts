@@ -426,73 +426,34 @@ export class CartClient {
   async convertCartToOrder(
     request: ConvertCartToOrderRequest
   ): Promise<ConvertCartToOrderResponse> {
-    // Update delivery details and fetch the updated cart in one step
-    const cart = await this.updateCart(request.cart_id, {
-      custom_instructions: request.custom_instructions,
-      delivery_address_id: request.delivery_address_id,
-    });
-    const validation = this.validateCartPayload(cart);
-    if (!validation.is_valid) {
-      console.log("cart validation failed");
-      throw new Error("Cart validation failed");
-    }
-
-    // Create order
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        buyer_id: cart.user_id,
-        seller_id: cart.store?.user_id,
-        store_id: cart.store_id,
-        delivery_address_id:
-          request.delivery_address_id || cart.delivery_address_id,
-        subtotal: cart.subtotal,
-        delivery_fee: cart.delivery_fee,
-        tax_amount: cart.tax_amount,
-        total_amount: cart.total_amount,
-        custom_instructions:
-          request.custom_instructions || cart.custom_instructions,
-        order_status: 0, // INITIATED
-      })
-      .select()
-      .single();
-
-    if (orderError) {
-      console.log("orders error is : ", orderError);
-      throw new Error(orderError.message);
-    }
-
-    // Create order items
-    const orderItems = (cart.items || []).map((item) => ({
-      order_id: order.id,
-      product_id: item.product_id,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-    }));
-
-    const { error: itemsError } = await supabase
-      .from("order_items")
-      .insert(orderItems);
-
-    if (itemsError) {
-      console.log("items error: ", itemsError);
-      throw new Error(itemsError.message);
-    }
-
-    console.log("marking cart as converted");
-    // Mark cart as converted
-    await supabase
+    // Persist checkout details on the cart first (no read needed)
+    const { error: updateError } = await supabase
       .from("cart_baskets")
-      .update({ status: 2 }) // CONVERTED_TO_ORDER
+      .update({
+        delivery_address_id: request.delivery_address_id,
+        custom_instructions: request.custom_instructions,
+        last_activity_at: new Date().toISOString(),
+      })
       .eq("id", request.cart_id);
 
-    console.log("marked cart as converted");
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
 
-    return {
-      order_id: order.id,
-      total_amount: order.total_amount,
-      estimated_delivery_time: order.estimated_delivery_time,
-    };
+    // Atomic conversion: validation, order + items creation and cart
+    // status update all happen inside one database transaction
+    const { data, error } = await supabase.rpc("convert_cart_to_order_atomic", {
+      p_cart_id: request.cart_id,
+      p_delivery_address_id: request.delivery_address_id ?? null,
+      p_custom_instructions: request.custom_instructions ?? null,
+    });
+
+    if (error) {
+      console.log("convert cart to order error:", error);
+      throw new Error(error.message);
+    }
+
+    return data as ConvertCartToOrderResponse;
   }
 
   /**
