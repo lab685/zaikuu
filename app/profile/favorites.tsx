@@ -72,7 +72,12 @@ export default function FavoritesScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await removeFavoriteMutation.mutateAsync(favorite.id);
+              await removeFavoriteMutation.mutateAsync({
+                favoriteId: favorite.id,
+                userId: favorite.user_id,
+                storeId: favorite.store_id ?? undefined,
+                productId: favorite.product_id ?? undefined,
+              });
               showSuccessToast("Success", "Removed from favorites!");
             } catch {
               showErrorToast("Error", "Failed to remove favorite");

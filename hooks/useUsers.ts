@@ -153,12 +153,26 @@ export function useAddFavorite() {
       data: CreateFavoriteRequest;
     }) => usersClient.addFavorite(userId, data),
     onSuccess: (data) => {
-      // Only refetch favorites-related queries (check + lists).
-      // Product/store listings don't embed favorite state, so there is
-      // nothing else to invalidate - avoids a storm of refetches.
+      // Write the result directly into the affected item's check cache
+      // instead of invalidating - invalidating would refetch the check
+      // query of every favoritable item on screen
+      queryClient.setQueryData(
+        [
+          "users",
+          data.user_id,
+          "favorites",
+          "check",
+          {
+            storeId: data.store_id ?? undefined,
+            productId: data.product_id ?? undefined,
+          },
+        ],
+        { is_favorited: true, favorite_id: data.id }
+      );
+      // Refresh the favorites *list* only (exact match avoids touching checks)
       queryClient.invalidateQueries({
-        predicate: (query) =>
-          query.queryKey[0] === "users" && query.queryKey[2] === "favorites",
+        queryKey: ["users", data.user_id, "favorites"],
+        exact: true,
       });
     },
   });
@@ -168,12 +182,31 @@ export function useRemoveFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (favoriteId: string) => usersClient.removeFavorite(favoriteId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        predicate: (query) =>
-          query.queryKey[0] === "users" && query.queryKey[2] === "favorites",
-      });
+    mutationFn: ({
+      favoriteId,
+    }: {
+      favoriteId: string;
+      userId?: string;
+      storeId?: string;
+      productId?: string;
+    }) => usersClient.removeFavorite(favoriteId),
+    onSuccess: (_, { userId, storeId, productId }) => {
+      if (userId && (storeId || productId)) {
+        queryClient.setQueryData(
+          ["users", userId, "favorites", "check", { storeId, productId }],
+          null
+        );
+        queryClient.invalidateQueries({
+          queryKey: ["users", userId, "favorites"],
+          exact: true,
+        });
+      } else {
+        // Fallback when item details aren't available
+        queryClient.invalidateQueries({
+          predicate: (query) =>
+            query.queryKey[0] === "users" && query.queryKey[2] === "favorites",
+        });
+      }
     },
   });
 }

@@ -65,7 +65,12 @@ export function FavoriteButton({
 
     try {
       if (isFavorited?.is_favorited && isFavorited?.favorite_id) {
-        await removeFavoriteMutation.mutateAsync(isFavorited.favorite_id);
+        await removeFavoriteMutation.mutateAsync({
+          favoriteId: isFavorited.favorite_id,
+          userId: user.user_id,
+          storeId,
+          productId,
+        });
         showSuccessToast("Removed", "Removed from favorites");
       } else {
         // Create data object with only the required fields

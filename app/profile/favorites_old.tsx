@@ -9,7 +9,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  RefreshControl,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type FavoriteTab = "stores" | "products";
@@ -23,9 +30,11 @@ export default function FavoritesScreen() {
   const [activeTab, setActiveTab] = useState<FavoriteTab>("stores");
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: favorites = [], isLoading, refetch } = useUserFavorites(
-    user?.user_id || ""
-  );
+  const {
+    data: favorites = [],
+    isLoading,
+    refetch,
+  } = useUserFavorites(user?.user_id || "");
   const removeFavoriteMutation = useRemoveFavorite();
 
   const onRefresh = async () => {
@@ -50,7 +59,12 @@ export default function FavoritesScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await removeFavoriteMutation.mutateAsync(favorite.id);
+              await removeFavoriteMutation.mutateAsync({
+                favoriteId: favorite.id,
+                userId: favorite.user_id,
+                storeId: favorite.store_id ?? undefined,
+                productId: favorite.product_id ?? undefined,
+              });
               showSuccessToast("Success", "Removed from favorites!");
             } catch (error) {
               showErrorToast("Error", "Failed to remove favorite");
@@ -127,7 +141,12 @@ export default function FavoritesScreen() {
               )}
               {item.store?.delivery_time && (
                 <View className="flex-row items-center">
-                  <Ionicons name="time-outline" size={16} color={colors.text} style={{ opacity: 0.6 }} />
+                  <Ionicons
+                    name="time-outline"
+                    size={16}
+                    color={colors.text}
+                    style={{ opacity: 0.6 }}
+                  />
                   <ThemedText className="text-sm ml-1 opacity-60">
                     {item.store.delivery_time} min
                   </ThemedText>
@@ -238,7 +257,8 @@ export default function FavoritesScreen() {
             onPress={() => setActiveTab("stores")}
             className="flex-1 py-3 rounded-xl"
             style={{
-              backgroundColor: activeTab === "stores" ? colors.primary : "transparent",
+              backgroundColor:
+                activeTab === "stores" ? colors.primary : "transparent",
             }}
           >
             <ThemedText
@@ -255,7 +275,8 @@ export default function FavoritesScreen() {
             onPress={() => setActiveTab("products")}
             className="flex-1 py-3 rounded-xl"
             style={{
-              backgroundColor: activeTab === "products" ? colors.primary : "transparent",
+              backgroundColor:
+                activeTab === "products" ? colors.primary : "transparent",
             }}
           >
             <ThemedText
@@ -274,14 +295,21 @@ export default function FavoritesScreen() {
           {isLoading ? (
             <View className="flex-1 justify-center items-center">
               <ActivityIndicator size="large" color={colors.primary} />
-              <ThemedText className="mt-4 opacity-70">Loading favorites...</ThemedText>
+              <ThemedText className="mt-4 opacity-70">
+                Loading favorites...
+              </ThemedText>
             </View>
           ) : (
             <>
               {activeTab === "stores" ? (
                 storeFavorites.length === 0 ? (
                   <View className="flex-1 justify-center items-center px-8">
-                    <Ionicons name="storefront-outline" size={64} color={colors.text} style={{ opacity: 0.3 }} />
+                    <Ionicons
+                      name="storefront-outline"
+                      size={64}
+                      color={colors.text}
+                      style={{ opacity: 0.3 }}
+                    />
                     <ThemedText className="text-center opacity-70 mb-2 mt-4 text-lg font-semibold">
                       No favorite stores yet
                     </ThemedText>
@@ -317,7 +345,12 @@ export default function FavoritesScreen() {
                 )
               ) : productFavorites.length === 0 ? (
                 <View className="flex-1 justify-center items-center px-8">
-                  <Ionicons name="cube-outline" size={64} color={colors.text} style={{ opacity: 0.3 }} />
+                  <Ionicons
+                    name="cube-outline"
+                    size={64}
+                    color={colors.text}
+                    style={{ opacity: 0.3 }}
+                  />
                   <ThemedText className="text-center opacity-70 mb-2 mt-4 text-lg font-semibold">
                     No favorite products yet
                   </ThemedText>

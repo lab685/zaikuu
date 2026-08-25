@@ -430,6 +430,7 @@ export function useProductInCart(
   return {
     isInCart: Boolean(cartItem),
     cartItemId: cartItem?.id,
+    quantity: cartItem?.quantity ?? 0,
     cartId: firstCartId,
   };
 }

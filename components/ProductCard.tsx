@@ -1,8 +1,13 @@
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
-import { useProductInCart, useRemoveCartItem } from "@/hooks/useCart";
+import {
+  useProductInCart,
+  useRemoveCartItem,
+  useUpdateCartItem,
+} from "@/hooks/useCart";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Product, ProductWithStore } from "@/models/productsModels";
+import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
@@ -42,10 +47,15 @@ export function ProductCard({
   const userId = currentUser?.user?.user_id;
 
   // Check if this specific product is in cart
-  const { isInCart, cartItemId } = useProductInCart(userId, product.id);
+  const {
+    isInCart,
+    cartItemId,
+    quantity: cartQuantity,
+  } = useProductInCart(userId, product.id);
 
-  // Hook to remove from cart
+  // Cart item mutations for the quantity stepper
   const removeFromCart = useRemoveCartItem();
+  const updateCartItem = useUpdateCartItem();
 
   const images =
     product.product_images && product.product_images.length > 0
@@ -86,7 +96,41 @@ export function ProductCard({
     }
   };
 
-  const cartBusy = removeFromCart.isPending || addToCartDisabled;
+  const handleIncreaseQuantity = async () => {
+    if (!cartItemId || addToCartDisabled) return;
+
+    try {
+      await updateCartItem.mutateAsync({
+        itemId: cartItemId,
+        request: { quantity: cartQuantity + 1 },
+      });
+    } catch (error) {
+      console.error("Error updating cart:", error);
+      showErrorToast("Error", "Failed to update quantity");
+    }
+  };
+
+  const handleDecreaseQuantity = () => {
+    if (!cartItemId || addToCartDisabled) return;
+
+    if (cartQuantity <= 1) {
+      // Removing the last item takes it out of the cart
+      removeFromCart.mutate(cartItemId);
+    } else {
+      updateCartItem.mutate(
+        { itemId: cartItemId, request: { quantity: cartQuantity - 1 } },
+        {
+          onError: (error) => {
+            console.error("Error updating cart:", error);
+            showErrorToast("Error", "Failed to update quantity");
+          },
+        }
+      );
+    }
+  };
+
+  const cartBusy =
+    removeFromCart.isPending || updateCartItem.isPending || addToCartDisabled;
   const hasRating =
     typeof product.average_rating === "number" &&
     (product as Product).average_rating > 0;
@@ -213,34 +257,66 @@ export function ProductCard({
                 ₹{product.discounted_price ?? product.price}
               </ThemedText>
 
-              {onAddToCart && product.is_available && (
-                <TouchableOpacity
-                  onPress={handleCartAction}
-                  className={`ml-2 flex-row items-center rounded-full px-3 py-1.5 ${
-                    isInCart ? "bg-green-500" : ""
-                  }`}
-                  style={
-                    isInCart ? undefined : { backgroundColor: colors.primary }
-                  }
-                  activeOpacity={0.8}
-                  disabled={cartBusy}
-                >
-                  {cartBusy ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name={isInCart ? "checkmark" : "add"}
-                        size={16}
-                        color="#FFFFFF"
-                      />
-                      <Text className="text-white text-xs font-semibold ml-1">
-                        {isInCart ? "Added" : "Add"}
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              )}
+              {onAddToCart &&
+                product.is_available &&
+                (isInCart ? (
+                  // Quantity stepper (mirrors the product details page)
+                  <View
+                    className="ml-2 flex-row items-center rounded-full border"
+                    style={{ borderColor: colors.primary }}
+                  >
+                    <TouchableOpacity
+                      onPress={handleDecreaseQuantity}
+                      className="p-1.5"
+                      activeOpacity={0.7}
+                      disabled={cartBusy}
+                    >
+                      {cartBusy ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.primary}
+                        />
+                      ) : (
+                        <Ionicons
+                          name="remove"
+                          size={16}
+                          color={colors.primary}
+                        />
+                      )}
+                    </TouchableOpacity>
+
+                    <Text
+                      className="min-w-[18px] text-center text-sm font-semibold"
+                      style={{ color: colors.primary }}
+                    >
+                      {cartQuantity}
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={handleIncreaseQuantity}
+                      className="p-1.5"
+                      activeOpacity={0.7}
+                      disabled={cartBusy}
+                    >
+                      <Ionicons name="add" size={16} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  // Cart icon button
+                  <TouchableOpacity
+                    onPress={handleCartAction}
+                    className="ml-2 rounded-full p-2"
+                    style={{ backgroundColor: colors.primary + "15" }}
+                    activeOpacity={0.8}
+                    disabled={addToCartDisabled}
+                  >
+                    <Ionicons
+                      name="cart-outline"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </TouchableOpacity>
+                ))}
             </View>
           </View>
         </ThemedView>
