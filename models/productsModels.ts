@@ -1,5 +1,20 @@
 import { ProductCategoryEnum } from "./enums";
 
+/** Optional add-on shown on the product detail page (products.customizations) */
+export interface ProductCustomization {
+  name: string;
+  /** Extra price in ₹ added when selected */
+  price?: number;
+}
+
+/** products.nutritional_info */
+export interface ProductNutritionalInfo {
+  calories?: number;
+  protein?: string;
+  carbs?: string;
+  fat?: string;
+}
+
 export interface Product {
   id: string;
   store_id: string;
@@ -18,6 +33,11 @@ export interface Product {
   is_promoted: boolean;
   is_available: boolean;
   is_active: boolean;
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
   created_at: string;
   updated_at: string;
 }
@@ -41,6 +61,11 @@ export interface CreateProductRequest {
   discount_percentage?: number;
   is_promoted?: boolean;
   product_images?: string[];
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
 }
 
 export interface UpdateProductRequest {
@@ -53,6 +78,11 @@ export interface UpdateProductRequest {
   is_available?: boolean;
   is_active?: boolean;
   product_images?: string[];
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
 }
 
 export interface ProductSearchFilters {

@@ -1,7 +1,9 @@
 import { ProductForm } from "@/components/ProductForm";
+import { SearchBar } from "@/components/SearchBar";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useCurrentUser } from "@/hooks";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   useBulkDeleteProducts,
   useBulkUpdateAvailability,
@@ -31,7 +33,6 @@ import {
   ScrollView,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -97,13 +98,21 @@ export default function VendorMenu() {
     discount_percentage: "0",
     is_promoted: false,
     product_images: [],
+    ingredients: "",
+    allergens: "",
+    preparation_time: "",
+    nutritional_info: { calories: "", protein: "", carbs: "", fat: "" },
+    customizations: [],
   });
+
+  // Debounce the search input so filtering doesn't run on every keystroke
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
 
   // Filter products based on search and category
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name
       .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+      .includes(debouncedSearch.toLowerCase());
     const matchesCategory =
       filterCategory === null || product.category === filterCategory;
     return matchesSearch && matchesCategory;
@@ -131,8 +140,56 @@ export default function VendorMenu() {
       discount_percentage: "0",
       is_promoted: false,
       product_images: [],
+      ingredients: "",
+      allergens: "",
+      preparation_time: "",
+      nutritional_info: { calories: "", protein: "", carbs: "", fat: "" },
+      customizations: [],
     });
     setEditingProduct(null);
+  };
+
+  // Map form strings into the DB shapes (empty values become undefined so
+  // existing data isn't wiped on edit)
+  const buildDetailFields = () => {
+    const ingredients = formData.ingredients
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const allergens = formData.allergens
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const customizations = formData.customizations
+      .filter((c) => c.name.trim())
+      .map((c) => ({
+        name: c.name.trim(),
+        ...(c.price && !isNaN(parseFloat(c.price))
+          ? { price: parseFloat(c.price) }
+          : {}),
+      }));
+
+    const nutrition = {
+      ...(formData.nutritional_info.calories
+        ? { calories: parseInt(formData.nutritional_info.calories, 10) }
+        : {}),
+      protein: formData.nutritional_info.protein || undefined,
+      carbs: formData.nutritional_info.carbs || undefined,
+      fat: formData.nutritional_info.fat || undefined,
+    };
+    const hasNutrition = Object.values(nutrition).some((v) => v !== undefined);
+
+    return {
+      ...(ingredients.length > 0 ? { ingredients } : { ingredients: [] }),
+      ...(allergens.length > 0 ? { allergens } : { allergens: [] }),
+      ...(customizations.length > 0
+        ? { customizations }
+        : { customizations: [] }),
+      ...(hasNutrition ? { nutritional_info: nutrition } : {}),
+      ...(formData.preparation_time.trim()
+        ? { preparation_time: formData.preparation_time.trim() }
+        : {}),
+    };
   };
 
   const handleSubmit = async () => {
@@ -185,6 +242,7 @@ export default function VendorMenu() {
             discount_percentage: discountPercentage,
             is_promoted: formData.is_promoted,
             product_images: uploadedImages,
+            ...buildDetailFields(),
           },
         });
         showSuccessToast("Success", "Product updated successfully");
@@ -202,7 +260,10 @@ export default function VendorMenu() {
         // Create product first
         const newProduct = await createProductMutation({
           storeId: store.id,
-          data: productData,
+          data: {
+            ...productData,
+            ...buildDetailFields(),
+          },
         });
 
         // If there are images, upload them and update the product
@@ -250,6 +311,23 @@ export default function VendorMenu() {
       discount_percentage: product.discount_percentage.toString(),
       is_promoted: product.is_promoted,
       product_images: product.product_images || [],
+      ingredients: (product.ingredients || []).join(", "),
+      allergens: (product.allergens || []).join(", "),
+      preparation_time: product.preparation_time || "",
+      nutritional_info: {
+        calories:
+          product.nutritional_info?.calories !== undefined &&
+          product.nutritional_info?.calories !== null
+            ? String(product.nutritional_info.calories)
+            : "",
+        protein: product.nutritional_info?.protein || "",
+        carbs: product.nutritional_info?.carbs || "",
+        fat: product.nutritional_info?.fat || "",
+      },
+      customizations: (product.customizations || []).map((c: any) => ({
+        name: c.name || "",
+        price: c.price !== undefined && c.price !== null ? String(c.price) : "",
+      })),
     });
     setShowAddModal(true);
   };
@@ -613,15 +691,12 @@ export default function VendorMenu() {
             </View> */}
 
           <View className="flex-row items-center mb-4">
-            <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
-              <Ionicons name="search-outline" size={20} color={"white"} />
-              <TextInput
-                className="flex-1 ml-2 text-base"
-                // style={{ color: textColor }}
-                placeholder="Search orders, customers, products..."
-                // placeholderTextColor={textColor + "80"}
+            <View className="flex-1">
+              <SearchBar
                 value={searchQuery}
                 onChangeText={setSearchQuery}
+                placeholder="Search products..."
+                debounceMs={300}
               />
             </View>
             <TouchableOpacity

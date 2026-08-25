@@ -134,7 +134,28 @@ export class ProductsClient {
       .from("products")
       .select(
         `
-        *,
+        id,
+        store_id,
+        name,
+        description,
+        category,
+        product_images,
+        price,
+        discount_percentage,
+        discounted_price,
+        trending_score,
+        average_rating,
+        total_reviews,
+        is_promoted,
+        is_available,
+        is_active,
+        ingredients,
+        allergens,
+        customizations,
+        nutritional_info,
+        preparation_time,
+        created_at,
+        updated_at,
         store:stores!products_store_id_fkey(
           id,
           name,
@@ -155,18 +176,19 @@ export class ProductsClient {
     // Check if favorited by current user
     let is_favorited = false;
     if (userId) {
+      // maybeSingle() avoids a PGRST116/406 when no row exists
       const { data: favorite } = await supabase
         .from("user_favorites")
         .select("id")
         .eq("user_id", userId)
         .eq("product_id", productId)
-        .single();
+        .maybeSingle();
 
       is_favorited = !!favorite;
     }
 
     return {
-      ...data,
+      ...(data as unknown as ProductWithStore),
       is_favorited,
     };
   }
@@ -237,7 +259,32 @@ export class ProductsClient {
   async getProductsByStore(storeId: string): Promise<Product[]> {
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select(
+        `
+        id,
+        store_id,
+        name,
+        description,
+        category,
+        product_images,
+        price,
+        discount_percentage,
+        discounted_price,
+        trending_score,
+        average_rating,
+        total_reviews,
+        is_promoted,
+        is_available,
+        is_active,
+        ingredients,
+        allergens,
+        customizations,
+        nutritional_info,
+        preparation_time,
+        created_at,
+        updated_at
+      `
+      )
       .eq("store_id", storeId)
       .eq("is_active", true)
       .order("created_at", { ascending: false });
@@ -246,7 +293,7 @@ export class ProductsClient {
       throw new Error(error.message);
     }
 
-    return data || [];
+    return (data || []) as unknown as Product[];
   }
 
   /**

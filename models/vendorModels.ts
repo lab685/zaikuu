@@ -62,8 +62,21 @@ export interface ProductFormData {
   category: number;
   price: string;
   discount_percentage: string;
-  is_available: boolean;
+  is_available?: boolean;
   is_promoted: boolean;
+  product_images: string[];
+  /** Comma-separated ingredient names */
+  ingredients: string;
+  /** Comma-separated allergen names */
+  allergens: string;
+  preparation_time: string;
+  nutritional_info: {
+    calories: string;
+    protein: string;
+    carbs: string;
+    fat: string;
+  };
+  customizations: { name: string; price: string }[];
 }
 
 // Vendor detail view interfaces

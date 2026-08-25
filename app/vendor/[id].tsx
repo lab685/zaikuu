@@ -2,6 +2,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { VendorProductListItem } from "@/components/VendorProductListItem";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import {
@@ -335,130 +336,17 @@ export default function VendorDetailScreen() {
   };
 
   const renderProductItem = ({ item: product }: { item: Product }) => (
-    <View className="mb-4">
-      <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
-        <View className="flex-row">
-          <Image
-            source={{
-              uri:
-                product.product_images && product.product_images.length > 0
-                  ? product.product_images[0]
-                  : "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&h=200&fit=crop",
-            }}
-            style={{ width: 100, height: 100 }}
-            contentFit="cover"
-          />
-
-          <View className="flex-1 p-4">
-            <View className="flex-row justify-between items-start mb-2">
-              <View className="flex-1">
-                <ThemedText type="defaultSemiBold" className="mb-1">
-                  {product.name}
-                </ThemedText>
-                <ThemedText className="text-sm opacity-70 mb-2">
-                  {product.description}
-                </ThemedText>
-
-                <View className="flex-row items-center">
-                  {product.discount_percentage &&
-                  product.discount_percentage > 0 ? (
-                    <View className="flex-row items-center">
-                      <ThemedText className="text-sm line-through opacity-60 mr-2">
-                        ₹{product.price}
-                      </ThemedText>
-                      <ThemedText
-                        type="defaultSemiBold"
-                        style={{ color: colors.primary }}
-                      >
-                        ₹{product.discounted_price}
-                      </ThemedText>
-                      <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
-                        <ThemedText className="text-green-600 dark:text-green-400 text-xs font-medium">
-                          {product.discount_percentage}% OFF
-                        </ThemedText>
-                      </View>
-                    </View>
-                  ) : (
-                    <ThemedText
-                      type="defaultSemiBold"
-                      style={{ color: colors.primary }}
-                    >
-                      ₹{product.price}
-                    </ThemedText>
-                  )}
-                </View>
-              </View>
-
-              {(() => {
-                const cartItem = productCartMap.get(product.id);
-
-                if (cartItem) {
-                  // Show quantity controls
-                  return (
-                    <View className="flex-row items-center bg-primary-500 rounded-xl overflow-hidden">
-                      <TouchableOpacity
-                        onPress={() =>
-                          handleDecreaseQuantity(
-                            cartItem.itemId,
-                            cartItem.quantity
-                          )
-                        }
-                        className="px-3 py-2"
-                      >
-                        <Ionicons name="remove" size={18} color="white" />
-                      </TouchableOpacity>
-                      <ThemedText className="text-white font-semibold text-sm min-w-[24px] text-center">
-                        {cartItem.quantity}
-                      </ThemedText>
-                      <TouchableOpacity
-                        onPress={() =>
-                          handleIncreaseQuantity(
-                            cartItem.itemId,
-                            cartItem.quantity
-                          )
-                        }
-                        className="px-3 py-2"
-                      >
-                        <Ionicons name="add" size={18} color="white" />
-                      </TouchableOpacity>
-                    </View>
-                  );
-                }
-
-                // Show Add button
-                return (
-                  <TouchableOpacity
-                    onPress={() => handleAddToCart(product)}
-                    disabled={!product.is_available}
-                    className={`px-4 py-2 rounded-xl ${
-                      product.is_available
-                        ? "bg-primary-500"
-                        : "bg-gray-300 dark:bg-gray-600"
-                    }`}
-                  >
-                    <ThemedText
-                      className={`font-medium text-sm ${
-                        product.is_available ? "text-white" : "text-gray-500"
-                      }`}
-                    >
-                      {product.is_available ? "Add" : "N/A"}
-                    </ThemedText>
-                  </TouchableOpacity>
-                );
-              })()}
-            </View>
-
-            {!product.is_available && (
-              <View className="bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded-lg">
-                <ThemedText className="text-red-600 dark:text-red-400 text-xs">
-                  Currently unavailable
-                </ThemedText>
-              </View>
-            )}
-          </View>
-        </View>
-      </ThemedView>
-    </View>
+    <VendorProductListItem
+      product={product}
+      cartItem={productCartMap.get(product.id)}
+      onAddToCart={handleAddToCart}
+      onIncreaseQuantity={(cartItem) =>
+        handleIncreaseQuantity(cartItem.itemId, cartItem.quantity)
+      }
+      onDecreaseQuantity={(cartItem) =>
+        handleDecreaseQuantity(cartItem.itemId, cartItem.quantity)
+      }
+    />
   );
 
   // Loading state

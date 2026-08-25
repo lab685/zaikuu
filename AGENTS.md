@@ -16,8 +16,10 @@ ZaiKuu — multi-vendor marketplace app (student + vendor roles) built with Expo
 
 ## Environment
 
-- `.env` (gitignored) must define `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` — startup throws without them (`utils/supabase.ts`). `EXPO_PUBLIC_SESSION_EXPIRY_DAYS` also used. `envDeepanshu` at repo root is a committed copy of these values.
-- Client-visible env vars must use the `EXPO_PUBLIC_` prefix; changes require restarting the dev server.
+- Supabase environment selection lives in `config/database.ts` — flip `ACTIVE_DB_ENV` between `"local"` / `"prod"` (one line, Metro hot-reloads the running app). EAS builds override it via `EXPO_PUBLIC_ACTIVE_ENV` set per-profile in `eas.json` (development=local, preview/production=prod).
+- `EXPO_PUBLIC_SESSION_EXPIRY_DAYS` is defined in `.env`. Client-visible env vars must use the `EXPO_PUBLIC_` prefix; changes require restarting the dev server.
+- Local dev DB: `npx supabase start` → API `127.0.0.1:54321`, Studio `127.0.0.1:54323`, Mailpit `127.0.0.1:54324`.
+- A device/EAS build cannot reach `127.0.0.1` — to test against your local DB from a phone, replace the local URL in `config/database.ts` with your PC's LAN IP and stay on the same Wi-Fi.
 - `google-services.json` (gitignored) is resolved by `app.config.js`: `GOOGLE_SERVICES_JSON` env var → repo root → `android/app/`.
 - `android/` and `ios/` are gitignored local prebuild output; don't commit them.
 

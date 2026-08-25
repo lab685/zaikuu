@@ -278,11 +278,16 @@ export class ChatClient {
       throw new Error(uploadError.message);
     }
 
-    const { data } = supabase.storage
+    // Bucket is private — members-only access via signed URLs
+    const { data, error: signError } = await supabase.storage
       .from("chat-images")
-      .getPublicUrl(fileName);
+      .createSignedUrl(fileName, 60 * 60 * 24 * 7);
 
-    return data.publicUrl;
+    if (signError) {
+      throw new Error(signError.message);
+    }
+
+    return data.signedUrl;
   }
 
   /**

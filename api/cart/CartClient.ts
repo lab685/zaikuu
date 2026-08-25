@@ -186,22 +186,49 @@ export class CartClient {
     if (!product.is_available || !product.is_active) {
       throw new Error("Product is not available");
     }
-    // Add or update item in cart
-    const { error: itemError } = await supabase
+
+    // If the product already exists in this cart (unique index on
+    // cart_id + product_id), increment its quantity instead of failing
+    // with a duplicate-key error
+    const { data: existingItem } = await supabase
       .from("cart_items")
-      .upsert({
+      .select("id, quantity")
+      .eq("cart_id", cartId)
+      .eq("product_id", request.product_id)
+      .maybeSingle();
+
+    if (existingItem) {
+      const { error: updateError } = await supabase
+        .from("cart_items")
+        .update({
+          quantity: existingItem.quantity + request.quantity,
+          unit_price: product.price,
+          discounted_price: product.discounted_price,
+          ...(request.special_instructions !== undefined
+            ? { special_instructions: request.special_instructions }
+            : {}),
+        })
+        .eq("id", existingItem.id);
+
+      if (updateError) {
+        console.log("cart item update error is: ", updateError);
+        throw new Error(updateError.message);
+      }
+    } else {
+      // Add item to cart
+      const { error: itemError } = await supabase.from("cart_items").insert({
         cart_id: cartId,
         product_id: request.product_id,
         quantity: request.quantity,
         unit_price: product.price,
         discounted_price: product.discounted_price,
         special_instructions: request.special_instructions,
-      })
-      .select();
+      });
 
-    if (itemError) {
-      console.log("cart adding error is: ", itemError);
-      throw new Error(itemError.message);
+      if (itemError) {
+        console.log("cart adding error is: ", itemError);
+        throw new Error(itemError.message);
+      }
     }
 
     // Return updated cart

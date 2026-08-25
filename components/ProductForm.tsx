@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ProductFormData as VendorProductFormData } from "@/models/vendorModels";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -20,15 +21,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ImagePickerSheet } from "./ImagePickerSheet";
 import { ProductCategoryEnum } from "@/models/enums";
 
-interface ProductFormData {
-  name: string;
-  description: string;
-  category: ProductCategoryEnum;
-  price: string;
-  discount_percentage: string;
-  is_promoted: boolean;
-  product_images: string[];
-}
+// Shared form state shape (vendorModels) plus the image list handled here
+type ProductFormData = VendorProductFormData;
 
 interface ProductFormProps {
   formData: ProductFormData;
@@ -314,6 +308,152 @@ export function ProductForm({
                 trackColor={{ false: "#767577", true: "#FFB74D" }}
                 thumbColor={formData.is_promoted ? "#E65100" : "#f4f3f4"}
               />
+            </View>
+
+            {/* Preparation Time */}
+            <View className="mb-4">
+              <ThemedText className="text-sm font-medium mb-2">
+                Preparation Time
+              </ThemedText>
+              <TextInput
+                value={formData.preparation_time}
+                onChangeText={(text) =>
+                  updateFormData("preparation_time", text)
+                }
+                placeholder="e.g. 15-20 minutes"
+                className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
+                placeholderTextColor="#666"
+              />
+            </View>
+
+            {/* Ingredients */}
+            <View className="mb-4">
+              <ThemedText className="text-sm font-medium mb-2">
+                Ingredients
+              </ThemedText>
+              <TextInput
+                value={formData.ingredients}
+                onChangeText={(text) => updateFormData("ingredients", text)}
+                placeholder="Comma separated, e.g. Potatoes, Peas, Spices"
+                multiline
+                className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
+                placeholderTextColor="#666"
+              />
+            </View>
+
+            {/* Allergens */}
+            <View className="mb-4">
+              <ThemedText className="text-sm font-medium mb-2">
+                Allergens
+              </ThemedText>
+              <TextInput
+                value={formData.allergens}
+                onChangeText={(text) => updateFormData("allergens", text)}
+                placeholder="Comma separated, e.g. Gluten, Nuts, Dairy"
+                multiline
+                className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
+                placeholderTextColor="#666"
+              />
+            </View>
+
+            {/* Nutritional Info */}
+            <View className="mb-4">
+              <ThemedText className="text-sm font-medium mb-2">
+                Nutritional Information
+              </ThemedText>
+              <View className="flex-row flex-wrap justify-between">
+                {(
+                  [
+                    ["calories", "Calories (kcal)"],
+                    ["protein", "Protein (e.g. 4g)"],
+                    ["carbs", "Carbs (e.g. 20g)"],
+                    ["fat", "Fat (e.g. 6g)"],
+                  ] as const
+                ).map(([field, placeholder], idx) => (
+                  <TextInput
+                    key={field}
+                    value={formData.nutritional_info[field]}
+                    onChangeText={(text) =>
+                      updateFormData("nutritional_info", {
+                        ...formData.nutritional_info,
+                        [field]: text,
+                      })
+                    }
+                    placeholder={placeholder}
+                    keyboardType={field === "calories" ? "numeric" : "default"}
+                    className={`bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white mb-2 ${
+                      idx % 2 === 0 ? "w-[48%]" : "w-[50%]"
+                    }`}
+                    placeholderTextColor="#666"
+                  />
+                ))}
+              </View>
+            </View>
+
+            {/* Customizations */}
+            <View className="mb-6">
+              <View className="flex-row items-center justify-between mb-2">
+                <ThemedText className="text-sm font-medium">
+                  Customizations / Add-ons
+                </ThemedText>
+                <TouchableOpacity
+                  onPress={() =>
+                    updateFormData("customizations", [
+                      ...formData.customizations,
+                      { name: "", price: "" },
+                    ])
+                  }
+                  className="flex-row items-center bg-orange-500 px-3 py-1.5 rounded-full"
+                >
+                  <Ionicons name="add" size={14} color="white" />
+                  <Text className="text-white text-xs font-medium ml-1">
+                    Add
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {formData.customizations.length === 0 && (
+                <ThemedText className="text-xs text-gray-600 dark:text-gray-400">
+                  Optional extras customers can pick, e.g. Extra Cheese +₹20
+                </ThemedText>
+              )}
+              {formData.customizations.map((customization, index) => (
+                <View key={index} className="flex-row items-center mb-2">
+                  <TextInput
+                    value={customization.name}
+                    onChangeText={(text) => {
+                      const next = [...formData.customizations];
+                      next[index] = { ...next[index], name: text };
+                      updateFormData("customizations", next);
+                    }}
+                    placeholder="Name (e.g. Extra Spicy)"
+                    className="flex-1 bg-gray-100 dark:bg-gray-700 px-3 py-2.5 rounded-lg text-gray-900 dark:text-white mr-2"
+                    placeholderTextColor="#666"
+                  />
+                  <TextInput
+                    value={customization.price}
+                    onChangeText={(text) => {
+                      const next = [...formData.customizations];
+                      next[index] = { ...next[index], price: text };
+                      updateFormData("customizations", next);
+                    }}
+                    placeholder="+₹0"
+                    keyboardType="numeric"
+                    className="w-20 bg-gray-100 dark:bg-gray-700 px-3 py-2.5 rounded-lg text-gray-900 dark:text-white mr-2"
+                    placeholderTextColor="#666"
+                  />
+                  <TouchableOpacity
+                    onPress={() =>
+                      updateFormData(
+                        "customizations",
+                        formData.customizations.filter((_, i) => i !== index)
+                      )
+                    }
+                    className="p-2"
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              ))}
             </View>
 
             {/* Submit Button */}

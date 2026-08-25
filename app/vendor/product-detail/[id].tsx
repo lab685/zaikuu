@@ -9,6 +9,7 @@ import {
 } from "@/hooks/useProducts";
 import { useCurrentUser } from "@/hooks";
 import { ProductCategoryEnum, ProductCategoryLabels } from "@/models/enums";
+import { ProductFormData } from "@/models/vendorModels";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,16 +27,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface ProductFormData {
-  name: string;
-  description: string;
-  category: ProductCategoryEnum;
-  price: string;
-  discount_percentage: string;
-  is_promoted: boolean;
-  product_images: string[];
-}
 
 export default function VendorProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,6 +48,11 @@ export default function VendorProductDetail() {
     discount_percentage: "0",
     is_promoted: false,
     product_images: [],
+    ingredients: "",
+    allergens: "",
+    preparation_time: "",
+    nutritional_info: { calories: "", protein: "", carbs: "", fat: "" },
+    customizations: [],
   });
 
   const startEdit = () => {
@@ -69,6 +65,23 @@ export default function VendorProductDetail() {
       discount_percentage: product.discount_percentage.toString(),
       is_promoted: product.is_promoted,
       product_images: product.product_images || [],
+      ingredients: (product.ingredients || []).join(", "),
+      allergens: (product.allergens || []).join(", "),
+      preparation_time: product.preparation_time || "",
+      nutritional_info: {
+        calories:
+          product.nutritional_info?.calories !== undefined &&
+          product.nutritional_info?.calories !== null
+            ? String(product.nutritional_info.calories)
+            : "",
+        protein: product.nutritional_info?.protein || "",
+        carbs: product.nutritional_info?.carbs || "",
+        fat: product.nutritional_info?.fat || "",
+      },
+      customizations: (product.customizations || []).map((c) => ({
+        name: c.name || "",
+        price: c.price !== undefined && c.price !== null ? String(c.price) : "",
+      })),
     });
     setShowEditModal(true);
   };
@@ -117,6 +130,40 @@ export default function VendorProductDetail() {
           discount_percentage: discountPercentage,
           is_promoted: formData.is_promoted,
           product_images: uploadedImages,
+          ingredients: formData.ingredients
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          allergens: formData.allergens
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          customizations: formData.customizations
+            .filter((c) => c.name.trim())
+            .map((c) => ({
+              name: c.name.trim(),
+              ...(c.price && !isNaN(parseFloat(c.price))
+                ? { price: parseFloat(c.price) }
+                : {}),
+            })),
+          nutritional_info: Object.values(formData.nutritional_info).some(
+            (v) => v
+          )
+            ? {
+                ...(formData.nutritional_info.calories
+                  ? {
+                      calories: parseInt(
+                        formData.nutritional_info.calories,
+                        10
+                      ),
+                    }
+                  : {}),
+                protein: formData.nutritional_info.protein || undefined,
+                carbs: formData.nutritional_info.carbs || undefined,
+                fat: formData.nutritional_info.fat || undefined,
+              }
+            : null,
+          preparation_time: formData.preparation_time.trim() || undefined,
         },
       });
       showSuccessToast("Success", "Product updated successfully");
