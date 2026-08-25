@@ -12,6 +12,9 @@ export interface Product {
   discount_percentage: number;
   discounted_price: number;
   trending_score: number;
+  /** Denormalized 0-5 rating kept in sync by the update_product_rating trigger */
+  average_rating: number;
+  total_reviews: number;
   is_promoted: boolean;
   is_available: boolean;
   is_active: boolean;

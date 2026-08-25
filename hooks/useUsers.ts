@@ -153,18 +153,13 @@ export function useAddFavorite() {
       data: CreateFavoriteRequest;
     }) => usersClient.addFavorite(userId, data),
     onSuccess: (data) => {
+      // Only refetch favorites-related queries (check + lists).
+      // Product/store listings don't embed favorite state, so there is
+      // nothing else to invalidate - avoids a storm of refetches.
       queryClient.invalidateQueries({
-        queryKey: ["users", data.user_id, "favorites"],
+        predicate: (query) =>
+          query.queryKey[0] === "users" && query.queryKey[2] === "favorites",
       });
-      // Also invalidate store/product queries to update favorite status
-      if (data.store_id) {
-        queryClient.invalidateQueries({ queryKey: ["stores", data.store_id] });
-      }
-      if (data.product_id) {
-        queryClient.invalidateQueries({
-          queryKey: ["products", data.product_id],
-        });
-      }
     },
   });
 }
@@ -175,9 +170,10 @@ export function useRemoveFavorite() {
   return useMutation({
     mutationFn: (favoriteId: string) => usersClient.removeFavorite(favoriteId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["stores"] });
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "users" && query.queryKey[2] === "favorites",
+      });
     },
   });
 }
@@ -191,6 +187,7 @@ export function useIsFavorited(
     queryKey: ["users", userId, "favorites", "check", { storeId, productId }],
     queryFn: () => usersClient.isFavorited(userId, storeId, productId),
     enabled: !!userId && (!!storeId || !!productId),
+    staleTime: 30 * 1000,
   });
 }
 

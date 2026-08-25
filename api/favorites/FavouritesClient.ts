@@ -31,12 +31,26 @@ export class FavoritesClient implements IFavoritesClient {
    * Get favorite stores for user
    */
   async getFavoriteStores(userId: string): Promise<UserFavorite[]> {
+    // Explicit columns - only what the favorites UI renders
     const { data, error } = await supabase
       .from(TABLES.USER_FAVORITES)
       .select(
         `
-        *,
-        store:stores(*)
+        id,
+        user_id,
+        store_id,
+        product_id,
+        created_at,
+        store:stores(
+          id,
+          name,
+          description,
+          category,
+          address,
+          store_images,
+          average_rating,
+          total_reviews
+        )
       `
       )
       .eq("user_id", userId)
@@ -55,8 +69,22 @@ export class FavoritesClient implements IFavoritesClient {
       .from(TABLES.USER_FAVORITES)
       .select(
         `
-        *,
-        product:products(*, store:stores(*))
+        id,
+        user_id,
+        store_id,
+        product_id,
+        created_at,
+        product:products(
+          id,
+          name,
+          description,
+          category,
+          product_images,
+          price,
+          discounted_price,
+          is_available,
+          store:stores(id, name)
+        )
       `
       )
       .eq("user_id", userId)
@@ -142,9 +170,12 @@ export class FavoritesClient implements IFavoritesClient {
     storeId?: string,
     productId?: string
   ): Promise<UserFavorite | null> {
+    // Only fetch the id - callers only need it to identify the row.
+    // maybeSingle() returns null when no row matches instead of
+    // erroring with PGRST116 / HTTP 406 like .single() does.
     let query = supabase
       .from(TABLES.USER_FAVORITES)
-      .select("*")
+      .select("id")
       .eq("user_id", userId);
 
     if (storeId) {
@@ -154,10 +185,10 @@ export class FavoritesClient implements IFavoritesClient {
       query = query.eq("product_id", productId);
     }
 
-    const { data, error } = await query.single();
+    const { data, error } = await query.maybeSingle();
 
-    if (error && error.code !== "PGRST116") throw error; // PGRST116 is "not found"
-    return data;
+    if (error) throw error;
+    return (data as unknown as UserFavorite) || null;
   }
 
   /**

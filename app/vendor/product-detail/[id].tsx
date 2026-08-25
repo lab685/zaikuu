@@ -41,7 +41,7 @@ export default function VendorProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data } = useCurrentUser();
   const user = data?.user;
-  const { data: product, isLoading } = useProduct(id || "");
+  const { data: product, isLoading } = useProduct(id);
   const { mutateAsync: updateProductMutation, isPending: isUpdatingProduct } =
     useUpdateProduct();
   const { mutateAsync: deleteProductMutation } = useDeleteProduct();

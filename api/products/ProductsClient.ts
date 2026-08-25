@@ -26,15 +26,31 @@ export class ProductsClient {
       .from("products")
       .select(
         `
-        *,
-        store:stores!products_store_id_fkey(
-          id,
-          name,
-          average_rating,
-          is_verified,
-          address
-        )
-      `
+      id,
+      store_id,
+      name,
+      description,
+      category,
+      product_images,
+      price,
+      discount_percentage,
+      discounted_price,
+      trending_score,
+      average_rating,
+      total_reviews,
+      is_promoted,
+      is_available,
+      is_active,
+      created_at,
+      updated_at,
+      store:stores!products_store_id_fkey(
+        id,
+        name,
+        average_rating,
+        is_verified,
+        address
+      )
+    `
       )
       .eq("is_active", true);
 
@@ -103,7 +119,8 @@ export class ProductsClient {
       throw new Error(error.message);
     }
 
-    return data || [];
+    // Supabase infers the aliased embed as an array without generated DB types
+    return (data || []) as unknown as ProductWithStore[];
   }
 
   /**

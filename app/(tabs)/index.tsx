@@ -9,28 +9,44 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useProducts, useQuickAddToCart } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProductCategoryEnum } from "@/models/enums";
-import { Product } from "@/models/productsModels";
+import { Product, ProductWithStore } from "@/models/productsModels";
+import { getProductCategoryLabel } from "@/utils/commonUtils";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Dimensions,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlatGrid } from "react-native-super-grid";
+
+const screenWidth = Dimensions.get("window").width;
+// 2 columns on normal phones: screen width minus horizontal padding (32)
+// minus one gap between columns (16)
+const gridItemDimension = Math.floor((screenWidth - 32 - 16) / 2);
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
+
   const { data: currentUser } = useCurrentUser();
   const isAuthenticated = !!currentUser?.user;
 
-  const { data: productsData, isLoading } = useProducts();
+  const {
+    data: productsData,
+    isLoading,
+    refetch,
+    isRefetching,
+  } = useProducts();
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<ProductCategoryEnum | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (productsData) {
@@ -39,17 +55,21 @@ export default function HomeScreen() {
   }, [productsData]);
 
   // Filter products based on search and category
-  useEffect(() => {
+  const filteredProducts = useMemo(() => {
     let filtered = products;
 
     if (searchQuery) {
+      const query = searchQuery.toLowerCase().trim();
       filtered = filtered.filter(
         (product) =>
-          product.name.toLowerCase().includes(searchQuery.toLowerCase())
-        // product.vendor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        // product.category.toLowerCase().includes(searchQuery.toLowerCase())
-
-        //TODO: make above search filters working
+          product.name.toLowerCase().includes(query) ||
+          product.description?.toLowerCase().includes(query) ||
+          ((product as ProductWithStore).store?.name || "")
+            .toLowerCase()
+            .includes(query) ||
+          getProductCategoryLabel(product.category)
+            .toLowerCase()
+            .includes(query)
       );
     }
 
@@ -59,8 +79,8 @@ export default function HomeScreen() {
       );
     }
 
-    setFilteredProducts(filtered);
-  }, [searchQuery, selectedCategory, products]);
+    return filtered;
+  }, [products, searchQuery, selectedCategory]);
 
   const handleProductPress = (product: Product) => {
     // Navigate to product details
@@ -71,6 +91,9 @@ export default function HomeScreen() {
     useQuickAddToCart();
 
   const handleAddToCart = async (product: Product) => {
+    // Guard against double-taps firing duplicate requests
+    if (isAddingToCart) return;
+
     if (!isAuthenticated || !currentUser?.user?.user_id) {
       // Show login prompt for non-authenticated users
       showInfoToast(
@@ -103,18 +126,26 @@ export default function HomeScreen() {
   };
 
   const onRefresh = async () => {
-    setRefreshing(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setRefreshing(false);
+    try {
+      await refetch();
+    } catch (error) {
+      console.error("Error refreshing products:", error);
+    }
   };
+
+  const refreshing = isRefetching;
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
         <ScrollView
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
           }
           showsVerticalScrollIndicator={false}
         >
@@ -129,7 +160,6 @@ export default function HomeScreen() {
             onSearchChange={setSearchQuery}
             selectedCategory={selectedCategory}
             onCategoryChange={setSelectedCategory}
-            // categories={categories}
           />
 
           {/* Products Section */}
@@ -138,7 +168,14 @@ export default function HomeScreen() {
               {selectedCategory === null ? "All Products" : selectedCategory}
             </ThemedText>
 
-            {filteredProducts.length === 0 ? (
+            {isLoading ? (
+              <ThemedView className="py-16 items-center">
+                <ActivityIndicator size="large" color={colors.primary} />
+                <ThemedText className="mt-3 opacity-60">
+                  Loading products...
+                </ThemedText>
+              </ThemedView>
+            ) : filteredProducts.length === 0 ? (
               <ThemedView className="py-12 items-center">
                 <ThemedText className="text-center opacity-60">
                   No products found matching your criteria
@@ -147,7 +184,7 @@ export default function HomeScreen() {
             ) : (
               <View>
                 <FlatGrid
-                  itemDimension={150}
+                  itemDimension={gridItemDimension}
                   data={filteredProducts}
                   style={{ flex: 1 }}
                   spacing={16}
@@ -156,6 +193,7 @@ export default function HomeScreen() {
                       product={item}
                       onPress={handleProductPress}
                       onAddToCart={handleAddToCart}
+                      addToCartDisabled={isAddingToCart}
                       index={index}
                     />
                   )}
