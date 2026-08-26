@@ -11,6 +11,8 @@ import {
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { MessageType, SenderType, UserType } from "@/models/enums";
+import { ChatMessage } from "@/models/database";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -26,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { queryClient } from "@/utils/queryClient";
 import Toast from "react-native-toast-message";
 
 interface MessageBubbleProps {
@@ -113,38 +116,53 @@ export default function ChatScreen() {
     chatRoom?.id || ""
   );
   const sendMessage = useSendMessage();
-  const markAsRead = useMarkMessagesAsRead();
+  const { mutate: markAsReadMutate } = useMarkMessagesAsRead();
 
   // Real-time subscription
   const handleNewMessage = useCallback(
-    (payload: any) => {
+    (payload: RealtimePostgresChangesPayload<ChatMessage>) => {
+      const newMessage = payload.new as ChatMessage;
+      if (!newMessage?.id || !chatRoom?.id) return;
+
+      // Merge the realtime message into the cache instead of refetching.
+      queryClient.setQueryData<ChatMessage[]>(
+        ["chat", "messages", chatRoom.id, undefined],
+        (old: ChatMessage[] | undefined) => {
+          if (!old) return [newMessage];
+          if (old.some((m: ChatMessage) => m.id === newMessage.id)) return old;
+          return [...old, newMessage];
+        }
+      );
+
       // Scroll to bottom when new message arrives
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
 
       // Mark as read if not from current user
-      if (payload.new.sender_id !== user?.user_id && chatRoom?.id) {
-        markAsRead.mutate({
+      if (newMessage.sender_id !== user?.user_id) {
+        markAsReadMutate({
           roomId: chatRoom.id,
           userId: user?.user_id || "",
         });
       }
     },
-    [user?.user_id, chatRoom?.id, markAsRead]
+    [queryClient, chatRoom?.id, user?.user_id, markAsReadMutate]
   );
 
   useChatMessagesSubscription(chatRoom?.id || "", handleNewMessage);
 
-  // Mark messages as read when entering chat
+  // Mark messages as read when entering chat (once per room + user)
+  const markedRoomRef = useRef<string | null>(null);
   useEffect(() => {
-    if (chatRoom?.id && user?.user_id) {
-      markAsRead.mutate({
-        roomId: chatRoom.id,
-        userId: user.user_id,
-      });
-    }
-  }, [chatRoom?.id, user?.user_id, markAsRead]);
+    if (!chatRoom?.id || !user?.user_id) return;
+    if (markedRoomRef.current === chatRoom.id) return;
+    markedRoomRef.current = chatRoom.id;
+    markAsReadMutate({
+      roomId: chatRoom.id,
+      userId: user.user_id,
+    });
+  }, [chatRoom?.id, user?.user_id, markAsReadMutate]);
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {

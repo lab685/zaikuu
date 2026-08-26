@@ -5,7 +5,11 @@
 import { chatClient } from "@/api/chat/ChatClient";
 import type { SendMessageRequest } from "@/models/chatModels";
 import { SenderType, UserType } from "@/models/enums";
+import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { ChatMessage } from "@/models/database";
+import { useEffect, useRef } from "react";
 
 export function useChatRoom(orderId: string) {
   return useQuery({
@@ -85,20 +89,28 @@ export function useUnreadCount(roomId: string, userId: string) {
   });
 }
 
-// Real-time chat subscription
+/**
+ * Real-time chat subscription hook using useEffect for proper cleanup.
+ * Subscribes to INSERT events on chat_messages for the given room.
+ * Uses realtimeService for centralized channel management with deduplication.
+ */
 export function useChatMessagesSubscription(
   roomId: string,
-  onMessage: (payload: any) => void
+  onMessage: (payload: RealtimePostgresChangesPayload<ChatMessage>) => void
 ) {
-  return useQuery({
-    queryKey: ["chat", "subscription", roomId],
-    queryFn: () => {
-      const subscription = chatClient.subscribeToMessages(roomId, onMessage);
-      return subscription;
-    },
-    enabled: !!roomId,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
+  const onMessageRef = useRef(onMessage);
+  onMessageRef.current = onMessage;
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    const unsubscribe = realtimeService.subscribeToChatMessages(
+      roomId,
+      (payload) => onMessageRef.current(payload)
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [roomId]);
 }

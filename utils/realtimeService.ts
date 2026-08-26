@@ -172,7 +172,7 @@ class RealtimeService {
         event: "INSERT",
         schema: "public",
         table: "chat_messages",
-        filter: `chat_room_id=eq.${chatRoomId}`,
+        filter: `room_id=eq.${chatRoomId}`,
       },
       callback
     );

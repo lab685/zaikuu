@@ -14,7 +14,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEnhancedMutation, useEnhancedQuery } from "./useEnhancedQuery";
 import { realtimeService } from "@/utils/realtimeService";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
@@ -168,12 +168,9 @@ export function useVendorOrders(sellerId: string, status?: OrderStatus) {
       (payload) => {
         console.log("[Realtime] Vendor order update:", payload);
 
-        // Invalidate queries to refetch data
+        // Only invalidate vendor orders query
         queryClient.invalidateQueries({
           queryKey: ["orders", "vendor", sellerId],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["dashboard", "vendor", sellerId],
         });
       }
     );
@@ -202,15 +199,9 @@ export function usePendingOrders(sellerId: string) {
       (payload) => {
         console.log("[Realtime] Vendor order update:", payload);
 
-        // Invalidate queries to refetch data
+        // Only invalidate pending orders query
         queryClient.invalidateQueries({
           queryKey: ["orders", "vendor", sellerId, "pending"],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["orders", "vendor", sellerId],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["dashboard", "vendor", sellerId],
         });
       }
     );
@@ -253,12 +244,10 @@ export function useVendorDashboardStats(sellerId: string) {
       (payload) => {
         console.log("[Realtime] Dashboard stats update:", payload);
 
-        // Invalidate dashboard stats
+        // Only invalidate dashboard-owned queries; order lists are handled
+        // by useVendorOrders / usePendingOrders callbacks.
         queryClient.invalidateQueries({
           queryKey: ["dashboard", "vendor", sellerId],
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["orders", "stats", sellerId],
         });
       }
     );
@@ -275,45 +264,50 @@ export function useVendorDashboardStats(sellerId: string) {
   });
 }
 
-// Real-time hooks
+// Real-time hooks.
+// Effect-based with cleanup — the previous useQuery-based versions stored a
+// live RealtimeChannel in the query cache and never unsubscribed, leaking
+// one channel per mount.
 export function useOrderUpdatesSubscription(
   sellerId: string,
   onUpdate: (payload: any) => void
 ) {
-  return useQuery({
-    queryKey: ["orders", "subscription", sellerId],
-    queryFn: () => {
-      const subscription = ordersClient.subscribeToOrderUpdates(
-        sellerId,
-        onUpdate
-      );
-      return subscription;
-    },
-    enabled: !!sellerId,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
+  const onUpdateRef = useRef(onUpdate);
+  onUpdateRef.current = onUpdate;
+
+  useEffect(() => {
+    if (!sellerId) return;
+
+    const unsubscribe = realtimeService.subscribeToVendorOrders(
+      sellerId,
+      (payload) => onUpdateRef.current(payload)
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [sellerId]);
 }
 
 export function useOrderStatusSubscription(
   orderId: string,
   onUpdate: (payload: any) => void
 ) {
-  return useQuery({
-    queryKey: ["orders", "status-subscription", orderId],
-    queryFn: () => {
-      const subscription = ordersClient.subscribeToOrderStatus(
-        orderId,
-        onUpdate
-      );
-      return subscription;
-    },
-    enabled: !!orderId,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
+  const onUpdateRef = useRef(onUpdate);
+  onUpdateRef.current = onUpdate;
+
+  useEffect(() => {
+    if (!orderId) return;
+
+    const unsubscribe = realtimeService.subscribeToOrderStatus(
+      orderId,
+      (payload) => onUpdateRef.current(payload)
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [orderId]);
 }
 
 // Analytics hooks

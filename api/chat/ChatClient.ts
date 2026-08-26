@@ -96,11 +96,22 @@ export class ChatClient {
   }
 
   /**
+   * Get chat rooms for a user with real unread counts
+   */
+  async getChatRoomsWithUnread(
+    userId: string,
+    userType: UserType
+  ): Promise<ChatRoomWithDetails[]> {
+    return this.getChatRooms(userId, userType, userId);
+  }
+
+  /**
    * Get chat rooms for a user
    */
   async getChatRooms(
     userId: string,
-    userType: UserType
+    userType: UserType,
+    viewerId?: string
   ): Promise<ChatRoomWithDetails[]> {
     const userField =
       userType === UserType.STUDENT ? "student_id" : "vendor_id";
@@ -139,8 +150,8 @@ export class ChatClient {
       throw new Error(error.message);
     }
 
-    // Attach store details with a single batched lookup
-    return this.attachStoreDetails(data || []);
+    // Attach store details + real unread counts with a single batched lookup
+    return this.attachStoreDetails(data || [], viewerId);
   }
 
   /**
@@ -291,10 +302,11 @@ export class ChatClient {
   }
 
   /**
-   * Attach store details to rooms with a single batched lookup
+   * Attach store details and per-room unread counts with batched lookups
    */
   private async attachStoreDetails(
-    rooms: any[]
+    rooms: any[],
+    viewerId?: string
   ): Promise<ChatRoomWithDetails[]> {
     const vendorIds = [
       ...new Set(rooms.map((room) => room.vendor_id).filter(Boolean)),
@@ -312,6 +324,25 @@ export class ChatClient {
       }
     }
 
+    // Single batched query for unread message rows across all rooms
+    const unreadByRoomId = new Map<string, number>();
+    if (viewerId && rooms.length > 0) {
+      const roomIds = rooms.map((room) => room.id);
+      const { data: unread } = await supabase
+        .from("chat_messages")
+        .select("room_id")
+        .in("room_id", roomIds)
+        .neq("sender_id", viewerId)
+        .is("read_at", null);
+
+      for (const row of unread || []) {
+        unreadByRoomId.set(
+          row.room_id,
+          (unreadByRoomId.get(row.room_id) || 0) + 1
+        );
+      }
+    }
+
     return rooms.map((room) => {
       // Normalize last_message if it's returned as an array from the relation
       const lastMessage = Array.isArray(room.last_message)
@@ -324,8 +355,7 @@ export class ChatClient {
         ...room,
         last_message: lastMessage,
         store: store || undefined,
-        // Get unread count (this would need the current user context)
-        unread_count: 0, // Placeholder
+        unread_count: unreadByRoomId.get(room.id) || 0,
       };
     });
   }

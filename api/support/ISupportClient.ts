@@ -4,6 +4,7 @@ import {
   CreateSupportMessageRequest,
   UpdateSupportTicketRequest,
 } from "@/models/request";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 export interface SupportTicketStats {
   total: number;
@@ -32,4 +33,8 @@ export interface ISupportClient {
   ) => Promise<SupportMessage>;
   closeSupportTicket: (ticketId: string) => Promise<AdminSupportTicket>;
   getSupportTicketStats: (userId: string) => Promise<SupportTicketStats>;
+  subscribeToSupportMessages: (
+    ticketId: string,
+    callback: (payload: RealtimePostgresChangesPayload<SupportMessage>) => void
+  ) => () => void;
 }

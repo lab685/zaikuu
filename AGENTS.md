@@ -33,6 +33,7 @@ ZaiKuu — multi-vendor marketplace app (student + vendor roles) built with Expo
 
 ## Conventions
 
+- **NEVER update, alter, or delete the remote (prod) Supabase database on your own.** All DB changes must be made as local migration files in `supabase/migrations/` and tested locally. Clearly tell the user exactly what SQL/commands they need to run against the remote project. Only touch the remote DB if the user explicitly asks for it.
 - Commits use conventional prefixes, lowercase: `feat: ...`, `fix: ...`; PRs merge into `main`.
 - `api/` and `models/` intentionally have **no** barrel/index files (removed on purpose) — import from concrete paths. Exception: `hooks/index.ts` exists.
 - Toasts via helpers in `utils/toastUtils.ts`; error handling centralized in `utils/errorHandler.ts`.
