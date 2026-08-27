@@ -5,6 +5,7 @@
 import { ChatMessage } from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import type {
+  ChatImageFile,
   ChatRoomWithDetails,
   SendMessageRequest,
 } from "@/models/chatModels";
@@ -274,16 +275,26 @@ export class ChatClient {
       .subscribe();
   }
 
-  /**
-   * Upload chat image -- UNUSED
-   */
-  private async uploadChatImage(roomId: string, file: File): Promise<string> {
+  // TODO: chat-images is a PRIVATE bucket and the signed URL below expires after 7 days —
+  // chat history images will break after expiry. Fix: re-sign URLs when loading messages
+  // (or switch to a longer expiry / public bucket).
+  private async uploadChatImage(
+    roomId: string,
+    file: ChatImageFile
+  ): Promise<string> {
     const fileExt = file.type?.split("/")[1] || "jpg";
     const fileName = `${roomId}/image_${Date.now()}.${fileExt}`;
 
+    const formData = new FormData();
+    formData.append("file", {
+      uri: file.uri,
+      name: file.name,
+      type: file.type,
+    } as any);
+
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
-      .upload(fileName, file);
+      .upload(fileName, formData, { contentType: file.type || "image/jpeg" });
 
     if (uploadError) {
       throw new Error(uploadError.message);

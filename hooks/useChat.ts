@@ -25,7 +25,7 @@ export function useChatRooms(
 ) {
   return useQuery({
     queryKey: ["chat", "rooms", userId, userType],
-    queryFn: () => chatClient.getChatRooms(userId, userType),
+    queryFn: () => chatClient.getChatRooms(userId, userType, userId),
     enabled: !!userId,
   });
 }

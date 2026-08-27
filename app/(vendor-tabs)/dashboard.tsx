@@ -1,4 +1,4 @@
-import ChatFloatingButton from "@/components/ChatFloatingButton";
+import { ChatNotificationBadge } from "@/components/ChatNotificationBadge";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -223,6 +223,21 @@ function VendorDashboard() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  onPress={() => router.push("/chat")}
+                  className="p-2 rounded-full relative"
+                  style={{ backgroundColor: colors.surface }}
+                >
+                  <Ionicons
+                    name="chatbubbles-outline"
+                    size={24}
+                    color={colors.text}
+                  />
+                  <View className="absolute -top-1 -right-1">
+                    <ChatNotificationBadge size="small" />
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
                   onPress={() => router.push("/profile/notifications")}
                   className="p-2 rounded-full"
                   style={{ backgroundColor: colors.surface }}
@@ -368,7 +383,6 @@ function VendorDashboard() {
             </View>
           </View>
         </ScrollView>
-        <ChatFloatingButton />
       </ThemedView>
     </SafeAreaView>
   );

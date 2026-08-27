@@ -1,4 +1,8 @@
-import { ChatRoomWithDetails, SendMessageRequest } from "@/models/chatModels";
+import {
+  ChatImageFile,
+  ChatRoomWithDetails,
+  SendMessageRequest,
+} from "@/models/chatModels";
 import { ChatMessage } from "@/models/database";
 
 import { SenderType, UserType } from "@/models/enums";
@@ -25,7 +29,7 @@ export interface IChatClient {
   ) => any;
 
   // Private
-  uploadChatImage: (roomId: string, file: File) => Promise<string>;
+  uploadChatImage: (roomId: string, file: ChatImageFile) => Promise<string>;
   attachStoreDetails: (
     rooms: any[],
     viewerId?: string

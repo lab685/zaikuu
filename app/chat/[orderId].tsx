@@ -1,3 +1,7 @@
+import MessageBubble from "@/components/chat/MessageBubble";
+import MessageInputBar from "@/components/chat/MessageInputBar";
+import EmptyState from "@/components/EmptyState";
+import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -10,7 +14,7 @@ import {
   useSendMessage,
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { MessageType, SenderType, UserType } from "@/models/enums";
+import { SenderType, UserType } from "@/models/enums";
 import { ChatMessage } from "@/models/database";
 import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,87 +22,17 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   KeyboardAvoidingView,
   Platform,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { queryClient } from "@/utils/queryClient";
 import Toast from "react-native-toast-message";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface MessageBubbleProps {
-  message: any;
-  isOwn: boolean;
-  colors: any;
-}
-
-const MessageBubble: React.FC<MessageBubbleProps> = ({
-  message,
-  isOwn,
-  colors,
-}) => {
-  const formatTime = (timestamp: string) => {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  return (
-    <View
-      className={`mb-3 ${isOwn ? "items-end" : "items-start"}`}
-      style={{ paddingHorizontal: 16 }}
-    >
-      <View
-        className={`max-w-[80%] px-4 py-3 rounded-2xl ${
-          isOwn ? "rounded-br-md" : "rounded-bl-md"
-        }`}
-        style={{
-          backgroundColor: isOwn ? colors.tint : colors.surface,
-        }}
-      >
-        {message.message_type === MessageType.IMAGE && message.image_url ? (
-          <View>
-            <Image
-              source={{ uri: message.image_url }}
-              className="w-48 h-48 rounded-lg mb-2"
-              resizeMode="cover"
-            />
-            {message.message && (
-              <Text
-                className="text-sm"
-                style={{ color: isOwn ? "white" : colors.text }}
-              >
-                {message.message}
-              </Text>
-            )}
-          </View>
-        ) : (
-          <Text
-            className="text-sm"
-            style={{ color: isOwn ? "white" : colors.text }}
-          >
-            {message.message}
-          </Text>
-        )}
-        <Text
-          className="text-xs mt-1"
-          style={{
-            color: isOwn ? "rgba(255,255,255,0.7)" : colors.textSecondary,
-          }}
-        >
-          {formatTime(message.created_at)}
-        </Text>
-      </View>
-    </View>
-  );
-};
 
 export default function ChatScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -109,6 +43,7 @@ export default function ChatScreen() {
 
   const [messageText, setMessageText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [showImagePicker, setShowImagePicker] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   // Hooks
@@ -211,12 +146,47 @@ export default function ChatScreen() {
     }
   };
 
-  const handleImagePicker = () => {
-    Alert.alert(
-      "Send Image",
-      "Image sharing will be available in a future update",
-      [{ text: "OK" }]
-    );
+  const handleImageSelected = async (uri: string, type: string, name: string) => {
+    if (!chatRoom || !user) return;
+
+    setIsTyping(true);
+
+    try {
+      await sendMessage.mutateAsync({
+        roomId: chatRoom.id,
+        senderId: user.user_id,
+        senderType:
+          user.user_type === UserType.STUDENT
+            ? SenderType.STUDENT
+            : SenderType.VENDOR,
+        data: {
+          message: "",
+          message_type: "image",
+          image_file: { uri, name, type },
+        },
+      });
+
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to send image",
+        text2: "Please try again",
+      });
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const handleOpenProfile = () => {
+    if (!chatRoom) return;
+    if (user?.user_type === UserType.STUDENT) {
+      if (chatRoom.store?.id) router.push(`/vendor/${chatRoom.store.id}`);
+    } else if (otherUser?.id) {
+      router.push({ pathname: "/user/[id]", params: { id: otherUser.id } });
+    }
   };
 
   if (roomLoading || messagesLoading) {
@@ -260,7 +230,7 @@ export default function ChatScreen() {
     <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ThemedView className="flex-1">
           {/* Header */}
@@ -271,21 +241,32 @@ export default function ChatScreen() {
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
               <Ionicons name="arrow-back" size={24} color={colors.text} />
             </TouchableOpacity>
-            <View className="flex-1">
-              <ThemedText className="text-lg font-semibold">
-                {otherUser?.first_name} {otherUser?.last_name}
-              </ThemedText>
-              <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-                Order #{chatRoom.order_id.slice(-6)}
-                {chatRoom.store && ` • ${chatRoom.store.name}`}
-              </ThemedText>
-            </View>
-            {otherUser?.profile_image && (
-              <Image
-                source={{ uri: otherUser.profile_image }}
-                className="w-10 h-10 rounded-full"
+            <TouchableOpacity
+              onPress={handleOpenProfile}
+              className="flex-1 flex-row items-center"
+              activeOpacity={0.7}
+            >
+              <View className="flex-1">
+                <ThemedText className="text-lg font-semibold">
+                  {otherUser?.first_name} {otherUser?.last_name}
+                </ThemedText>
+                <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                  Order #{chatRoom.order_id.slice(-6)}
+                  {chatRoom.store && ` • ${chatRoom.store.name}`}
+                </ThemedText>
+              </View>
+              {otherUser?.profile_image && (
+                <Image
+                  source={{ uri: otherUser.profile_image }}
+                  className="w-10 h-10 rounded-full"
+                />
+              )}
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color={colors.textSecondary}
               />
-            )}
+            </TouchableOpacity>
           </View>
 
           {/* Messages */}
@@ -297,83 +278,38 @@ export default function ChatScreen() {
               <MessageBubble
                 message={item}
                 isOwn={item.sender_id === user?.user_id}
-                colors={colors}
               />
             )}
             className="flex-1"
             contentContainerStyle={{ paddingVertical: 16 }}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
-              <View className="flex-1 justify-center items-center p-8">
-                <Ionicons
-                  name="chatbubbles-outline"
-                  size={48}
-                  color={colors.textSecondary}
-                />
-                <ThemedText className="text-center text-gray-600 dark:text-gray-400 mt-4">
-                  No messages yet. Start the conversation!
-                </ThemedText>
-              </View>
+              <EmptyState
+                icon="chatbubbles-outline"
+                title="No messages yet"
+                subtitle="Start the conversation!"
+              />
             }
           />
 
           {/* Message Input */}
-          <View
-            className="flex-row items-end p-4 border-t"
-            style={{ borderColor: colors.border }}
-          >
-            <TouchableOpacity
-              onPress={handleImagePicker}
-              className="p-2 mr-2"
-              disabled={isTyping}
-            >
-              <Ionicons
-                name="camera-outline"
-                size={24}
-                color={isTyping ? colors.disabled : colors.tint}
-              />
-            </TouchableOpacity>
-            <View
-              className="flex-1 min-h-[40px] max-h-[100px] px-4 py-2 rounded-full border"
-              style={{
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-              }}
-            >
-              <TextInput
-                value={messageText}
-                onChangeText={setMessageText}
-                placeholder="Type a message..."
-                placeholderTextColor={colors.textSecondary}
-                multiline
-                style={{
-                  color: colors.text,
-                  fontSize: 16,
-                  maxHeight: 80,
-                }}
-                editable={!isTyping}
-              />
-            </View>
-            <TouchableOpacity
-              onPress={handleSendMessage}
-              disabled={!messageText.trim() || isTyping}
-              className="p-2 ml-2 rounded-full"
-              style={{
-                backgroundColor:
-                  messageText.trim() && !isTyping
-                    ? colors.tint
-                    : colors.disabled,
-              }}
-            >
-              {isTyping ? (
-                <ActivityIndicator size="small" color="white" />
-              ) : (
-                <Ionicons name="send" size={20} color="white" />
-              )}
-            </TouchableOpacity>
-          </View>
+          <MessageInputBar
+            value={messageText}
+            onChangeText={setMessageText}
+            onSend={handleSendMessage}
+            sending={isTyping}
+            showCamera
+            onCameraPress={() => setShowImagePicker(true)}
+          />
         </ThemedView>
       </KeyboardAvoidingView>
+
+      <ImagePickerSheet
+        visible={showImagePicker}
+        onClose={() => setShowImagePicker(false)}
+        onImageSelected={handleImageSelected}
+        title="Send Image"
+      />
     </SafeAreaView>
   );
 }

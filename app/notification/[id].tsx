@@ -11,7 +11,11 @@ import {
   useNotificationById,
   useUpdateNotification,
 } from "@/hooks/useNotifications";
-import { NotificationStatus, NotificationType, NotificationTypeLabels } from "@/models/enums";
+import {
+  NotificationStatus,
+  NotificationType,
+  NotificationTypeLabels,
+} from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect } from "react";

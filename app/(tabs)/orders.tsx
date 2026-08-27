@@ -47,7 +47,7 @@ function OrdersScreen() {
   const handleTrackOrder = useCallback(
     (orderId: string) => {
       measureOperation("navigateToTracking", () => {
-        console.log('Navigaion ng to track order: ', orderId);
+        console.log("Navigaion ng to track order: ", orderId);
         router.push(`/order-tracking/${orderId}`);
       });
     },
