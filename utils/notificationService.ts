@@ -550,9 +550,6 @@ export class NotificationService {
       "change",
       (nextAppState: AppStateStatus) => {
         const isActive = nextAppState === "active";
-        console.log(
-          `[NotificationService] App state changed to: ${nextAppState}, isActive: ${isActive}`
-        );
 
         // Update app state in database (don't await to avoid blocking)
         this.updateAppState(isActive).catch((error) => {
@@ -561,6 +558,9 @@ export class NotificationService {
             error
           );
         });
+        console.log(
+          `[NotificationService] App state changed to: ${nextAppState}, isActive: ${isActive}`
+        );
       }
     );
 
@@ -569,6 +569,7 @@ export class NotificationService {
 
   private async updateAppState(isInForeground: boolean): Promise<void> {
     if (!this.userId || !this.pushToken) {
+      console.log("no push token: ");
       return;
     }
 

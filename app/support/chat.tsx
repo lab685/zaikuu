@@ -237,7 +237,8 @@ export default function SupportChatScreen() {
         ["support", "messages", selectedTicket.id],
         (old: SupportMessage[] | undefined) => {
           if (!old) return [newMessage];
-          if (old.some((m: SupportMessage) => m.id === newMessage.id)) return old;
+          if (old.some((m: SupportMessage) => m.id === newMessage.id))
+            return old;
           return [...old, newMessage];
         }
       );
@@ -249,7 +250,10 @@ export default function SupportChatScreen() {
     [queryClient, selectedTicket?.id]
   );
 
-  useSupportMessagesSubscription(selectedTicket?.id || "", handleNewSupportMessage);
+  useSupportMessagesSubscription(
+    selectedTicket?.id || "",
+    handleNewSupportMessage
+  );
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {
@@ -557,7 +561,7 @@ export default function SupportChatScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 mt-4" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       {selectedTicket ? renderTicketChat() : renderTicketsList()}
 
       {/* New Ticket Modal */}

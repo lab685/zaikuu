@@ -7,6 +7,7 @@ import { MenuOption } from "@/helpers/profileHelpers";
 import { useCurrentUser, useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useStoreByUser } from "@/hooks/useStores";
+import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
@@ -216,7 +217,7 @@ export default function VendorProfile() {
                           {store.name}
                         </ThemedText>
                         <ThemedText className="text-sm opacity-70">
-                          {store.category}
+                          {getStoreCategoryLabel(store.category)}
                         </ThemedText>
                       </View>
                       <View className="items-end">
