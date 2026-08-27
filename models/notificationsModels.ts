@@ -118,6 +118,16 @@ export interface RegisterPushTokenRequest {
   platform: "ios" | "android" | "web";
 }
 
+export interface RegisterDeviceSessionRequest {
+  expoPushToken?: string | null;
+  platform: "ios" | "android" | "web";
+  device_name?: string;
+  device_model?: string;
+  device_brand?: string;
+  device_os_version?: string;
+  device_identifier?: string;
+}
+
 export interface RegisterPushTokenResponse {
   success: boolean;
   token_id: string;

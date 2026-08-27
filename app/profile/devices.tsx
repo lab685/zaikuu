@@ -1,7 +1,9 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { authClient } from "@/api/auth/AuthClient";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useCurrentUser } from "@/hooks/useAuth";
 import { Device } from "@/models/uiModels";
 import { notificationService } from "@/utils/notificationService";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,8 +12,10 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   RefreshControl,
   ScrollView,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -20,11 +24,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function DevicesScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
+  const { data: currentUser } = useCurrentUser();
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [currentDeviceId, setCurrentDeviceId] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<Device | null>(null);
+  const [password, setPassword] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
+    setCurrentDeviceId(notificationService.getCurrentDeviceIdentifier());
     loadDevices();
   }, []);
 
@@ -45,32 +55,71 @@ export default function DevicesScreen() {
     loadDevices();
   };
 
-  const handleDeactivateDevice = (device: Device) => {
-    Alert.alert(
-      "Remove Device",
-      `Are you sure you want to remove "${device.device_name}"? You will no longer receive notifications on this device.`,
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: async () => {
-            const success = await notificationService.deactivateDevice(
-              device.id
-            );
-            if (success) {
-              Alert.alert("Success", "Device removed successfully");
-              loadDevices();
-            } else {
-              Alert.alert("Error", "Failed to remove device");
-            }
-          },
-        },
-      ]
+  const isCurrentDevice = (device: Device) =>
+    !!currentDeviceId && device.device_identifier === currentDeviceId;
+
+  // Current device always on top, then most recently active first
+  const sortedDevices = [...devices].sort((a, b) => {
+    const aCurrent = isCurrentDevice(a) ? 1 : 0;
+    const bCurrent = isCurrentDevice(b) ? 1 : 0;
+    if (aCurrent !== bCurrent) return bCurrent - aCurrent;
+    return (
+      new Date(b.last_active_at).getTime() -
+      new Date(a.last_active_at).getTime()
     );
+  });
+
+  // A removed device can never be "active now" (foreground flag goes stale)
+  const isDeviceActiveNow = (device: Device) =>
+    device.is_active && device.is_app_in_foreground;
+
+  const handleDeactivateDevice = (device: Device) => {
+    if (isCurrentDevice(device)) {
+      Alert.alert(
+        "Not allowed",
+        "You cannot remove the device you are currently using. Log out instead."
+      );
+      return;
+    }
+    setPassword("");
+    setPendingRemove(device);
+  };
+
+  const confirmPasswordAndRemove = async () => {
+    const device = pendingRemove;
+    if (!device) return;
+
+    const email = currentUser?.user?.email;
+    if (!email) {
+      Alert.alert("Error", "Could not verify your identity. Please try again.");
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      // Re-authenticate before allowing a security-sensitive action
+      await authClient.signIn({ email, password });
+    } catch {
+      setVerifying(false);
+      Alert.alert("Incorrect password", "Please try again.");
+      return;
+    }
+
+    try {
+      const success = await notificationService.deactivateDevice(device.id);
+      if (success) {
+        Alert.alert(
+          "Success",
+          "Device removed successfully. The user on that device will be signed out."
+        );
+        setPendingRemove(null);
+        loadDevices();
+      } else {
+        Alert.alert("Error", "Failed to remove device");
+      }
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -178,7 +227,7 @@ export default function DevicesScreen() {
                 </ThemedText>
               </View>
             ) : (
-              devices.map((device) => (
+              sortedDevices.map((device) => (
                 <ThemedView
                   key={device.id}
                   className="rounded-2xl p-4 mb-3 border"
@@ -193,7 +242,7 @@ export default function DevicesScreen() {
                       <View
                         className="w-12 h-12 rounded-full items-center justify-center mr-3"
                         style={{
-                          backgroundColor: device.is_app_in_foreground
+                          backgroundColor: isDeviceActiveNow(device)
                             ? colors.primary + "20"
                             : colors.text + "10",
                         }}
@@ -202,23 +251,42 @@ export default function DevicesScreen() {
                           name={getPlatformIcon(device.platform) as any}
                           size={24}
                           color={
-                            device.is_app_in_foreground
+                            isDeviceActiveNow(device)
                               ? colors.primary
                               : colors.text
                           }
                           style={{
-                            opacity: device.is_app_in_foreground ? 1 : 0.5,
+                            opacity: isDeviceActiveNow(device) ? 1 : 0.5,
                           }}
                         />
                       </View>
 
                       {/* Device Info */}
                       <View className="flex-1">
-                        <View className="flex-row items-center mb-1">
-                          <ThemedText type="defaultSemiBold">
+                        <View className="flex-row items-center mb-1 flex-wrap">
+                          <ThemedText
+                            type="defaultSemiBold"
+                            numberOfLines={1}
+                            style={{ flexShrink: 1 }}
+                          >
                             {device.device_name || "Unknown Device"}
                           </ThemedText>
-                          {device.is_app_in_foreground && (
+                          {isCurrentDevice(device) && (
+                            <View
+                              className="ml-2 mt-0.5 px-2 py-0.5 rounded-full"
+                              style={{
+                                backgroundColor: colors.text + "15",
+                              }}
+                            >
+                              <ThemedText
+                                className="text-xs"
+                                style={{ opacity: 0.7 }}
+                              >
+                                This device
+                              </ThemedText>
+                            </View>
+                          )}
+                          {isDeviceActiveNow(device) && (
                             <View
                               className="ml-2 px-2 py-0.5 rounded-full"
                               style={{
@@ -274,8 +342,8 @@ export default function DevicesScreen() {
                       </View>
                     </View>
 
-                    {/* Remove Button */}
-                    {device.is_active && (
+                    {/* Remove Button - not for the device in use */}
+                    {device.is_active && !isCurrentDevice(device) && (
                       <TouchableOpacity
                         onPress={() => handleDeactivateDevice(device)}
                         className="p-2"
@@ -371,6 +439,73 @@ export default function DevicesScreen() {
             </ThemedView>
           </View>
         </ScrollView>
+
+        {/* Password confirmation modal for removing a device */}
+        <Modal
+          visible={pendingRemove !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => !verifying && setPendingRemove(null)}
+        >
+          <View
+            className="flex-1 items-center justify-center px-6"
+            style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          >
+            <ThemedView className="w-full rounded-2xl p-5">
+              <View className="flex-row items-center mb-3">
+                <Ionicons name="shield-checkmark" size={22} color="#EF4444" />
+                <ThemedText type="defaultSemiBold" className="text-lg ml-2">
+                  Confirm it&apos;s you
+                </ThemedText>
+              </View>
+              <ThemedText className="text-sm mb-4" style={{ opacity: 0.7 }}>
+                Enter your account password to remove
+                {"\n"}
+                {pendingRemove?.device_name ?? "this device"}. The user on that
+                device will be signed out immediately.
+              </ThemedText>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                placeholder="Account password"
+                placeholderTextColor={colors.text + "55"}
+                editable={!verifying}
+                className="rounded-xl px-4 py-3 mb-4 border"
+                style={{ color: colors.text, borderColor: colors.border }}
+              />
+              <View className="flex-row justify-end">
+                <TouchableOpacity
+                  onPress={() => setPendingRemove(null)}
+                  disabled={verifying}
+                  className="px-4 py-2 mr-2"
+                >
+                  <ThemedText style={{ opacity: verifying ? 0.4 : 1 }}>
+                    Cancel
+                  </ThemedText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={confirmPasswordAndRemove}
+                  disabled={verifying || password.length === 0}
+                  className="px-4 py-2 rounded-xl"
+                  style={{
+                    backgroundColor:
+                      password.length === 0 && !verifying
+                        ? "#EF444488"
+                        : "#EF4444",
+                  }}
+                >
+                  {verifying ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <ThemedText style={{ color: "#fff" }}>Remove</ThemedText>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </ThemedView>
+          </View>
+        </Modal>
       </ThemedView>
     </SafeAreaView>
   );

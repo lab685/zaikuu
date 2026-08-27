@@ -12,12 +12,16 @@ import type {
   NotificationSearchFilters,
   NotificationStats,
   PushNotificationToken,
+  RegisterDeviceSessionRequest,
   RegisterPushTokenRequest,
   RegisterPushTokenResponse,
   UpdateNotificationPreferencesRequest,
   UpdateNotificationRequest,
 } from "@/models/notificationsModels";
 import { supabase } from "@/utils/supabase";
+
+/** Maximum number of simultaneously active device sessions per account. */
+const MAX_ACTIVE_DEVICE_SESSIONS = 5;
 
 export class NotificationsClient {
   // ===== NOTIFICATIONS CRUD =====
@@ -334,14 +338,6 @@ export class NotificationsClient {
     }
 
     // Token doesn't exist, create new one
-    // Only deactivate OTHER tokens (not this one) for this user and platform
-    await supabase
-      .from("push_notification_tokens")
-      .update({ is_active: false })
-      .eq("user_id", userId)
-      .eq("platform", request.platform)
-      .neq("token", request.token); // Don't deactivate the token we're about to create
-
     // Insert the new token
     const { data, error } = await supabase
       .from("push_notification_tokens")
@@ -364,6 +360,144 @@ export class NotificationsClient {
       success: true,
       token_id: data.id,
     };
+  }
+
+  /**
+   * Registers (or reactivates) a device session row for this user + physical
+   * device, regardless of whether a push token could be obtained. The device
+   * is identified by device_identifier so the same physical device keeps a
+   * single stable row per user. A synthetic token is used as fallback when
+   * Expo push is unavailable (emulator, Expo Go, missing FCM config) so the
+   * NOT NULL + UNIQUE constraints on `token` are still satisfied.
+   */
+  async registerDeviceSession(
+    userId: string,
+    request: RegisterDeviceSessionRequest
+  ): Promise<RegisterPushTokenResponse> {
+    const identifier = request.device_identifier || "unknown";
+    const tokenValue =
+      request.expoPushToken || `device-${userId}-${identifier}`;
+    const now = new Date().toISOString();
+
+    const baseFields = {
+      platform: request.platform,
+      device_name: request.device_name,
+      device_model: request.device_model,
+      device_brand: request.device_brand,
+      device_os_version: request.device_os_version,
+      device_identifier: identifier,
+      is_active: true,
+      last_active_at: now,
+    };
+
+    // Find an existing session row for this user on this physical device
+    const { data: existingRows } = await supabase
+      .from("push_notification_tokens")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("device_identifier", identifier)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const existingId = existingRows?.[0]?.id;
+
+    if (existingId) {
+      let { error } = await supabase
+        .from("push_notification_tokens")
+        .update({ ...baseFields, token: tokenValue })
+        .eq("id", existingId);
+
+      if (error && error.code === "23505") {
+        // Another stale row of ours already owns this token - clear and retry
+        await supabase
+          .from("push_notification_tokens")
+          .delete()
+          .eq("user_id", userId)
+          .eq("token", tokenValue)
+          .neq("id", existingId);
+
+        ({ error } = await supabase
+          .from("push_notification_tokens")
+          .update({ ...baseFields, token: tokenValue })
+          .eq("id", existingId));
+      }
+
+      if (error) {
+        throw new Error(`Failed to register device session: ${error.message}`);
+      }
+
+      return { success: true, token_id: existingId };
+    }
+
+    // No session for this device yet - insert a fresh one
+    let { data, error } = await supabase
+      .from("push_notification_tokens")
+      .insert([{ user_id: userId, token: tokenValue, ...baseFields }])
+      .select("id")
+      .single();
+
+    if (error && error.code === "23505") {
+      await supabase
+        .from("push_notification_tokens")
+        .delete()
+        .eq("user_id", userId)
+        .eq("token", tokenValue);
+
+      ({ data, error } = await supabase
+        .from("push_notification_tokens")
+        .insert([{ user_id: userId, token: tokenValue, ...baseFields }])
+        .select("id")
+        .single());
+    }
+
+    if (error || !data) {
+      throw new Error(
+        `Failed to register device session: ${error?.message ?? "no data returned"}`
+      );
+    }
+
+    // Enforce the max active device sessions cap (evicts oldest if exceeded)
+    await this.enforceSessionLimit(userId);
+
+    return { success: true, token_id: data.id };
+  }
+
+  /**
+   * Keeps active device sessions per account at or below
+   * MAX_ACTIVE_DEVICE_SESSIONS. When the cap is exceeded, the oldest
+   * sessions (by last_active_at) are deactivated first. The just-registered
+   * session is never evicted because its last_active_at was just bumped.
+   */
+  private async enforceSessionLimit(userId: string): Promise<void> {
+    try {
+      const { data: activeRows } = await supabase
+        .from("push_notification_tokens")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("is_active", true)
+        .order("last_active_at", { ascending: true });
+
+      const excess = (activeRows?.length ?? 0) - MAX_ACTIVE_DEVICE_SESSIONS;
+      if (!activeRows || excess <= 0) {
+        return;
+      }
+
+      const evictIds = activeRows.slice(0, excess).map((row) => row.id);
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .update({ is_active: false })
+        .in("id", evictIds);
+
+      if (error) {
+        console.error("Failed to evict oldest device sessions:", error);
+      } else {
+        console.log(
+          `[NotificationsClient] Evicted ${excess} oldest device session(s) - limit of ${MAX_ACTIVE_DEVICE_SESSIONS} reached`
+        );
+      }
+    } catch (error) {
+      console.error("Error enforcing device session limit:", error);
+    }
   }
 
   async getPushTokens(userId: string): Promise<PushNotificationToken[]> {

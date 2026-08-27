@@ -7,6 +7,7 @@ import {
   NotificationSearchFilters,
   NotificationStats,
   PushNotificationToken,
+  RegisterDeviceSessionRequest,
   RegisterPushTokenRequest,
   RegisterPushTokenResponse,
   UpdateNotificationPreferencesRequest,
@@ -50,6 +51,10 @@ export interface INotificationsClient {
   registerPushToken: (
     userId: string,
     request: RegisterPushTokenRequest
+  ) => Promise<RegisterPushTokenResponse>;
+  registerDeviceSession: (
+    userId: string,
+    request: RegisterDeviceSessionRequest
   ) => Promise<RegisterPushTokenResponse>;
   getPushTokens: (userId: string) => Promise<PushNotificationToken[]>;
   deactivatePushToken: (tokenId: string, userId: string) => Promise<void>;

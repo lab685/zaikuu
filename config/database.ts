@@ -22,7 +22,7 @@ const DATABASES: Record<DbEnv, DatabaseConfig> = {
   // 127.0.0.1 only works for iOS sims / web. Update the IP if your PC's
   // Wi-Fi address changes (`ipconfig`). Android emulators would use 10.0.2.2.
   local: {
-    url: "http://10.35.61.247:54321",
+    url: "https://3954-152-59-89-18.ngrok-free.app",
     anonKey:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0",
   },

@@ -41,8 +41,31 @@ Deno.serve(async (req) => {
 
     console.log(`Found ${tokens.length} active device(s) for user ${userId}`);
 
+    // Only real Expo push tokens can receive pushes. Session rows registered
+    // without a push token store a synthetic placeholder ("device-...") and
+    // must be excluded, otherwise Expo's API returns per-message errors.
+    const EXPO_TOKEN_PATTERN = /^(ExpoPushToken\[|ExponentPushToken\[)/;
+    const pushCapableTokens = tokens.filter((token: any) =>
+      EXPO_TOKEN_PATTERN.test(token.token ?? "")
+    );
+
+    if (pushCapableTokens.length === 0) {
+      console.log("No push-capable tokens found for user:", userId);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "No push-capable tokens",
+          devices_checked: tokens.length,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
+
     // Filter tokens: only send to devices where app is NOT in foreground
-    const backgroundTokens = tokens.filter(
+    const backgroundTokens = pushCapableTokens.filter(
       (token: any) => token.is_app_in_foreground !== true
     );
 
@@ -54,7 +77,7 @@ Deno.serve(async (req) => {
           message:
             "Skipped - all devices in foreground, using realtime instead",
           devices_checked: tokens.length,
-          foreground_devices: tokens.length,
+          foreground_devices: pushCapableTokens.length,
         }),
         {
           headers: { "Content-Type": "application/json" },
@@ -99,7 +122,8 @@ Deno.serve(async (req) => {
       JSON.stringify({
         success: true,
         total_devices: tokens.length,
-        foreground_devices: tokens.length - backgroundTokens.length,
+        push_capable_devices: pushCapableTokens.length,
+        foreground_devices: pushCapableTokens.length - backgroundTokens.length,
         notifications_sent: backgroundTokens.length,
         results: result,
       }),
