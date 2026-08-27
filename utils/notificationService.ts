@@ -34,6 +34,7 @@ export class NotificationService {
   private pushToken: string | null = null;
   private pushTokenId: string | null = null;
   private userId: string | null = null;
+  private deviceIdentifier: string | null = null;
   private preferences: NotificationPreferences | null = null;
   private inAppNotificationListeners: ((
     notification: InAppNotification
@@ -52,6 +53,16 @@ export class NotificationService {
   async initialize(userId: string): Promise<void> {
     console.log("[NotificationService] 🚀 Initializing for user:", userId);
     this.userId = userId;
+
+    // Get device identifier early (works even without push token)
+    try {
+      const deviceInfo = await this.getDeviceInfo();
+      this.deviceIdentifier = deviceInfo.device_identifier || "unknown";
+      console.log("[NotificationService] Device identifier:", this.deviceIdentifier);
+    } catch (error) {
+      console.warn("[NotificationService] Failed to get device identifier:", error);
+      this.deviceIdentifier = "unknown";
+    }
 
     // Load user preferences
     try {
@@ -81,6 +92,11 @@ export class NotificationService {
       );
     }
 
+    // Ensure device record exists for app state tracking (even without push token)
+    if (!this.pushToken && this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
+      await this.ensureDeviceRecord();
+    }
+
     // Set up notification listeners
     this.setupNotificationListeners();
 
@@ -107,6 +123,7 @@ export class NotificationService {
     this.preferences = null;
     this.pushToken = null;
     this.pushTokenId = null;
+    this.deviceIdentifier = null;
     this.inAppNotificationListeners = [];
   }
 
@@ -186,17 +203,22 @@ export class NotificationService {
 
       // Register token with backend including device information
       if (this.userId && this.pushToken) {
-        const response = await notificationsClient.registerPushToken(
-          this.userId,
-          {
-            token: this.pushToken,
-            platform: Platform.OS as "ios" | "android",
-          }
-        );
-        this.pushTokenId = response.token_id;
+        // If we have a device identifier, try to update existing device record with the real push token
+        if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
+          await this.updateDeviceRecordWithPushToken(deviceInfo);
+        } else {
+          const response = await notificationsClient.registerPushToken(
+            this.userId,
+            {
+              token: this.pushToken,
+              platform: Platform.OS as "ios" | "android",
+            }
+          );
+          this.pushTokenId = response.token_id;
 
-        // Update token with device information
-        await this.updateDeviceInfo(deviceInfo);
+          // Update token with device information
+          await this.updateDeviceInfo(deviceInfo);
+        }
       }
 
       return this.pushToken;
@@ -568,22 +590,42 @@ export class NotificationService {
   }
 
   private async updateAppState(isInForeground: boolean): Promise<void> {
-    if (!this.userId || !this.pushToken) {
-      console.log("no push token: ");
+    if (!this.userId) {
+      console.log("[NotificationService] No user ID, skipping app state update");
       return;
     }
 
     try {
-      // Update the push token record with current app state
-      const { error } = await supabase
-        .from("push_notification_tokens")
-        .update({
-          is_app_in_foreground: isInForeground,
-          last_active_at: new Date().toISOString(),
-        })
-        .eq("user_id", this.userId)
-        .eq("token", this.pushToken)
-        .eq("is_active", true);
+      const updateData = {
+        is_app_in_foreground: isInForeground,
+        last_active_at: new Date().toISOString(),
+      };
+
+      let error;
+      if (this.pushToken) {
+        // Update using push token
+        const result = await supabase
+          .from("push_notification_tokens")
+          .update(updateData)
+          .eq("user_id", this.userId)
+          .eq("token", this.pushToken)
+          .eq("is_active", true);
+        error = result.error;
+      } else if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
+        // Update using device identifier when push token is not available
+        const result = await supabase
+          .from("push_notification_tokens")
+          .update(updateData)
+          .eq("user_id", this.userId)
+          .eq("device_identifier", this.deviceIdentifier)
+          .eq("is_active", true);
+        error = result.error;
+      } else {
+        console.log(
+          "[NotificationService] No push token or device identifier, skipping app state update"
+        );
+        return;
+      }
 
       if (error) {
         console.error("Failed to update app state:", error);
@@ -637,16 +679,35 @@ export class NotificationService {
   private async updateDeviceInfo(
     deviceInfo: Record<string, any>
   ): Promise<void> {
-    if (!this.userId || !this.pushToken) {
+    if (!this.userId) {
       return;
     }
 
     try {
-      const { error } = await supabase
-        .from("push_notification_tokens")
-        .update(deviceInfo)
-        .eq("user_id", this.userId)
-        .eq("token", this.pushToken);
+      let error;
+      if (this.pushToken) {
+        // Update using push token
+        const result = await supabase
+          .from("push_notification_tokens")
+          .update(deviceInfo)
+          .eq("user_id", this.userId)
+          .eq("token", this.pushToken);
+        error = result.error;
+      } else if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
+        // Update using device identifier when push token is not available
+        const result = await supabase
+          .from("push_notification_tokens")
+          .update(deviceInfo)
+          .eq("user_id", this.userId)
+          .eq("device_identifier", this.deviceIdentifier)
+          .eq("is_active", true);
+        error = result.error;
+      } else {
+        console.log(
+          "[NotificationService] No push token or device identifier, skipping device info update"
+        );
+        return;
+      }
 
       if (error) {
         console.error("Failed to update device info:", error);
@@ -655,6 +716,106 @@ export class NotificationService {
       }
     } catch (error) {
       console.error("Error updating device info:", error);
+    }
+  }
+
+  private async ensureDeviceRecord(): Promise<void> {
+    if (!this.userId || !this.deviceIdentifier || this.deviceIdentifier === "unknown") {
+      return;
+    }
+
+    try {
+      const deviceInfo = await this.getDeviceInfo();
+
+      // Check if record already exists with this device identifier
+      const { data: existing } = await supabase
+        .from("push_notification_tokens")
+        .select("id")
+        .eq("user_id", this.userId)
+        .eq("device_identifier", this.deviceIdentifier)
+        .eq("is_active", true)
+        .single();
+
+      if (existing) {
+        // Update existing record with latest device info
+        await this.updateDeviceInfo(deviceInfo);
+        return;
+      }
+
+      // Insert new record without push token
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .insert([
+          {
+            user_id: this.userId,
+            token: `device-${this.deviceIdentifier}`, // placeholder token for device tracking
+            platform: Platform.OS as "ios" | "android" | "web",
+            is_active: true,
+            ...deviceInfo,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Failed to create device record:", error);
+      } else {
+        console.log("[NotificationService] Device record created for app state tracking");
+      }
+    } catch (error) {
+      console.error("Error ensuring device record:", error);
+    }
+  }
+
+  private async updateDeviceRecordWithPushToken(
+    deviceInfo: Record<string, any>
+  ): Promise<void> {
+    if (!this.userId || !this.pushToken || !this.deviceIdentifier || this.deviceIdentifier === "unknown") {
+      return;
+    }
+
+    try {
+      // Update the existing device record (created by ensureDeviceRecord) with the real push token
+      const { data: existing, error: findError } = await supabase
+        .from("push_notification_tokens")
+        .select("id")
+        .eq("user_id", this.userId)
+        .eq("device_identifier", this.deviceIdentifier)
+        .eq("is_active", true)
+        .single();
+
+      if (findError || !existing) {
+        // No existing record, fall back to normal registration
+        const response = await notificationsClient.registerPushToken(
+          this.userId,
+          {
+            token: this.pushToken,
+            platform: Platform.OS as "ios" | "android",
+          }
+        );
+        this.pushTokenId = response.token_id;
+        await this.updateDeviceInfo(deviceInfo);
+        return;
+      }
+
+      // Update existing record with real push token and device info
+      const { error } = await supabase
+        .from("push_notification_tokens")
+        .update({
+          token: this.pushToken,
+          ...deviceInfo,
+          last_active_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+
+      if (error) {
+        console.error("Failed to update device record with push token:", error);
+      } else {
+        this.pushTokenId = existing.id;
+        console.log("[NotificationService] Device record updated with push token");
+      }
+    } catch (error) {
+      console.error("Error updating device record with push token:", error);
     }
   }
 

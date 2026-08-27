@@ -6,6 +6,7 @@ import {
   SendPushNotificationRequest,
   SendPushNotificationResponse,
 } from "@/models/notificationsModels";
+import { NotificationType } from "@/models/enums";
 import { supabase } from "@/utils/supabase";
 
 export class PushNotificationService {
@@ -120,7 +121,10 @@ export class PushNotificationService {
       message || `Your order #${orderId} is now ${status.toLowerCase()}`;
 
     return this.sendToUsers([userId], title, body, {
-      type: status === "confirmed" ? 1 : 0, // NEW_ORDER or ORDER_UPDATE
+      type:
+        status === "confirmed"
+          ? NotificationType.NEW_ORDER
+          : NotificationType.ORDER_UPDATE,
       order_id: orderId,
       status,
     });
@@ -140,7 +144,7 @@ export class PushNotificationService {
       message.length > 50 ? `${message.substring(0, 50)}...` : message;
 
     return this.sendToUsers([userId], title, body, {
-      type: 2, // CHAT_MESSAGE
+      type: NotificationType.CHAT_MESSAGE,
       chat_room_id: chatRoomId,
       sender_name: senderName,
     });
@@ -155,7 +159,7 @@ export class PushNotificationService {
     targetUserIds?: string[]
   ): Promise<SendPushNotificationResponse> {
     const data = {
-      type: 3, // SYSTEM_ANNOUNCEMENT
+      type: NotificationType.SYSTEM_ANNOUNCEMENT,
       timestamp: new Date().toISOString(),
     };
 
