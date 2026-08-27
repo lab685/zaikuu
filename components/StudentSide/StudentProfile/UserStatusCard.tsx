@@ -4,14 +4,16 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { getUserInitials } from "@/helpers/profileHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserProfile, UserStatsData } from "@/models";
+import { User } from "@/models/authModels";
+import { UserStatsData } from "@/models/uiModels";
+import { getUserTypeLabel } from "@/utils/commonUtils";
 import { router } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 
 interface UserStatusCardProps {
   isAuthenticated: boolean;
-  user?: UserProfile | null;
+  user?: User | null;
   userStats?: UserStatsData;
   onLogout: () => void;
 }
@@ -63,7 +65,7 @@ export function UserStatusCard({
                 </ThemedText>
               )}
               <ThemedText className="text-center opacity-60 text-sm mb-4 capitalize">
-                {user.user_type} Account
+                {getUserTypeLabel(user.user_type)} Account
               </ThemedText>
 
               {/* User Stats */}

@@ -1,4 +1,4 @@
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "@/models/enums";
 import {
   CreateProductRequest,
   Product,

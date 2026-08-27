@@ -37,8 +37,8 @@ export default function ProfileScreen() {
 
           <UserStatusCard
             isAuthenticated={isAuthenticated}
-            user={user as any}
-            userStats={userStats as any}
+            user={user}
+            userStats={userStats}
             onLogout={handleLogout}
           />
 

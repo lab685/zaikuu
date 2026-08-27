@@ -1,4 +1,6 @@
 import { DayOfWeek, StoreCategory } from "./enums";
+import { Review, SocialLink } from "./database";
+import { Product } from "./productsModels";
 
 export interface Store {
   id: string;
@@ -22,10 +24,7 @@ export interface Store {
   updated_at: string;
 }
 
-export interface SocialLink {
-  platform: string;
-  url: string;
-}
+export type { SocialLink };
 
 export interface CreateStoreRequest {
   name: string;
@@ -104,28 +103,4 @@ export interface StoreStats {
   total_reviews: number;
 }
 
-// Import types from other modules
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  product_images: string[];
-  is_available: boolean;
-}
 
-interface Review {
-  id: string;
-  order_id?: string; // Required for product reviews
-  product_id?: string; // Present for product reviews (mutually exclusive with store_id)
-  store_id?: string; // Present for store reviews (mutually exclusive with product_id)
-  buyer_id: string;
-  seller_id: string;
-  rating: number; // 0-10 scale
-  review_text?: string;
-  buyer_name?: string; // Joined from users table
-  seller_response?: string; // Store owner can respond
-  helpful_votes?: number;
-  is_active?: boolean;
-  created_at: string;
-  updated_at?: string;
-}

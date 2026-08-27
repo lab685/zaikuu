@@ -54,6 +54,10 @@ export interface NotificationSearchFilters {
   date_to?: string;
   sort_by?: "created_at" | "updated_at";
   sort_order?: "asc" | "desc";
+  /** Max rows to return (default 100) */
+  limit?: number;
+  /** Rows to skip, for pagination */
+  offset?: number;
 }
 
 export interface NotificationStats {

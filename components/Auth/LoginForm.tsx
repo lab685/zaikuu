@@ -6,9 +6,13 @@ import { ScrollView, View } from "react-native";
 
 interface LoginFormProps {
   children: ReactNode;
+  title?: string | null;
 }
 
-export default function LoginForm({ children }: LoginFormProps) {
+export default function LoginForm({
+  children,
+  title = "Sign In",
+}: LoginFormProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
@@ -26,13 +30,15 @@ export default function LoginForm({ children }: LoginFormProps) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <ThemedText
-          type="subtitle"
-          className="mb-6 text-center"
-          style={{ color: colors.onSurface }}
-        >
-          Sign In
-        </ThemedText>
+        {title ? (
+          <ThemedText
+            type="subtitle"
+            className="mb-6 text-center"
+            style={{ color: colors.onSurface }}
+          >
+            {title}
+          </ThemedText>
+        ) : null}
 
         {children}
       </ScrollView>

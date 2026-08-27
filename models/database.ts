@@ -3,7 +3,6 @@
 
 import {
   CartStatus,
-  DayOfWeek,
   MessageType,
   NotificationStatus,
   NotificationType,
@@ -18,7 +17,7 @@ import {
   UserType,
 } from "./enums";
 
-// Base entity interface
+// Base entity interfaces
 interface BaseEntity {
   id: string;
   created_at: string;
@@ -59,98 +58,13 @@ export interface Profile extends BaseEntity {
   google_refresh_token?: string;
 }
 
-// // Delivery addresses table
-// export interface DeliveryAddress extends BaseEntity {
-//   user_id: string;
-//   address_name: string;
-//   full_address: string;
-//   latitude?: number;
-//   longitude?: number;
-//   is_default: boolean;
-// }
-
-// Stores table
-export interface Store extends BaseEntity {
-  user_id: string;
-  name: string;
-  description?: string;
-  address: string;
-  latitude?: number;
-  longitude?: number;
-  social_links: SocialLink[];
-  category: StoreCategory;
-  opening_time: string; // TIME format
-  closing_time: string; // TIME format
-  active_days: DayOfWeek[];
-  store_images: string[];
-  average_rating: number;
-  total_reviews: number;
-  is_verified: boolean;
-  is_active: boolean;
-}
-
-// Products table
-export interface Product extends BaseEntity {
-  store_id: string;
-  name: string;
-  description?: string;
-  category: ProductCategoryEnum;
-  product_images: string[];
-  price: number;
-  discount_percentage: number;
-  discounted_price: number; // Generated column
-  trending_score: number;
-  is_promoted: boolean;
-  is_available: boolean;
-  is_active: boolean;
-}
-
-// Special deals table
-export interface SpecialDeal extends BaseEntity {
-  store_id: string;
-  product_id: string;
-  deal_title: string;
-  deal_description?: string;
-  original_price: number;
-  special_price: number;
-  discount_percentage: number; // Generated column
-  start_date: string;
-  end_date: string;
-  is_active: boolean;
-}
-
-// Orders table
-export interface Order extends BaseEntity {
-  buyer_id: string;
-  seller_id: string;
-  store_id: string;
-  delivery_address_id?: string;
-  subtotal: number;
-  delivery_fee: number;
-  tax_amount: number;
-  total_amount: number;
-  custom_instructions?: string;
-  order_status: OrderStatus;
-  rejection_reason?: string;
-  estimated_delivery_time?: string;
-  actual_delivery_time?: string;
-}
-
-// Order items table
-export interface OrderItem extends BaseEntityWithoutUpdate {
-  order_id: string;
-  product_id: string;
-  quantity: number;
-  unit_price: number;
-  item_total: number; // Generated column
-}
-
-// Order status history table
-export interface OrderStatusHistory extends BaseEntityWithoutUpdate {
-  order_id: string;
-  status: OrderStatus;
-  notes?: string;
-}
+// Re-exported from feature models for single source of truth
+export type { DeliveryAddress, UserFavorite } from "./usersModels";
+export type { Store } from "./storesModels";
+export type { Product } from "./productsModels";
+export type { SpecialDeal } from "./dealsModels";
+export type { Order, OrderItem, OrderStatusHistory } from "./ordersModels";
+export type { Notification, PushNotificationToken } from "./notificationsModels";
 
 // Reviews table
 export interface Review extends BaseEntity {
@@ -164,13 +78,6 @@ export interface Review extends BaseEntity {
   seller_response?: string;
   helpful_votes: number;
   is_active: boolean;
-}
-
-// User favorites table
-export interface UserFavorite extends BaseEntityWithoutUpdate {
-  user_id: string;
-  store_id?: string;
-  product_id?: string;
 }
 
 // Chat rooms table
@@ -211,18 +118,7 @@ export interface SupportMessage extends BaseEntityWithoutUpdate {
   attachments: string[];
 }
 
-// Notifications table
-export interface Notification extends BaseEntity {
-  user_id: string;
-  type: NotificationType;
-  title: string;
-  body: string;
-  data?: Record<string, any>; // JSONB
-  status: NotificationStatus;
-  read_at?: string;
-}
-
-// Notification preferences table
+// UNUSED: Not currently referenced in the project (see NotificationPreferences in notificationsModels.ts)
 export interface NotificationPreference extends BaseEntity {
   user_id: string; // Unique
   push_notifications: boolean;
@@ -240,15 +136,7 @@ export interface NotificationPreference extends BaseEntity {
   quiet_hours_end?: string; // TIME format
 }
 
-// Push notification tokens table
-export interface PushNotificationToken extends BaseEntity {
-  user_id: string;
-  token: string; // Unique
-  platform: string;
-  is_active: boolean;
-}
-
-// Add to types/database.ts
+// Cart tables
 export interface CartBasket extends BaseEntity {
   user_id: string;
   store_id: string;

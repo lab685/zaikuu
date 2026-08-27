@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 import {
   CreateOrderRequest,
   DashboardStats,

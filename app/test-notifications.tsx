@@ -5,7 +5,7 @@
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { NotificationType } from "@/models";
+import { NotificationType } from "@/models/enums";
 import { notificationService } from "@/utils/notificationService";
 import { testNotifications } from "@/utils/testNotifications";
 import { Ionicons } from "@expo/vector-icons";

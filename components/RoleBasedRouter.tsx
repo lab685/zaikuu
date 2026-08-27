@@ -1,5 +1,5 @@
 import { useCurrentUser } from "@/hooks";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { Redirect } from "expo-router";
 import React from "react";
 import { View, Text } from "react-native";

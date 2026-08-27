@@ -2,8 +2,8 @@
 // PRODUCTS HOOKS WITH REALTIME
 // ==================================================================
 
-import { productsClient } from "@/api/products/client";
-import { ProductCategoryEnum } from "@/models";
+import { productsClient } from "@/api/products/ProductsClient";
+import { ProductCategoryEnum } from "@/models/enums";
 import type {
   CreateProductRequest,
   ProductSearchFilters,
@@ -20,11 +20,11 @@ export function useProducts(filters?: ProductSearchFilters) {
   });
 }
 
-export function useProduct(productId: string, userId?: string) {
+export function useProduct(productId: string | undefined, userId?: string) {
   return useQuery({
     queryKey: ["products", productId, { userId }],
-    queryFn: () => productsClient.getProductById(productId, userId),
-    enabled: !!productId,
+    queryFn: () => productsClient.getProductById(productId as string, userId),
+    enabled: Boolean(productId),
   });
 }
 

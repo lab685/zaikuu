@@ -4,7 +4,7 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { UserType } from "@/models";
+import { MessageType, UserType } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 interface ChatRoomItemProps {
   room: any;
   colors: any;
-  userType: "student" | "vendor";
+  userType: UserType;
 }
 
 const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
@@ -29,11 +29,15 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
   colors,
   userType,
 }) => {
-  const otherUser = userType === "student" ? room.vendor : room.student;
-  const lastMessage = room.last_message;
+  const otherUser = userType === UserType.STUDENT ? room.vendor : room.student;
+  const lastMessage = Array.isArray(room.last_message)
+    ? room.last_message[0]
+    : room.last_message;
 
-  const formatTime = (timestamp: string) => {
+  const formatTime = (timestamp?: string) => {
+    if (!timestamp) return "";
     const date = new Date(timestamp);
+    if (isNaN(date.getTime())) return "";
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
 
@@ -56,8 +60,12 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
   const getLastMessagePreview = () => {
     if (!lastMessage) return "No messages yet";
 
-    if (lastMessage.message_type === "image") {
+    if (lastMessage.message_type === MessageType.IMAGE) {
       return "📷 Image";
+    }
+
+    if (!lastMessage.message) {
+      return "No messages yet";
     }
 
     return lastMessage.message.length > 50
@@ -90,7 +98,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
             />
           </View>
         )}
-        {room.unread_count > 0 && (
+        {(room.unread_count || 0) > 0 && (
           <View
             className="absolute -top-1 -right-1 w-5 h-5 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.tint }}
@@ -106,9 +114,9 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
       <View className="flex-1">
         <View className="flex-row items-center justify-between mb-1">
           <ThemedText className="font-semibold text-base">
-            {otherUser?.first_name} {otherUser?.last_name}
+            {otherUser?.first_name || ""} {otherUser?.last_name || ""}
           </ThemedText>
-          {lastMessage && (
+          {lastMessage?.created_at && (
             <ThemedText className="text-xs text-gray-500 dark:text-gray-500">
               {formatTime(lastMessage.created_at)}
             </ThemedText>
@@ -118,12 +126,12 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
         <View className="flex-row items-center justify-between">
           <View className="flex-1">
             <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-              Order #{room.order_id.slice(-6)}
-              {room.store && ` • ${room.store.name}`}
+              Order #{room.order_id ? room.order_id.slice(-6) : "------"}
+              {room.store?.name && ` • ${room.store.name}`}
             </ThemedText>
             <ThemedText
               className={`text-sm ${
-                room.unread_count > 0
+                (room.unread_count || 0) > 0
                   ? "font-medium"
                   : "text-gray-600 dark:text-gray-400"
               }`}
@@ -178,12 +186,15 @@ export default function ChatListScreen() {
             </TouchableOpacity>
             <ThemedText className="text-xl font-bold">Messages</ThemedText>
           </View>
-          <TouchableOpacity onPress={() => router.push("/support/chat")}>
-            <Ionicons
-              name="help-circle-outline"
-              size={24}
-              color={colors.tint}
-            />
+          <TouchableOpacity
+            onPress={() => router.push("/support/chat")}
+            className="flex-row items-center px-3 py-2 rounded-full"
+            style={{ backgroundColor: "#6366F1" }}
+          >
+            <Ionicons name="headset-outline" size={16} color="white" />
+            <Text className="text-white text-xs font-semibold ml-1.5">
+              Support
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -215,10 +226,13 @@ export default function ChatListScreen() {
               </ThemedText>
               <TouchableOpacity
                 onPress={() => router.push("/support/chat")}
-                className="px-6 py-3 rounded-lg"
-                style={{ backgroundColor: colors.tint }}
+                className="px-6 py-3 rounded-lg flex-row items-center"
+                style={{ backgroundColor: "#6366F1" }}
               >
-                <Text className="text-white font-medium">Contact Support</Text>
+                <Ionicons name="headset-outline" size={18} color="white" />
+                <Text className="text-white font-medium ml-2">
+                  Contact Support
+                </Text>
               </TouchableOpacity>
             </View>
           }

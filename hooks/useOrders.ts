@@ -2,7 +2,7 @@
 // ORDERS HOOKS WITH ENHANCED ERROR HANDLING
 // ==================================================================
 
-import { ordersClient } from "@/api/orders/client";
+import { ordersClient } from "@/api/orders/OrdersClient";
 import { OrderStatus } from "@/models/enums";
 import type {
   CreateOrderRequest,

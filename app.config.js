@@ -1,4 +1,19 @@
+const fs = require("fs");
+const path = require("path");
+
 module.exports = ({ config }) => {
+  // Determine google-services.json location (EAS Secret, root file, or android/app)
+  let googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+  if (!googleServicesFile) {
+    if (fs.existsSync(path.resolve(__dirname, "google-services.json"))) {
+      googleServicesFile = "./google-services.json";
+    } else if (
+      fs.existsSync(path.resolve(__dirname, "android/app/google-services.json"))
+    ) {
+      googleServicesFile = "./android/app/google-services.json";
+    }
+  }
+
   const baseConfig = {
     ...config,
     name: "ZaiKuu",
@@ -25,8 +40,7 @@ module.exports = ({ config }) => {
       },
       edgeToEdgeEnabled: true,
       package: "com.deepanshu_pargain.zaikuu",
-      // EAS Build will automatically inject the path to the secure file
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
+      googleServicesFile,
     },
     web: {
       bundler: "metro",

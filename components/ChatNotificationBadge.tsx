@@ -2,6 +2,7 @@ import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { UserType } from "@/models/enums";
 import React from "react";
 import { Text, View } from "react-native";
 
@@ -21,7 +22,7 @@ function ChatNotificationBadge({
 
   const { data: chatRooms } = useChatRooms(
     user?.user_id || "",
-    user?.user_type || "student"
+    user?.user_type || UserType.STUDENT
   );
 
   // Calculate total unread messages

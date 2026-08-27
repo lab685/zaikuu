@@ -1,29 +1,36 @@
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
-import { useProductInCart, useRemoveCartItem } from "@/hooks/useCart";
+import {
+  useProductInCart,
+  useRemoveCartItem,
+  useUpdateCartItem,
+} from "@/hooks/useCart";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Product, ProductWithStore } from "@/models/productsModels";
+import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
+  FlatList,
+  Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { FavoriteButton } from "./FavoriteButton";
-import { StaticBottomTabIcon } from "./StaticBottomTabIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 
-const { width } = Dimensions.get("window");
-const cardWidth = (width - 48) / 2; // 2 columns with padding
+const FALLBACK_IMAGE = "https://picsum.photos/300/200?random=1";
+const AUTO_SLIDE_INTERVAL_MS = 3000;
 
 interface ProductCardProps {
   product: Product | ProductWithStore;
   onPress: (product: Product | ProductWithStore) => void;
   onAddToCart?: (product: Product | ProductWithStore) => void;
+  /** True while an add-to-cart request is in flight anywhere on the screen */
+  addToCartDisabled?: boolean;
   index: number;
 }
 
@@ -31,7 +38,7 @@ export function ProductCard({
   product,
   onPress,
   onAddToCart,
-  index,
+  addToCartDisabled = false,
 }: ProductCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -40,12 +47,46 @@ export function ProductCard({
   const userId = currentUser?.user?.user_id;
 
   // Check if this specific product is in cart
-  const { isInCart, cartItemId } = useProductInCart(userId, product.id);
+  const {
+    isInCart,
+    cartItemId,
+    quantity: cartQuantity,
+  } = useProductInCart(userId, product.id);
 
-  // Hook to remove from cart
+  // Cart item mutations for the quantity stepper
   const removeFromCart = useRemoveCartItem();
+  const updateCartItem = useUpdateCartItem();
+
+  const images =
+    product.product_images && product.product_images.length > 0
+      ? product.product_images
+      : [FALLBACK_IMAGE];
+
+  // Image carousel with auto-slide
+  const [cardWidth, setCardWidth] = useState(0);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const carouselRef = useRef<FlatList>(null);
+
+  useEffect(() => {
+    if (images.length <= 1 || cardWidth === 0) return;
+
+    const interval = setInterval(() => {
+      setActiveImageIndex((prev) => {
+        const next = (prev + 1) % images.length;
+        carouselRef.current?.scrollToOffset({
+          offset: next * cardWidth,
+          animated: true,
+        });
+        return next;
+      });
+    }, AUTO_SLIDE_INTERVAL_MS);
+
+    return () => clearInterval(interval);
+  }, [images.length, cardWidth]);
 
   const handleCartAction = () => {
+    if (addToCartDisabled) return;
+
     if (isInCart && cartItemId) {
       // Remove from cart
       removeFromCart.mutate(cartItemId);
@@ -55,6 +96,45 @@ export function ProductCard({
     }
   };
 
+  const handleIncreaseQuantity = async () => {
+    if (!cartItemId || addToCartDisabled) return;
+
+    try {
+      await updateCartItem.mutateAsync({
+        itemId: cartItemId,
+        request: { quantity: cartQuantity + 1 },
+      });
+    } catch (error) {
+      console.error("Error updating cart:", error);
+      showErrorToast("Error", "Failed to update quantity");
+    }
+  };
+
+  const handleDecreaseQuantity = () => {
+    if (!cartItemId || addToCartDisabled) return;
+
+    if (cartQuantity <= 1) {
+      // Removing the last item takes it out of the cart
+      removeFromCart.mutate(cartItemId);
+    } else {
+      updateCartItem.mutate(
+        { itemId: cartItemId, request: { quantity: cartQuantity - 1 } },
+        {
+          onError: (error) => {
+            console.error("Error updating cart:", error);
+            showErrorToast("Error", "Failed to update quantity");
+          },
+        }
+      );
+    }
+  };
+
+  const cartBusy =
+    removeFromCart.isPending || updateCartItem.isPending || addToCartDisabled;
+  const hasRating =
+    typeof product.average_rating === "number" &&
+    (product as Product).average_rating > 0;
+
   return (
     <View className="flex-1">
       <TouchableOpacity
@@ -63,24 +143,64 @@ export function ProductCard({
         activeOpacity={0.8}
       >
         <ThemedView className="rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
-          {/* Product Image */}
-          {/* TODO: add a carousel */}
-          <View className="relative">
-            <OptimizedImage
-              source={{
-                uri:
-                  product.product_images[0] ??
-                  "https://picsum.photos/300/200?random=1",
+          {/* Product Image Carousel */}
+          <View
+            className="relative"
+            onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
+          >
+            <FlatList
+              ref={carouselRef}
+              data={images}
+              keyExtractor={(_, i) => `${product.id}-image-${i}`}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              scrollEnabled={images.length > 1}
+              onMomentumScrollEnd={(e) => {
+                if (cardWidth > 0) {
+                  setActiveImageIndex(
+                    Math.round(e.nativeEvent.contentOffset.x / cardWidth)
+                  );
+                }
               }}
-              style={{ width: "100%", height: 140 }}
-              contentFit="cover"
-              optimization={{
-                width: 400,
-                height: 300,
-                quality: 0.8,
-                format: "jpeg",
-              }}
+              renderItem={({ item }) => (
+                <OptimizedImage
+                  source={{ uri: item }}
+                  style={{ width: cardWidth || "100%", height: 140 }}
+                  contentFit="cover"
+                  optimization={{
+                    width: 400,
+                    height: 300,
+                    quality: 0.8,
+                    format: "jpeg",
+                  }}
+                />
+              )}
             />
+
+            {/* Carousel Dots */}
+            {images.length > 1 && (
+              <View
+                pointerEvents="none"
+                className="absolute bottom-2 left-0 right-0 flex-row justify-center"
+                style={{ gap: 4 }}
+              >
+                {images.map((_, dotIndex) => (
+                  <View
+                    key={dotIndex}
+                    className="rounded-full"
+                    style={{
+                      width: dotIndex === activeImageIndex ? 12 : 5,
+                      height: 5,
+                      backgroundColor:
+                        dotIndex === activeImageIndex
+                          ? "#FFFFFF"
+                          : "rgba(255,255,255,0.5)",
+                    }}
+                  />
+                ))}
+              </View>
+            )}
 
             {/* Favorite Button */}
             <View className="absolute top-2 left-2 bg-black/50 rounded-full">
@@ -98,64 +218,106 @@ export function ProductCard({
                 product.is_available ? "bg-green-500" : "bg-red-500"
               }`}
             >
-              <ThemedText className="text-white text-xs font-medium">
+              <Text className="text-white text-xs font-medium">
                 {product.is_available ? "In Stock" : "Out of Stock"}
-              </ThemedText>
+              </Text>
             </View>
 
-            {/* Rating */}
-            {/* TODO: add average rating colum in db */}
-            <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
-              <StaticBottomTabIcon focused={false} size={12}>
+            {/* Rating - explicit white text so it stays readable in light mode */}
+            {hasRating && (
+              <View className="absolute bottom-2 left-2 flex-row items-center bg-black/50 px-2 py-1 rounded-full">
                 <Ionicons name="star" size={12} color="#FFD700" />
-              </StaticBottomTabIcon>
-              <ThemedText className="text-white text-xs ml-1 font-medium">
-                {/* {product.average_rating.toFixed(1)} */}
-                {"4.8"}
-              </ThemedText>
-            </View>
+                <Text className="text-white text-xs ml-1 font-medium">
+                  {(product as Product).average_rating.toFixed(1)}
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* Product Info */}
           <View className="p-3">
-            <View className="flex-row items-center justify-between mb-1">
-              <ThemedText
-                type="defaultSemiBold"
-                className="text-sm flex-1"
-                numberOfLines={2}
-              >
-                {product.name}
-              </ThemedText>
-              {onAddToCart && product.is_available && (
-                <TouchableOpacity
-                  onPress={handleCartAction}
-                  className="ml-2"
-                  activeOpacity={0.8}
-                  disabled={removeFromCart.isPending}
-                >
-                  {removeFromCart.isPending ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Ionicons
-                      name={isInCart ? "bag-check" : "bag-add-outline"}
-                      size={22}
-                      color={isInCart ? colors.primary : colors.text}
-                    />
-                  )}
-                </TouchableOpacity>
-              )}
-            </View>
+            <ThemedText
+              type="defaultSemiBold"
+              className="text-sm mb-1"
+              numberOfLines={2}
+            >
+              {product.name}
+            </ThemedText>
 
-            <ThemedText className="text-xs opacity-60 mb-2">
+            <ThemedText className="text-xs opacity-60 mb-2" numberOfLines={1}>
               by {(product as ProductWithStore).store?.name || "Store"}
             </ThemedText>
 
-            <ThemedText
-              type="defaultSemiBold"
-              style={{ color: colors.primary }}
-            >
-              ₹{product.price}
-            </ThemedText>
+            <View className="flex-row items-center justify-between">
+              <ThemedText
+                type="defaultSemiBold"
+                style={{ color: colors.primary }}
+                numberOfLines={1}
+              >
+                ₹{product.discounted_price ?? product.price}
+              </ThemedText>
+
+              {onAddToCart &&
+                product.is_available &&
+                (isInCart ? (
+                  // Quantity stepper (mirrors the product details page)
+                  <View
+                    className="ml-2 flex-row items-center rounded-full border"
+                    style={{ borderColor: colors.primary }}
+                  >
+                    <TouchableOpacity
+                      onPress={handleDecreaseQuantity}
+                      className="p-1.5"
+                      activeOpacity={0.7}
+                      disabled={cartBusy}
+                    >
+                      {cartBusy ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.primary}
+                        />
+                      ) : (
+                        <Ionicons
+                          name="remove"
+                          size={16}
+                          color={colors.primary}
+                        />
+                      )}
+                    </TouchableOpacity>
+
+                    <Text
+                      className="min-w-[18px] text-center text-sm font-semibold"
+                      style={{ color: colors.primary }}
+                    >
+                      {cartQuantity}
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={handleIncreaseQuantity}
+                      className="p-1.5"
+                      activeOpacity={0.7}
+                      disabled={cartBusy}
+                    >
+                      <Ionicons name="add" size={16} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  // Cart icon button
+                  <TouchableOpacity
+                    onPress={handleCartAction}
+                    className="ml-2 rounded-full p-2"
+                    style={{ backgroundColor: colors.primary + "15" }}
+                    activeOpacity={0.8}
+                    disabled={addToCartDisabled}
+                  >
+                    <Ionicons
+                      name="cart-outline"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </TouchableOpacity>
+                ))}
+            </View>
           </View>
         </ThemedView>
       </TouchableOpacity>

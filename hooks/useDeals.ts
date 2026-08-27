@@ -2,7 +2,7 @@
 // DEALS HOOKS
 // ==================================================================
 
-import { dealsClient } from "@/api/deals/client";
+import { dealsClient } from "@/api/deals/DealsClient";
 import type {
   CreateSpecialDealRequest,
   UpdateSpecialDealRequest,

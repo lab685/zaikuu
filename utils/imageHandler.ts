@@ -1,7 +1,7 @@
 import * as ImageManipulator from "expo-image-manipulator";
 
 import { supabase } from "../utils/supabase";
-import { User } from "@/api";
+import { User } from "@/models/authModels";
 
 export const compressAndUploadImage = async (
   user: User | null | undefined,

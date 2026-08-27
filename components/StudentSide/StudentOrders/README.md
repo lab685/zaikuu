@@ -49,7 +49,7 @@ This folder contains all the components related to the student orders screen, pr
 The helper functions are located in `helpers/orderHelpers.ts`:
 
 - `getStatusColor()` - Returns color for order status
-- `getStatusText()` - Returns display text for order status
+- `getOrderStatusLabel()` - Returns display text for order status
 - `filterOrders()` - Filters orders into active and history categories
 - `formatTime()` - Formats time for display
 - `getShortOrderId()` - Returns shortened order ID

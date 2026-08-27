@@ -2,20 +2,21 @@
 // NOTIFICATION SERVICE
 // ==================================================================
 
-import { notificationsClient } from "@/api/notifications/client";
-import type {
-  InAppNotification,
-  // NotificationPreferences,
-  PushNotificationPayload,
-} from "@/models";
-import { NotificationType } from "@/models";
+import { notificationsClient } from "@/api/notifications/NotificationsClient";
+import { NotificationType } from "@/models/enums";
 import { NotificationPreferences } from "@/models/notificationsModels";
+import { InAppNotification, PushNotificationPayload } from "@/models/utility";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
-import { AppState, AppStateStatus, Platform, NativeEventSubscription } from "react-native";
+import {
+  AppState,
+  AppStateStatus,
+  NativeEventSubscription,
+  Platform,
+} from "react-native";
 import { supabase } from "./supabase";
 
 // Configure notification behavior
@@ -134,14 +135,49 @@ export class NotificationService {
         return null;
       }
 
+      // Configure notification channels for Android first (needed for local & in-app notifications)
+      if (Platform.OS === "android") {
+        try {
+          await this.setupAndroidChannels();
+        } catch (channelError) {
+          console.warn(
+            "[NotificationService] Failed to setup Android notification channels:",
+            channelError
+          );
+        }
+      }
+
       // Get push token
       const projectId =
         process.env.EXPO_PUBLIC_PROJECT_ID ||
         Constants.expoConfig?.extra?.eas?.projectId;
 
-      const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId,
-      });
+      let tokenData: Notifications.ExpoPushToken | null = null;
+      try {
+        tokenData = await Notifications.getExpoPushTokenAsync({
+          projectId,
+        });
+      } catch (tokenError: any) {
+        const errorMsg = tokenError?.message || String(tokenError);
+        if (
+          errorMsg.includes("FirebaseApp is not initialized") ||
+          errorMsg.includes("fcm-credentials")
+        ) {
+          console.warn(
+            "[NotificationService] ⚠️ Push notifications skipped: FCM/Firebase is not initialized (google-services.json is missing on this Android build). In-app realtime notifications will continue to work."
+          );
+        } else {
+          console.warn(
+            "[NotificationService] ⚠️ Failed to get Expo push token:",
+            errorMsg
+          );
+        }
+        return null;
+      }
+
+      if (!tokenData?.data) {
+        return null;
+      }
 
       this.pushToken = tokenData.data;
 
@@ -163,14 +199,12 @@ export class NotificationService {
         await this.updateDeviceInfo(deviceInfo);
       }
 
-      // Configure notification channels for Android
-      if (Platform.OS === "android") {
-        await this.setupAndroidChannels();
-      }
-
       return this.pushToken;
     } catch (error) {
-      console.error("Failed to register for push notifications:", error);
+      console.warn(
+        "[NotificationService] Failed to register for push notifications:",
+        error
+      );
       return null;
     }
   }

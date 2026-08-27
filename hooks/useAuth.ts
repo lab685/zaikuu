@@ -2,7 +2,7 @@
 // AUTH HOOKS
 // ==================================================================
 
-import { authClient } from "@/api/auth/client";
+import { authClient } from "@/api/auth/AuthClient";
 import {
   GoogleAuthRequest,
   LoginRequest,
@@ -10,6 +10,7 @@ import {
   ResetPasswordRequest,
   RoleSelectionRequest,
   UpdatePasswordRequest,
+  VerifyOtpRequest,
 } from "@/models/authModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -54,18 +55,6 @@ export function useRegister() {
   });
 }
 
-// export function useRegister() {
-//   const queryClient = useQueryClient();
-
-//   return useMutation({
-//     mutationFn: (request: RegisterRequest) => authClient.register(request),
-//     onSuccess: (data) => {
-//       queryClient.setQueryData(["auth", "user"], data.user);
-//       queryClient.setQueryData(["auth", "session"], data.session);
-//     },
-//   });
-// }
-
 export function useUpdateUserRole() {
   const queryClient = useQueryClient();
 
@@ -100,6 +89,17 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (request: ResetPasswordRequest) =>
       authClient.resetPassword(request),
+  });
+}
+
+export function useVerifyOtp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: VerifyOtpRequest) => authClient.verifyOtp(request),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth", "session"], data.session);
+    },
   });
 }
 

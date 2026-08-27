@@ -1,11 +1,7 @@
-import type {
-  OrderSearchFilters,
-  OrderWithDetails,
-  TimePeriod,
-} from "@/api/orders/interfaces";
 import { OrderDetailModal } from "@/components/OrderDetailModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import {
   useGenerateReport,
@@ -14,7 +10,12 @@ import {
   useVendorOrders,
 } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { OrderStatus, UserType } from "@/models";
+import { OrderStatus, UserType } from "@/models/enums";
+import {
+  TimePeriod,
+  OrderWithDetails,
+  OrderSearchFilters,
+} from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
@@ -89,13 +90,13 @@ export default function VendorOrders() {
     if (activeTab !== "all") {
       switch (activeTab) {
         case "pending":
-          filters.status = "initiated";
+          filters.status = OrderStatus.INITIATED;
           break;
         case "completed":
-          filters.status = "delivered";
+          filters.status = OrderStatus.DELIVERED;
           break;
         case "cancelled":
-          filters.status = "cancelled";
+          filters.status = OrderStatus.CANCELLED;
           break;
       }
     }
@@ -132,21 +133,23 @@ export default function VendorOrders() {
         case "pending":
           filtered = filtered.filter((order) =>
             [
-              "initiated",
-              "confirmed",
-              "preparing",
-              "out_for_delivery",
+              OrderStatus.INITIATED,
+              OrderStatus.CONFIRMED,
+              OrderStatus.PREPARING,
+              OrderStatus.OUT_FOR_DELIVERY,
             ].includes(order.order_status)
           );
           break;
         case "completed":
           filtered = filtered.filter(
-            (order) => order.order_status === "delivered"
+            (order) => order.order_status === OrderStatus.DELIVERED
           );
           break;
         case "cancelled":
           filtered = filtered.filter((order) =>
-            ["cancelled", "rejected"].includes(order.order_status)
+            [OrderStatus.CANCELLED, OrderStatus.REJECTED].includes(
+              order.order_status
+            )
           );
           break;
       }
@@ -162,7 +165,9 @@ export default function VendorOrders() {
         case "amount":
           return b.total_amount - a.total_amount;
         case "status":
-          return a.order_status.localeCompare(b.order_status);
+          return getOrderStatusLabel(a.order_status).localeCompare(
+            getOrderStatusLabel(b.order_status)
+          );
         default:
           return 0;
       }
@@ -174,9 +179,14 @@ export default function VendorOrders() {
   const handleExportReport = async (
     reportType: "earnings" | "sales" | "products" | "performance"
   ) => {
+    if (!user?.user_id) {
+      Alert.alert("Error", "User session not found. Please log in again.");
+      return;
+    }
+
     try {
       const report = await generateReport.mutateAsync({
-        sellerId: user?.id,
+        sellerId: user.user_id,
         reportType,
         period: selectedPeriod,
         customDateFrom: dateRange.from,
@@ -234,37 +244,16 @@ Full report data available in app.
 
   const getStatusColor = (status: OrderStatus) => {
     switch (status) {
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "#10B981"; // green
-      case "cancelled":
-      case "rejected":
+      case OrderStatus.CANCELLED:
+      case OrderStatus.REJECTED:
         return "#EF4444"; // red
-      case "preparing":
-      case "out_for_delivery":
+      case OrderStatus.PREPARING:
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "#F59E0B"; // amber
       default:
         return "#6B7280"; // gray
-    }
-  };
-
-  const getStatusText = (status: OrderStatus) => {
-    switch (status) {
-      case "initiated":
-        return "New Order";
-      case "confirmed":
-        return "Confirmed";
-      case "preparing":
-        return "Preparing";
-      case "out_for_delivery":
-        return "Out for Delivery";
-      case "delivered":
-        return "Delivered";
-      case "cancelled":
-        return "Cancelled";
-      case "rejected":
-        return "Rejected";
-      default:
-        return status;
     }
   };
 
@@ -307,7 +296,7 @@ Full report data available in app.
               className="text-xs font-medium"
               style={{ color: getStatusColor(order.order_status) }}
             >
-              {getStatusText(order.order_status)}
+              {getOrderStatusLabel(order.order_status)}
             </ThemedText>
           </View>
         </View>

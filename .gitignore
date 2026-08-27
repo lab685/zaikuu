@@ -34,6 +34,9 @@ yarn-error.*
 .env*.local
 .env
 
+# opencode project config (MCP endpoints, local tooling)
+opencode.json
+
 # typescript
 *.tsbuildinfo
 
@@ -57,3 +60,6 @@ supabase/.env.local
 !supabase/seed.sql
 !supabase/migrations/
 !supabase/functions/
+
+android/
+ios/

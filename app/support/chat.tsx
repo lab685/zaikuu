@@ -7,12 +7,13 @@ import {
   useSendSupportMessage,
   useSupportMessages,
   useSupportTickets,
-} from "@/hooks/useChat";
+} from "@/hooks/useSupport";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { SupportTicketCategory, SupportTicketPriority } from "@/models";
 import { AdminSupportTicket } from "@/models/database";
 import {
+  SupportTicketCategory,
   SupportTicketCategoryLabels,
+  SupportTicketPriority,
   SupportTicketPriorityLabels,
   SupportTicketStatusLabels,
 } from "@/models/enums";
@@ -33,6 +34,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+
+const SUPPORT_ACCENT = "#6366F1"; // Indigo to visually separate support from order chats
 
 interface SupportTicketItemProps {
   ticket: AdminSupportTicket;
@@ -87,7 +90,9 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
             {ticket.subject}
           </ThemedText>
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {SupportTicketCategoryLabels[ticket.category].toUpperCase()}
+            {(
+              SupportTicketCategoryLabels[ticket.category] || "GENERAL"
+            ).toUpperCase()}
           </ThemedText>
         </View>
         <View className="items-end">
@@ -101,7 +106,9 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getStatusColor(ticket.status) }}
             >
-              {SupportTicketStatusLabels[ticket.status].toUpperCase()}
+              {(
+                SupportTicketStatusLabels[ticket.status] || "OPEN"
+              ).toUpperCase()}
             </Text>
           </View>
           <View
@@ -114,7 +121,9 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
               className="text-xs font-medium"
               style={{ color: getPriorityColor(ticket.priority) }}
             >
-              {SupportTicketPriorityLabels[ticket.priority].toUpperCase()}
+              {(
+                SupportTicketPriorityLabels[ticket.priority] || "MEDIUM"
+              ).toUpperCase()}
             </Text>
           </View>
         </View>
@@ -125,7 +134,10 @@ const SupportTicketItem: React.FC<SupportTicketItemProps> = ({
           : ticket.description || "No description"}
       </ThemedText>
       <ThemedText className="text-xs text-gray-500 dark:text-gray-500">
-        Created {new Date(ticket.created_at).toLocaleDateString()}
+        Created{" "}
+        {ticket.created_at
+          ? new Date(ticket.created_at).toLocaleDateString()
+          : ""}
       </ThemedText>
     </TouchableOpacity>
   );
@@ -211,6 +223,8 @@ export default function SupportChatScreen() {
   );
   const createTicket = useCreateSupportTicket();
   const sendMessage = useSendSupportMessage();
+  console.log("tickets: ", tickets);
+  console.log("messages: ", messages);
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {
@@ -297,19 +311,35 @@ export default function SupportChatScreen() {
       {/* Header */}
       <View
         className="flex-row items-center justify-between p-4 border-b"
-        style={{ borderColor: colors.border }}
+        style={{
+          borderColor: colors.border,
+          backgroundColor: SUPPORT_ACCENT + "10",
+        }}
       >
         <View className="flex-row items-center">
           <TouchableOpacity onPress={() => router.back()} className="mr-4">
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
-          <ThemedText className="text-xl font-bold">Support Tickets</ThemedText>
+          <View
+            className="w-9 h-9 rounded-full items-center justify-center mr-2"
+            style={{ backgroundColor: SUPPORT_ACCENT }}
+          >
+            <Ionicons name="headset-outline" size={20} color="white" />
+          </View>
+          <View>
+            <ThemedText className="text-xl font-bold">Support</ThemedText>
+            <ThemedText className="text-xs text-gray-600 dark:text-gray-400">
+              Help center • Tickets
+            </ThemedText>
+          </View>
         </View>
         <TouchableOpacity
           onPress={() => setShowNewTicketModal(true)}
-          className="p-2"
+          className="px-3 py-2 rounded-lg flex-row items-center"
+          style={{ backgroundColor: SUPPORT_ACCENT }}
         >
-          <Ionicons name="add" size={24} color={colors.tint} />
+          <Ionicons name="add" size={16} color="white" />
+          <Text className="text-white text-sm font-medium ml-1">New</Text>
         </TouchableOpacity>
       </View>
 
@@ -346,7 +376,7 @@ export default function SupportChatScreen() {
               <TouchableOpacity
                 onPress={() => setShowNewTicketModal(true)}
                 className="px-6 py-3 rounded-lg"
-                style={{ backgroundColor: colors.tint }}
+                style={{ backgroundColor: SUPPORT_ACCENT }}
               >
                 <Text className="text-white font-medium">Create Ticket</Text>
               </TouchableOpacity>
@@ -366,7 +396,10 @@ export default function SupportChatScreen() {
         {/* Header */}
         <View
           className="flex-row items-center p-4 border-b"
-          style={{ borderColor: colors.border }}
+          style={{
+            borderColor: colors.border,
+            backgroundColor: SUPPORT_ACCENT + "10",
+          }}
         >
           <TouchableOpacity
             onPress={() => setSelectedTicket(null)}
@@ -374,17 +407,44 @@ export default function SupportChatScreen() {
           >
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
+          <View
+            className="w-9 h-9 rounded-full items-center justify-center mr-2"
+            style={{ backgroundColor: SUPPORT_ACCENT }}
+          >
+            <Ionicons name="headset-outline" size={18} color="white" />
+          </View>
           <View className="flex-1">
             <ThemedText className="text-lg font-semibold">
               {selectedTicket?.subject}
             </ThemedText>
-            <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-              Ticket #{selectedTicket?.id.slice(-6)} •{" "}
+            <ThemedText className="text-xs text-gray-600 dark:text-gray-400">
+              Support Ticket #{selectedTicket?.id.slice(-6)} •{" "}
               {selectedTicket?.status
                 ? SupportTicketStatusLabels[selectedTicket.status].toUpperCase()
                 : ""}
             </ThemedText>
           </View>
+        </View>
+
+        {/* Support notice */}
+        <View
+          className="flex-row items-center px-4 py-2 border-b"
+          style={{
+            borderColor: colors.border,
+            backgroundColor: SUPPORT_ACCENT + "10",
+          }}
+        >
+          <Ionicons
+            name="information-circle"
+            size={14}
+            color={SUPPORT_ACCENT}
+          />
+          <Text
+            className="text-xs ml-1 flex-1"
+            style={{ color: SUPPORT_ACCENT }}
+          >
+            This conversation is with the Zaikuu support team, not a vendor.
+          </Text>
         </View>
 
         {/* Messages */}
@@ -401,7 +461,7 @@ export default function SupportChatScreen() {
             renderItem={({ item }) => (
               <MessageBubble
                 message={item}
-                isOwn={item.sender_type === "user"}
+                isOwn={item.sender_id === user?.user_id}
                 colors={colors}
               />
             )}
@@ -455,7 +515,9 @@ export default function SupportChatScreen() {
             className="p-2 ml-2 rounded-full"
             style={{
               backgroundColor:
-                messageText.trim() && !isTyping ? colors.tint : colors.disabled,
+                messageText.trim() && !isTyping
+                  ? SUPPORT_ACCENT
+                  : colors.disabled,
             }}
           >
             {isTyping ? (
@@ -479,180 +541,199 @@ export default function SupportChatScreen() {
         animationType="slide"
         presentationStyle="pageSheet"
       >
-        <ThemedView className="flex-1 mt-4">
-          {/* Modal Header */}
-          <View
-            className="flex-row items-center justify-between p-4 border-b"
-            style={{ borderColor: colors.border }}
+        <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+          <KeyboardAvoidingView
+            className="flex-1"
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
           >
-            <TouchableOpacity onPress={() => setShowNewTicketModal(false)}>
-              <ThemedText className="text-lg" style={{ color: colors.tint }}>
-                Cancel
-              </ThemedText>
-            </TouchableOpacity>
-            <ThemedText className="text-lg font-semibold">
-              New Support Ticket
-            </ThemedText>
-            <TouchableOpacity
-              onPress={handleCreateTicket}
-              disabled={createTicket.isPending}
-            >
-              {createTicket.isPending ? (
-                <ActivityIndicator size="small" color={colors.tint} />
-              ) : (
-                <ThemedText className="text-lg" style={{ color: colors.tint }}>
-                  Create
+            <ThemedView className="flex-1">
+              {/* Modal Header */}
+              <View
+                className="flex-row items-center justify-between p-4 border-b"
+                style={{ borderColor: colors.border }}
+              >
+                <TouchableOpacity onPress={() => setShowNewTicketModal(false)}>
+                  <ThemedText
+                    className="text-lg"
+                    style={{ color: colors.tint }}
+                  >
+                    Cancel
+                  </ThemedText>
+                </TouchableOpacity>
+                <ThemedText className="text-lg font-semibold">
+                  New Support Ticket
                 </ThemedText>
-              )}
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView className="flex-1 p-4">
-            {/* Subject */}
-            <View className="mb-4">
-              <ThemedText className="text-base font-medium mb-2">
-                Subject *
-              </ThemedText>
-              <TextInput
-                value={newTicket.subject}
-                onChangeText={(text) =>
-                  setNewTicket({ ...newTicket, subject: text })
-                }
-                placeholder="Brief description of your issue"
-                placeholderTextColor={colors.textSecondary}
-                className="p-3 rounded-lg border"
-                style={{
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  color: colors.text,
-                }}
-              />
-            </View>
-
-            {/* Category */}
-            <View className="mb-4">
-              <ThemedText className="text-base font-medium mb-2">
-                Category
-              </ThemedText>
-              <View className="flex-row flex-wrap gap-2">
-                {[
-                  {
-                    value: SupportTicketCategory.TECHNICAL,
-                    label: "Technical",
-                  },
-                  { value: SupportTicketCategory.ORDER, label: "Order" },
-                  { value: SupportTicketCategory.PAYMENT, label: "Payment" },
-                  { value: SupportTicketCategory.ACCOUNT, label: "Account" },
-                  { value: SupportTicketCategory.OTHER, label: "Other" },
-                ].map((category) => (
-                  <TouchableOpacity
-                    key={category.value}
-                    onPress={() =>
-                      setNewTicket({
-                        ...newTicket,
-                        category: category.value,
-                      })
-                    }
-                    className="px-4 py-2 rounded-full border"
-                    style={{
-                      borderColor:
-                        newTicket.category === category.value
-                          ? colors.tint
-                          : colors.border,
-                      backgroundColor:
-                        newTicket.category === category.value
-                          ? colors.tint + "20"
-                          : colors.surface,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color:
-                          newTicket.category === category.value
-                            ? colors.tint
-                            : colors.text,
-                      }}
+                <TouchableOpacity
+                  onPress={handleCreateTicket}
+                  disabled={createTicket.isPending}
+                >
+                  {createTicket.isPending ? (
+                    <ActivityIndicator size="small" color={SUPPORT_ACCENT} />
+                  ) : (
+                    <ThemedText
+                      className="text-lg font-semibold"
+                      style={{ color: SUPPORT_ACCENT }}
                     >
-                      {category.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                      Create
+                    </ThemedText>
+                  )}
+                </TouchableOpacity>
               </View>
-            </View>
 
-            {/* Priority */}
-            <View className="mb-4">
-              <ThemedText className="text-base font-medium mb-2">
-                Priority
-              </ThemedText>
-              <View className="flex-row flex-wrap gap-2">
-                {[
-                  { value: SupportTicketPriority.LOW, label: "Low" },
-                  { value: SupportTicketPriority.MEDIUM, label: "Medium" },
-                  { value: SupportTicketPriority.HIGH, label: "High" },
-                  { value: SupportTicketPriority.URGENT, label: "Urgent" },
-                ].map((priority) => (
-                  <TouchableOpacity
-                    key={priority.value}
-                    onPress={() =>
-                      setNewTicket({
-                        ...newTicket,
-                        priority: priority.value,
-                      })
+              <ScrollView className="flex-1 p-4">
+                {/* Subject */}
+                <View className="mb-4">
+                  <ThemedText className="text-base font-medium mb-2">
+                    Subject *
+                  </ThemedText>
+                  <TextInput
+                    value={newTicket.subject}
+                    onChangeText={(text) =>
+                      setNewTicket({ ...newTicket, subject: text })
                     }
-                    className="px-4 py-2 rounded-full border"
+                    placeholder="Brief description of your issue"
+                    placeholderTextColor={colors.textSecondary}
+                    className="p-3 rounded-lg border"
                     style={{
-                      borderColor:
-                        newTicket.priority === priority.value
-                          ? colors.tint
-                          : colors.border,
-                      backgroundColor:
-                        newTicket.priority === priority.value
-                          ? colors.tint + "20"
-                          : colors.surface,
+                      borderColor: colors.border,
+                      backgroundColor: colors.surface,
+                      color: colors.text,
                     }}
-                  >
-                    <Text
-                      style={{
-                        color:
-                          newTicket.priority === priority.value
-                            ? colors.tint
-                            : colors.text,
-                      }}
-                    >
-                      {priority.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
+                  />
+                </View>
 
-            {/* Description */}
-            <View className="mb-4">
-              <ThemedText className="text-base font-medium mb-2">
-                Description *
-              </ThemedText>
-              <TextInput
-                value={newTicket.description}
-                onChangeText={(text) =>
-                  setNewTicket({ ...newTicket, description: text })
-                }
-                placeholder="Detailed description of your issue..."
-                placeholderTextColor={colors.textSecondary}
-                multiline
-                numberOfLines={6}
-                textAlignVertical="top"
-                className="p-3 rounded-lg border"
-                style={{
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  color: colors.text,
-                  minHeight: 120,
-                }}
-              />
-            </View>
-          </ScrollView>
-        </ThemedView>
+                {/* Category */}
+                <View className="mb-4">
+                  <ThemedText className="text-base font-medium mb-2">
+                    Category
+                  </ThemedText>
+                  <View className="flex-row flex-wrap gap-2">
+                    {[
+                      {
+                        value: SupportTicketCategory.TECHNICAL,
+                        label: "Technical",
+                      },
+                      { value: SupportTicketCategory.ORDER, label: "Order" },
+                      {
+                        value: SupportTicketCategory.PAYMENT,
+                        label: "Payment",
+                      },
+                      {
+                        value: SupportTicketCategory.ACCOUNT,
+                        label: "Account",
+                      },
+                      { value: SupportTicketCategory.OTHER, label: "Other" },
+                    ].map((category) => (
+                      <TouchableOpacity
+                        key={category.value}
+                        onPress={() =>
+                          setNewTicket({
+                            ...newTicket,
+                            category: category.value,
+                          })
+                        }
+                        className="px-4 py-2 rounded-full border"
+                        style={{
+                          borderColor:
+                            newTicket.category === category.value
+                              ? colors.tint
+                              : colors.border,
+                          backgroundColor:
+                            newTicket.category === category.value
+                              ? colors.tint + "20"
+                              : colors.surface,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color:
+                              newTicket.category === category.value
+                                ? colors.tint
+                                : colors.text,
+                          }}
+                        >
+                          {category.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Priority */}
+                <View className="mb-4">
+                  <ThemedText className="text-base font-medium mb-2">
+                    Priority
+                  </ThemedText>
+                  <View className="flex-row flex-wrap gap-2">
+                    {[
+                      { value: SupportTicketPriority.LOW, label: "Low" },
+                      { value: SupportTicketPriority.MEDIUM, label: "Medium" },
+                      { value: SupportTicketPriority.HIGH, label: "High" },
+                      { value: SupportTicketPriority.URGENT, label: "Urgent" },
+                    ].map((priority) => (
+                      <TouchableOpacity
+                        key={priority.value}
+                        onPress={() =>
+                          setNewTicket({
+                            ...newTicket,
+                            priority: priority.value,
+                          })
+                        }
+                        className="px-4 py-2 rounded-full border"
+                        style={{
+                          borderColor:
+                            newTicket.priority === priority.value
+                              ? colors.tint
+                              : colors.border,
+                          backgroundColor:
+                            newTicket.priority === priority.value
+                              ? colors.tint + "20"
+                              : colors.surface,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color:
+                              newTicket.priority === priority.value
+                                ? colors.tint
+                                : colors.text,
+                          }}
+                        >
+                          {priority.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Description */}
+                <View className="mb-4">
+                  <ThemedText className="text-base font-medium mb-2">
+                    Description *
+                  </ThemedText>
+                  <TextInput
+                    value={newTicket.description}
+                    onChangeText={(text) =>
+                      setNewTicket({ ...newTicket, description: text })
+                    }
+                    placeholder="Detailed description of your issue..."
+                    placeholderTextColor={colors.textSecondary}
+                    multiline
+                    numberOfLines={6}
+                    textAlignVertical="top"
+                    className="p-3 rounded-lg border"
+                    style={{
+                      borderColor: colors.border,
+                      backgroundColor: colors.surface,
+                      color: colors.text,
+                      minHeight: 120,
+                    }}
+                  />
+                </View>
+              </ScrollView>
+            </ThemedView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );

@@ -4,17 +4,23 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import {
   useAddToCart,
-  useCreateOrder,
   useCurrentUser,
   useProduct,
+  useProductInCart,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { getProductCategoryLabel } from "@/models";
-import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
+import { useProductReviews } from "@/hooks/useReviews";
+import { ProductCustomization, Review } from "@/models/productsModels";
+import { getProductCategoryLabel } from "@/utils/commonUtils";
+import {
+  showErrorToast,
+  showInfoToast,
+  showSuccessToast,
+} from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -22,67 +28,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
-import { ProductDetails } from "@/models/productsModels";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width, height } = Dimensions.get("window");
 
-//TODO: product details api
-
-// Mock product data - in real app, fetch based on ID
-const mockProduct: ProductDetails = {
-  id: "1",
-  name: "Fresh Samosa",
-  price: 15,
-  images: [
-    "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&h=300&fit=crop",
-    "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=400&h=300&fit=crop",
-    "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&h=300&fit=crop",
-  ],
-  vendor: "Sharma Snacks",
-  vendor_id: "1",
-  category: "Snacks",
-  rating: 4.5,
-  reviews: 128,
-  inStock: true,
-  description:
-    "Crispy and delicious samosas made fresh daily with authentic spices and vegetables. Perfect for evening snacks with mint chutney.",
-  ingredients: ["Potatoes", "Green Peas", "Onions", "Spices", "Wheat Flour"],
-  preparationTime: "15-20 minutes",
-  vendorLocation: "Near Main Gate, Campus",
-  discount: 10,
-  nutritionalInfo: {
-    calories: 150,
-    protein: "4g",
-    carbs: "20g",
-    fat: "6g",
-  },
-  allergens: ["Gluten", "May contain traces of nuts"],
-  customizations: ["Extra Spicy", "Less Oil", "Extra Chutney"],
-  recentReviews: [
-    {
-      id: "1",
-      user_name: "Rahul S.",
-      rating: 5,
-      comment: "Amazing taste! Fresh and crispy every time.",
-      created_at: "2024-01-10T10:30:00Z",
-    },
-    {
-      id: "2",
-      user_name: "Priya M.",
-      rating: 4,
-      comment: "Good quality but could be a bit more spicy.",
-      created_at: "2024-01-08T15:45:00Z",
-    },
-    {
-      id: "3",
-      user_name: "Amit K.",
-      rating: 5,
-      comment: "Best samosas in campus! Highly recommended.",
-      created_at: "2024-01-05T12:20:00Z",
-    },
-  ],
-};
+// Reviews embed the buyer's profile via profiles!reviews_buyer_id_fkey
+interface ProductReview extends Review {
+  buyer?: {
+    first_name?: string;
+    last_name?: string;
+    profile_image?: string;
+  } | null;
+}
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -92,21 +49,32 @@ export default function ProductDetailScreen() {
   const colors = Colors[colorScheme ?? "light"];
   const { data } = useCurrentUser();
   const user = data?.user;
-  const { data: productData, isLoading: isLoadingProduct } =
-    useProduct(productId);
-  const { mutateAsync: createOrder } = useCreateOrder();
-  const { mutateAsync: addToCart } = useAddToCart();
 
-  const [product] = useState<ProductDetails>(mockProduct);
+  const {
+    data: productData,
+    isLoading: isLoadingProduct,
+    isError: isErrorProduct,
+    refetch: refetchProduct,
+  } = useProduct(productId);
+
+  // Recent reviews straight from the reviews table
+  const { data: recentReviewsData, isLoading: isLoadingReviews } =
+    useProductReviews(productId ?? "", 5);
+  const recentReviews = (recentReviewsData ?? []) as ProductReview[];
+
+  const { mutateAsync: addToCart, isPending: isAddingToCart } = useAddToCart();
+
   const [quantity, setQuantity] = useState(1);
   const [selectedCustomizations, setSelectedCustomizations] = useState<
     string[]
   >([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isFavorited, setIsFavorited] = useState(false);
+
+  // In-cart state - replaces the add button with "View Cart" when present
+  const { isInCart } = useProductInCart(user?.user_id, productId);
 
   const handleAddToCart = async () => {
-    if (!user) {
+    if (!user?.user_id) {
       showInfoToast(
         "Login Required",
         "Please log in to add items to your cart"
@@ -115,12 +83,11 @@ export default function ProductDetailScreen() {
       return;
     }
 
-    if (!productData) {
+    if (!productData || isAddingToCart) {
       return;
     }
 
     if (!productData.is_available) {
-      console.log("productData is: ", productData, productData.is_available);
       showInfoToast("Unavailable", "This item is currently unavailable");
       return;
     }
@@ -128,62 +95,63 @@ export default function ProductDetailScreen() {
     try {
       await addToCart({
         userId: user.user_id,
-        storeId: productData.store_id, // Using vendor_id as store_id for demo
+        storeId: productData.store_id,
         request: {
-          product_id: productId,
+          product_id: productId!,
           quantity: quantity,
           special_instructions: selectedCustomizations.join(", ") || undefined,
         },
       });
       showSuccessToast(
         "Success",
-        `${quantity}x ${product.name} added to cart!`
+        `${quantity}x ${productData.name} added to cart!`
       );
     } catch (error) {
-      showInfoToast("Error", "Failed to add item to cart. Please try again.");
+      console.error("Error adding to cart:", error);
+      showErrorToast("Error", "Failed to add item to cart. Please try again.");
     }
   };
 
   const handleOrderNow = async () => {
-    if (!user) {
+    if (!user?.user_id) {
       showInfoToast("Login Required", "Please log in to place an order");
       setTimeout(() => router.push("/auth/login"), 1000);
       return;
     }
 
-    if (!productData?.is_available) {
+    if (!productData || isAddingToCart) {
+      return;
+    }
+
+    if (!productData.is_available) {
       showInfoToast("Unavailable", "This item is currently unavailable");
       return;
     }
 
-    // if (!productData) {
-    //   console.log("no product data");
-    //   return;
-    // }
+    try {
+      // Add to cart, then jump straight into checkout where the user picks
+      // a delivery address and places the order
+      const cartResponse = await addToCart({
+        userId: user.user_id,
+        storeId: productData.store_id,
+        request: {
+          product_id: productId!,
+          quantity: quantity,
+          special_instructions: selectedCustomizations.join(", ") || undefined,
+        },
+      });
 
-    // await createOrder({
-    //   buyerId: user.user_id,
-    //   data: {
-    //     store_id: productData?.store_id,
-    //     items: [{ product_id: productId, quantity: quantity }],
-    //   },
-    // });
-
-    // Add to cart and navigate to checkout
-    router.push("/cart");
-  };
-
-  const handleToggleFavorite = () => {
-    if (!user) {
-      showInfoToast("Login Required", "Please log in to save favorites");
-      return;
+      router.push({
+        pathname: "/checkout",
+        params: {
+          cartId: JSON.stringify(cartResponse.id),
+          total: String(cartResponse.total_amount ?? 0),
+        },
+      });
+    } catch (error) {
+      console.error("Error ordering:", error);
+      showErrorToast("Error", "Failed to start checkout. Please try again.");
     }
-
-    setIsFavorited(!isFavorited);
-    showSuccessToast(
-      "Success",
-      isFavorited ? "Removed from favorites" : "Added to favorites"
-    );
   };
 
   const handleViewVendor = () => {
@@ -192,28 +160,89 @@ export default function ProductDetailScreen() {
     }
   };
 
-  const toggleCustomization = (customization: string) => {
+  const toggleCustomization = (customizationName: string) => {
     setSelectedCustomizations((prev) =>
-      prev.includes(customization)
-        ? prev.filter((c) => c !== customization)
-        : [...prev, customization]
+      prev.includes(customizationName)
+        ? prev.filter((c) => c !== customizationName)
+        : [...prev, customizationName]
     );
   };
 
-  if (isLoadingProduct) {
-    return <ActivityIndicator />;
-  }
-  const finalPrice = productData?.discount_percentage
-    ? productData.price -
-      (productData.price * productData.discount_percentage) / 100
-    : productData?.price;
+  const customizations = useMemo(
+    () => (productData?.customizations ?? []) as ProductCustomization[],
+    [productData?.customizations]
+  );
 
-  const totalPrice = (finalPrice ?? 0) * quantity;
+  if (isLoadingProduct) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color={colors.primary} />
+          <ThemedText className="mt-3 opacity-60">
+            Loading product...
+          </ThemedText>
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
+
+  if (isErrorProduct || !productData) {
+    return (
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1 justify-center items-center px-8">
+          <Ionicons
+            name="alert-circle-outline"
+            size={64}
+            color={colors.text}
+            style={{ opacity: 0.3 }}
+          />
+          <ThemedText className="text-center opacity-70 mb-6 mt-4">
+            Failed to load this product. It may no longer be available.
+          </ThemedText>
+          <View className="flex-row" style={{ gap: 12 }}>
+            <TouchableOpacity
+              onPress={() => refetchProduct()}
+              className="px-6 py-3 rounded-2xl"
+              style={{ backgroundColor: colors.primary }}
+              activeOpacity={0.8}
+            >
+              <ThemedText className="text-white font-semibold">
+                Retry
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="px-6 py-3 rounded-2xl border"
+              style={{ borderColor: colors.border }}
+              activeOpacity={0.8}
+            >
+              <ThemedText>Go Back</ThemedText>
+            </TouchableOpacity>
+          </View>
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
+
+  const finalPrice =
+    productData.discount_percentage && productData.discount_percentage > 0
+      ? productData.discounted_price
+      : productData.price;
+
+  const customizationTotal = customizations
+    .filter((c) => selectedCustomizations.includes(c.name))
+    .reduce((sum, c) => sum + (c.price ?? 0), 0);
+
+  const totalPrice = ((finalPrice ?? 0) + customizationTotal) * quantity;
 
   const productImages =
-    productData && productData?.product_images.length > 0
-      ? productData?.product_images
-      : product.images;
+    productData.product_images && productData.product_images.length > 0
+      ? productData.product_images
+      : ["https://picsum.photos/600/400?random=1"];
+
+  const hasRating =
+    typeof productData.average_rating === "number" &&
+    productData.average_rating > 0;
 
   return (
     <ThemedView className="flex-1">
@@ -228,12 +257,13 @@ export default function ProductDetailScreen() {
               const index = Math.round(
                 event.nativeEvent.contentOffset.x / width
               );
-              setCurrentImageIndex(index);
+              // Clamp in case of overscroll bounce
+              setCurrentImageIndex(Math.min(index, productImages.length - 1));
             }}
           >
             {productImages.map((image, index) => (
               <Image
-                key={index}
+                key={`${productData.id}-image-${index}`}
                 source={{ uri: image }}
                 style={{ width, height: height * 0.4 }}
                 contentFit="cover"
@@ -262,34 +292,37 @@ export default function ProductDetailScreen() {
           {/* Stock Status */}
           <View
             className={`absolute bottom-4 right-4 px-3 py-2 rounded-full ${
-              productData?.is_available ? "bg-green-500" : "bg-red-500"
+              productData.is_available ? "bg-green-500" : "bg-red-500"
             }`}
           >
             <ThemedText className="text-white font-medium">
-              {productData?.is_available ? "In Stock" : "Out of Stock"}
+              {productData.is_available ? "In Stock" : "Out of Stock"}
             </ThemedText>
           </View>
 
-          {/* Discount Badge */}
-          {productData?.discount_percentage && (
+          {/* Discount Badge - ternary so a 0 discount never renders as text */}
+          {productData.discount_percentage &&
+          productData.discount_percentage > 0 ? (
             <View className="absolute bottom-4 left-4 bg-orange-500 px-3 py-2 rounded-full">
               <ThemedText className="text-white font-medium">
                 {productData.discount_percentage}% OFF
               </ThemedText>
             </View>
-          )}
+          ) : null}
 
           {/* Image Indicators */}
-          <View className="absolute bottom-16 left-0 right-0 flex-row justify-center">
-            {productImages.map((_, index) => (
-              <View
-                key={index}
-                className={`w-2 h-2 rounded-full mx-1 ${
-                  index === currentImageIndex ? "bg-white" : "bg-white/50"
-                }`}
-              />
-            ))}
-          </View>
+          {productImages.length > 1 && (
+            <View className="absolute bottom-16 left-0 right-0 flex-row justify-center">
+              {productImages.map((_, index) => (
+                <View
+                  key={`dot-${index}`}
+                  className={`w-2 h-2 rounded-full mx-1 ${
+                    index === currentImageIndex ? "bg-white" : "bg-white/50"
+                  }`}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
         {/* Product Info */}
@@ -298,24 +331,27 @@ export default function ProductDetailScreen() {
           <View className="flex-row justify-between items-start mb-4">
             <View className="flex-1">
               <ThemedText type="title" className="mb-2">
-                {productData?.name}
+                {productData.name}
               </ThemedText>
               <TouchableOpacity onPress={handleViewVendor}>
                 <ThemedText
                   className="opacity-70 mb-2"
                   style={{ color: colors.primary }}
                 >
-                  by {productData?.store?.name} →
+                  by {productData.store?.name} →
                 </ThemedText>
               </TouchableOpacity>
               <ThemedText className="text-sm opacity-60">
-                {getProductCategoryLabel(productData?.category)} •{" "}
-                {productData?.store?.address}
+                {getProductCategoryLabel(productData.category)}
+                {productData.store?.address
+                  ? ` • ${productData.store.address}`
+                  : ""}
               </ThemedText>
             </View>
 
             <View className="items-end">
-              {productData?.discount_percentage ? (
+              {productData.discount_percentage &&
+              productData.discount_percentage > 0 ? (
                 <View>
                   <ThemedText className="text-sm line-through opacity-60">
                     ₹{productData.price}
@@ -326,26 +362,27 @@ export default function ProductDetailScreen() {
                 </View>
               ) : (
                 <ThemedText type="title" style={{ color: colors.primary }}>
-                  ₹{productData?.price}
+                  ₹{productData.price}
                 </ThemedText>
               )}
             </View>
           </View>
 
           {/* Rating and Reviews */}
-          {/* TODO: add ratings in product table for individual product  */}
           <View className="flex-row items-center mb-6">
-            <View className="flex-row items-center bg-primary-100 dark:bg-primary-900/30 px-3 py-2 rounded-full mr-4">
-              <Ionicons name="star" size={16} color={colors.primary} />
-              <ThemedText
-                className="font-medium ml-1"
-                style={{ color: colors.primary }}
-              >
-                {product.rating}
-              </ThemedText>
-            </View>
+            {hasRating && (
+              <View className="flex-row items-center bg-primary-100 dark:bg-primary-900/30 px-3 py-2 rounded-full mr-4">
+                <Ionicons name="star" size={16} color={colors.primary} />
+                <ThemedText
+                  className="font-medium ml-1"
+                  style={{ color: colors.primary }}
+                >
+                  {productData.average_rating.toFixed(1)}
+                </ThemedText>
+              </View>
+            )}
             <ThemedText className="opacity-70">
-              {product.reviews} reviews
+              {productData.total_reviews} reviews
             </ThemedText>
           </View>
 
@@ -382,101 +419,119 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Customizations */}
-          {product.customizations && product.customizations.length > 0 && (
+          {customizations.length > 0 && (
             <View className="mb-6">
               <ThemedText type="subtitle" className="mb-3">
                 Customizations (Optional)
               </ThemedText>
               <View className="flex-row flex-wrap">
-                {product.customizations.map((customization, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    onPress={() => toggleCustomization(customization)}
-                    className={`px-4 py-2 rounded-full mr-2 mb-2 border ${
-                      selectedCustomizations.includes(customization)
-                        ? "bg-primary-500 border-primary-500"
-                        : "border-gray-300 dark:border-gray-600"
-                    }`}
-                  >
-                    <ThemedText
-                      className={`text-sm ${
-                        selectedCustomizations.includes(customization)
-                          ? "text-white"
-                          : "opacity-70"
+                {customizations.map((customization, index) => {
+                  const isSelected = selectedCustomizations.includes(
+                    customization.name
+                  );
+                  return (
+                    <TouchableOpacity
+                      key={`custom-${index}`}
+                      onPress={() => toggleCustomization(customization.name)}
+                      className={`px-4 py-2 rounded-full mr-2 mb-2 border ${
+                        isSelected
+                          ? "bg-primary-500 border-primary-500"
+                          : "border-gray-300 dark:border-gray-600"
                       }`}
                     >
-                      {customization}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
+                      <ThemedText
+                        className={`text-sm ${
+                          isSelected ? "text-white" : "opacity-70"
+                        }`}
+                      >
+                        {customization.name}
+                        {customization.price
+                          ? ` (+₹${customization.price})`
+                          : ""}
+                      </ThemedText>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </View>
           )}
 
           {/* Description */}
-          <View className="mb-6">
-            <ThemedText type="subtitle" className="mb-3">
-              Description
-            </ThemedText>
-            <ThemedText className="opacity-80 leading-6">
-              {productData?.description}
-            </ThemedText>
-          </View>
+          {productData.description ? (
+            <View className="mb-6">
+              <ThemedText type="subtitle" className="mb-3">
+                Description
+              </ThemedText>
+              <ThemedText className="opacity-80 leading-6">
+                {productData.description}
+              </ThemedText>
+            </View>
+          ) : null}
 
           {/* Ingredients */}
-          <View className="mb-6">
-            <ThemedText type="subtitle" className="mb-3">
-              Ingredients
-            </ThemedText>
-            <View className="flex-row flex-wrap">
-              {product.ingredients.map((ingredient, index) => (
-                <View
-                  key={index}
-                  className="bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-full mr-2 mb-2"
-                >
-                  <ThemedText className="text-sm">{ingredient}</ThemedText>
-                </View>
-              ))}
+          {productData.ingredients && productData.ingredients.length > 0 && (
+            <View className="mb-6">
+              <ThemedText type="subtitle" className="mb-3">
+                Ingredients
+              </ThemedText>
+              <View className="flex-row flex-wrap">
+                {productData.ingredients.map((ingredient, index) => (
+                  <View
+                    key={`ingredient-${index}`}
+                    className="bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-full mr-2 mb-2"
+                  >
+                    <ThemedText className="text-sm">{ingredient}</ThemedText>
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Nutritional Info */}
-          {product.nutritionalInfo && (
+          {productData.nutritional_info && (
             <View className="mb-6">
               <ThemedText type="subtitle" className="mb-3">
                 Nutritional Information
               </ThemedText>
               <ThemedView className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4">
-                <View className="flex-row justify-between items-center mb-2">
-                  <ThemedText>Calories</ThemedText>
-                  <ThemedText className="font-medium">
-                    {product.nutritionalInfo.calories}
-                  </ThemedText>
-                </View>
-                <View className="flex-row justify-between items-center mb-2">
-                  <ThemedText>Protein</ThemedText>
-                  <ThemedText className="font-medium">
-                    {product.nutritionalInfo.protein}
-                  </ThemedText>
-                </View>
-                <View className="flex-row justify-between items-center mb-2">
-                  <ThemedText>Carbohydrates</ThemedText>
-                  <ThemedText className="font-medium">
-                    {product.nutritionalInfo.carbs}
-                  </ThemedText>
-                </View>
-                <View className="flex-row justify-between items-center">
-                  <ThemedText>Fat</ThemedText>
-                  <ThemedText className="font-medium">
-                    {product.nutritionalInfo.fat}
-                  </ThemedText>
-                </View>
+                {productData.nutritional_info.calories !== undefined && (
+                  <View className="flex-row justify-between items-center mb-2">
+                    <ThemedText>Calories</ThemedText>
+                    <ThemedText className="font-medium">
+                      {productData.nutritional_info.calories}
+                    </ThemedText>
+                  </View>
+                )}
+                {productData.nutritional_info.protein && (
+                  <View className="flex-row justify-between items-center mb-2">
+                    <ThemedText>Protein</ThemedText>
+                    <ThemedText className="font-medium">
+                      {productData.nutritional_info.protein}
+                    </ThemedText>
+                  </View>
+                )}
+                {productData.nutritional_info.carbs && (
+                  <View className="flex-row justify-between items-center mb-2">
+                    <ThemedText>Carbohydrates</ThemedText>
+                    <ThemedText className="font-medium">
+                      {productData.nutritional_info.carbs}
+                    </ThemedText>
+                  </View>
+                )}
+                {productData.nutritional_info.fat && (
+                  <View className="flex-row justify-between items-center">
+                    <ThemedText>Fat</ThemedText>
+                    <ThemedText className="font-medium">
+                      {productData.nutritional_info.fat}
+                    </ThemedText>
+                  </View>
+                )}
               </ThemedView>
             </View>
           )}
 
           {/* Allergens */}
-          {product.allergens && product.allergens.length > 0 && (
+          {productData.allergens && productData.allergens.length > 0 && (
             <View className="mb-6">
               <ThemedText type="subtitle" className="mb-3">
                 Allergen Information
@@ -488,9 +543,9 @@ export default function ProductDetailScreen() {
                     Contains Allergens
                   </ThemedText>
                 </View>
-                {product.allergens.map((allergen, index) => (
+                {productData.allergens.map((allergen, index) => (
                   <ThemedText
-                    key={index}
+                    key={`allergen-${index}`}
                     className="text-orange-600 dark:text-orange-400 text-sm"
                   >
                     • {allergen}
@@ -501,44 +556,67 @@ export default function ProductDetailScreen() {
           )}
 
           {/* Preparation Time */}
-          <View className="mb-6">
-            <View className="flex-row items-center">
-              <Ionicons name="time-outline" size={20} color={colors.primary} />
-              <ThemedText className="ml-2 font-medium">
-                Preparation Time: {product.preparationTime}
-              </ThemedText>
+          {productData.preparation_time && (
+            <View className="mb-6">
+              <View className="flex-row items-center">
+                <Ionicons
+                  name="time-outline"
+                  size={20}
+                  color={colors.primary}
+                />
+                <ThemedText className="ml-2 font-medium">
+                  Preparation Time: {productData.preparation_time}
+                </ThemedText>
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Recent Reviews */}
           <View className="mb-8">
             <ThemedText type="subtitle" className="mb-4">
               Recent Reviews
             </ThemedText>
-            {product.recentReviews.map((review) => (
-              <ThemedView
-                key={review.id}
-                className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 mb-3"
-              >
-                <View className="flex-row justify-between items-start mb-2">
-                  <ThemedText type="defaultSemiBold">
-                    {review.user_name}
-                  </ThemedText>
-                  <View className="flex-row items-center">
-                    <Ionicons name="star" size={14} color="#FFC107" />
-                    <ThemedText className="ml-1 text-sm font-medium">
-                      {review.rating}
+            {isLoadingReviews ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : recentReviews.length === 0 ? (
+              <ThemedText className="opacity-60">
+                No reviews yet. Be the first to review this product!
+              </ThemedText>
+            ) : (
+              recentReviews.map((review) => {
+                const buyerName =
+                  [review.buyer?.first_name, review.buyer?.last_name]
+                    .filter(Boolean)
+                    .join(" ") || "Anonymous";
+
+                return (
+                  <ThemedView
+                    key={review.id}
+                    className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 mb-3"
+                  >
+                    <View className="flex-row justify-between items-start mb-2">
+                      <ThemedText type="defaultSemiBold">
+                        {buyerName}
+                      </ThemedText>
+                      <View className="flex-row items-center">
+                        <Ionicons name="star" size={14} color="#FFC107" />
+                        <ThemedText className="ml-1 text-sm font-medium">
+                          {(review.rating / 2).toFixed(1)}
+                        </ThemedText>
+                      </View>
+                    </View>
+                    {review.review_text ? (
+                      <ThemedText className="opacity-80 mb-2">
+                        {review.review_text}
+                      </ThemedText>
+                    ) : null}
+                    <ThemedText className="text-xs opacity-60">
+                      {new Date(review.created_at).toLocaleDateString()}
                     </ThemedText>
-                  </View>
-                </View>
-                <ThemedText className="opacity-80 mb-2">
-                  {review.comment}
-                </ThemedText>
-                <ThemedText className="text-xs opacity-60">
-                  {new Date(review.created_at).toLocaleDateString()}
-                </ThemedText>
-              </ThemedView>
-            ))}
+                  </ThemedView>
+                );
+              })
+            )}
           </View>
         </View>
       </ScrollView>
@@ -546,43 +624,73 @@ export default function ProductDetailScreen() {
       {/* Bottom Action Buttons */}
       <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
         <View className="flex-row" style={{ gap: 12 }}>
-          <TouchableOpacity
-            onPress={handleAddToCart}
-            disabled={!product.inStock}
-            className={`flex-1 border py-4 rounded-2xl ${
-              product.inStock
-                ? "border-primary-500"
-                : "border-gray-300 dark:border-gray-600"
-            }`}
-            activeOpacity={0.8}
-          >
-            <ThemedText
-              className={`text-center font-semibold ${
-                product.inStock ? "" : "opacity-50"
-              }`}
-              style={{ color: product.inStock ? colors.primary : colors.text }}
+          {isInCart ? (
+            // Already in cart - offer navigation instead of re-adding
+            <TouchableOpacity
+              onPress={() => router.push("/cart")}
+              disabled={!productData.is_available}
+              className="flex-1 border py-4 rounded-2xl items-center"
+              style={{ borderColor: colors.primary }}
+              activeOpacity={0.8}
             >
-              Add to Cart • ₹{totalPrice}
-            </ThemedText>
-          </TouchableOpacity>
+              <ThemedText
+                className="text-center font-semibold"
+                style={{ color: colors.primary }}
+              >
+                View Cart
+              </ThemedText>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={handleAddToCart}
+              disabled={!productData.is_available || isAddingToCart}
+              className={`flex-1 border py-4 rounded-2xl ${
+                productData.is_available
+                  ? "border-primary-500"
+                  : "border-gray-300 dark:border-gray-600"
+              }`}
+              activeOpacity={0.8}
+            >
+              {isAddingToCart ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <ThemedText
+                  className={`text-center font-semibold ${
+                    productData.is_available ? "" : "opacity-50"
+                  }`}
+                  style={{
+                    color: productData.is_available
+                      ? colors.primary
+                      : colors.text,
+                  }}
+                >
+                  Add to Cart • ₹{totalPrice}
+                </ThemedText>
+              )}
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             onPress={handleOrderNow}
-            disabled={!product.inStock}
-            className={`flex-1 py-4 rounded-2xl ${
-              product.inStock
+            disabled={!productData.is_available || isAddingToCart}
+            className={`flex-1 py-4 rounded-2xl justify-center items-center ${
+              productData.is_available
                 ? "bg-primary-500"
                 : "bg-gray-300 dark:bg-gray-600"
             }`}
             activeOpacity={0.8}
           >
-            <ThemedText
-              className={`text-center font-semibold ${
-                product.inStock ? "text-white" : "text-gray-500"
-              }`}
-            >
-              Order Now
-            </ThemedText>
+            {isAddingToCart ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <ThemedText
+                className={`text-center font-semibold ${
+                  productData.is_available ? "text-white" : "text-gray-500"
+                }`}
+              >
+                Order Now
+              </ThemedText>
+            )}
           </TouchableOpacity>
         </View>
       </View>

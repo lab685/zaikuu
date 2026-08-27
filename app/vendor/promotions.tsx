@@ -11,7 +11,7 @@ import {
 } from "@/hooks/useDeals";
 import { useProducts } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
-import { DealFormData } from "@/models";
+import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -19,12 +19,15 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
   TextInput,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function PromotionsScreen() {
   const { data } = useCurrentUser();
@@ -378,166 +381,175 @@ export default function PromotionsScreen() {
         animationType="slide"
         presentationStyle="pageSheet"
       >
-        <ThemedView className="flex-1 p-4">
-          <ThemedView className="flex-row justify-between items-center mb-6">
-            <ThemedText className="text-xl font-bold">
-              {editingDeal ? "Edit Deal" : "Create New Deal"}
-            </ThemedText>
-            <Pressable
-              onPress={() => {
-                setShowCreateModal(false);
-                resetForm();
-              }}
-            >
-              <Ionicons name="close" size={24} />
-            </Pressable>
-          </ThemedView>
+        <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+          <KeyboardAvoidingView
+            className="flex-1"
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            <ThemedView className="flex-1 p-4">
+              <ThemedView className="flex-row justify-between items-center mb-6">
+                <ThemedText className="text-xl font-bold">
+                  {editingDeal ? "Edit Deal" : "Create New Deal"}
+                </ThemedText>
+                <Pressable
+                  onPress={() => {
+                    setShowCreateModal(false);
+                    resetForm();
+                  }}
+                >
+                  <Ionicons name="close" size={24} />
+                </Pressable>
+              </ThemedView>
 
-          <ScrollView className="flex-1">
-            {/* Product Selection */}
-            <ThemedView className="mb-4">
-              <ThemedText className="text-sm font-medium mb-2">
-                Select Product *
-              </ThemedText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {products?.map((product) => (
-                  <Pressable
-                    key={product.id}
-                    onPress={() =>
-                      setFormData({ ...formData, product_id: product.id })
+              <ScrollView className="flex-1">
+                {/* Product Selection */}
+                <ThemedView className="mb-4">
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Select Product *
+                  </ThemedText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {products?.map((product) => (
+                      <Pressable
+                        key={product.id}
+                        onPress={() =>
+                          setFormData({ ...formData, product_id: product.id })
+                        }
+                        className={`mr-3 p-3 rounded-lg border-2 ${
+                          formData.product_id === product.id
+                            ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                            : "border-gray-300 dark:border-gray-600"
+                        }`}
+                      >
+                        {product.product_images?.[0] && (
+                          <Image
+                            source={{ uri: product.product_images[0] }}
+                            className="w-16 h-16 rounded-lg mb-2"
+                            resizeMode="cover"
+                          />
+                        )}
+                        <ThemedText className="text-sm font-medium text-center">
+                          {product.name}
+                        </ThemedText>
+                        <ThemedText className="text-xs text-gray-500 text-center">
+                          {formatPrice(product.price)}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </ThemedView>
+
+                {/* Deal Title */}
+                <ThemedView className="mb-4">
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Deal Title *
+                  </ThemedText>
+                  <TextInput
+                    value={formData.deal_title}
+                    onChangeText={(text) =>
+                      setFormData({ ...formData, deal_title: text })
                     }
-                    className={`mr-3 p-3 rounded-lg border-2 ${formData.product_id === product.id
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-gray-300 dark:border-gray-600"
-                      }`}
-                  >
-                    {product.product_images?.[0] && (
-                      <Image
-                        source={{ uri: product.product_images[0] }}
-                        className="w-16 h-16 rounded-lg mb-2"
-                        resizeMode="cover"
-                      />
-                    )}
-                    <ThemedText className="text-sm font-medium text-center">
-                      {product.name}
+                    placeholder="e.g., Student Special - 20% Off"
+                    className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                  />
+                </ThemedView>
+
+                {/* Deal Description */}
+                <ThemedView className="mb-4">
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Description
+                  </ThemedText>
+                  <TextInput
+                    value={formData.deal_description}
+                    onChangeText={(text) =>
+                      setFormData({ ...formData, deal_description: text })
+                    }
+                    placeholder="Describe your special offer"
+                    multiline
+                    numberOfLines={3}
+                    className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                  />
+                </ThemedView>
+
+                {/* Special Price */}
+                <ThemedView className="mb-4">
+                  <ThemedText className="text-sm font-medium mb-2">
+                    Special Price *
+                  </ThemedText>
+                  <TextInput
+                    value={formData.special_price}
+                    onChangeText={(text) =>
+                      setFormData({ ...formData, special_price: text })
+                    }
+                    placeholder="Enter discounted price"
+                    keyboardType="numeric"
+                    className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                  />
+                </ThemedView>
+
+                {/* Date Range */}
+                <ThemedView className="flex-row gap-x-3 mb-6">
+                  <ThemedView className="flex-1">
+                    <ThemedText className="text-sm font-medium mb-2">
+                      Start Date
                     </ThemedText>
-                    <ThemedText className="text-xs text-gray-500 text-center">
-                      {formatPrice(product.price)}
+                    <TextInput
+                      value={formData.start_date}
+                      onChangeText={(text) =>
+                        setFormData({ ...formData, start_date: text })
+                      }
+                      placeholder="YYYY-MM-DD"
+                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                    />
+                  </ThemedView>
+                  <ThemedView className="flex-1">
+                    <ThemedText className="text-sm font-medium mb-2">
+                      End Date
                     </ThemedText>
-                  </Pressable>
-                ))}
+                    <TextInput
+                      value={formData.end_date}
+                      onChangeText={(text) =>
+                        setFormData({ ...formData, end_date: text })
+                      }
+                      placeholder="YYYY-MM-DD"
+                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                    />
+                  </ThemedView>
+                </ThemedView>
               </ScrollView>
-            </ThemedView>
 
-            {/* Deal Title */}
-            <ThemedView className="mb-4">
-              <ThemedText className="text-sm font-medium mb-2">
-                Deal Title *
-              </ThemedText>
-              <TextInput
-                value={formData.deal_title}
-                onChangeText={(text) =>
-                  setFormData({ ...formData, deal_title: text })
-                }
-                placeholder="e.g., Student Special - 20% Off"
-                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              />
-            </ThemedView>
-
-            {/* Deal Description */}
-            <ThemedView className="mb-4">
-              <ThemedText className="text-sm font-medium mb-2">
-                Description
-              </ThemedText>
-              <TextInput
-                value={formData.deal_description}
-                onChangeText={(text) =>
-                  setFormData({ ...formData, deal_description: text })
-                }
-                placeholder="Describe your special offer"
-                multiline
-                numberOfLines={3}
-                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              />
-            </ThemedView>
-
-            {/* Special Price */}
-            <ThemedView className="mb-4">
-              <ThemedText className="text-sm font-medium mb-2">
-                Special Price *
-              </ThemedText>
-              <TextInput
-                value={formData.special_price}
-                onChangeText={(text) =>
-                  setFormData({ ...formData, special_price: text })
-                }
-                placeholder="Enter discounted price"
-                keyboardType="numeric"
-                className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-              />
-            </ThemedView>
-
-            {/* Date Range */}
-            <ThemedView className="flex-row gap-x-3 mb-6">
-              <ThemedView className="flex-1">
-                <ThemedText className="text-sm font-medium mb-2">
-                  Start Date
-                </ThemedText>
-                <TextInput
-                  value={formData.start_date}
-                  onChangeText={(text) =>
-                    setFormData({ ...formData, start_date: text })
+              {/* Action Buttons */}
+              <ThemedView className="flex-row gap-x-3 mt-4">
+                <Pressable
+                  onPress={() => {
+                    setShowCreateModal(false);
+                    resetForm();
+                  }}
+                  className="flex-1 bg-gray-500 py-3 rounded-lg"
+                >
+                  <ThemedText className="text-white font-semibold text-center">
+                    Cancel
+                  </ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={editingDeal ? handleUpdateDeal : handleCreateDeal}
+                  className="flex-1 bg-blue-500 py-3 rounded-lg"
+                  disabled={
+                    createDealMutation.isPending || updateDealMutation.isPending
                   }
-                  placeholder="YYYY-MM-DD"
-                  className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-                />
-              </ThemedView>
-              <ThemedView className="flex-1">
-                <ThemedText className="text-sm font-medium mb-2">
-                  End Date
-                </ThemedText>
-                <TextInput
-                  value={formData.end_date}
-                  onChangeText={(text) =>
-                    setFormData({ ...formData, end_date: text })
-                  }
-                  placeholder="YYYY-MM-DD"
-                  className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-                />
+                >
+                  {createDealMutation.isPending ||
+                  updateDealMutation.isPending ? (
+                    <ActivityIndicator size="small" color="white" />
+                  ) : (
+                    <ThemedText className="text-white font-semibold text-center">
+                      {editingDeal ? "Update Deal" : "Create Deal"}
+                    </ThemedText>
+                  )}
+                </Pressable>
               </ThemedView>
             </ThemedView>
-          </ScrollView>
-
-          {/* Action Buttons */}
-          <ThemedView className="flex-row gap-x-3 mt-4">
-            <Pressable
-              onPress={() => {
-                setShowCreateModal(false);
-                resetForm();
-              }}
-              className="flex-1 bg-gray-500 py-3 rounded-lg"
-            >
-              <ThemedText className="text-white font-semibold text-center">
-                Cancel
-              </ThemedText>
-            </Pressable>
-            <Pressable
-              onPress={editingDeal ? handleUpdateDeal : handleCreateDeal}
-              className="flex-1 bg-blue-500 py-3 rounded-lg"
-              disabled={
-                createDealMutation.isPending || updateDealMutation.isPending
-              }
-            >
-              {createDealMutation.isPending || updateDealMutation.isPending ? (
-                <ActivityIndicator size="small" color="white" />
-              ) : (
-                <ThemedText className="text-white font-semibold text-center">
-                  {editingDeal ? "Update Deal" : "Create Deal"}
-                </ThemedText>
-              )}
-            </Pressable>
-          </ThemedView>
-        </ThemedView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
     </ThemedView>
   );

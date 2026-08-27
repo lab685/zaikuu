@@ -2,7 +2,7 @@
 // CART HOOKS
 // ==================================================================
 
-import { cartClient } from "@/api/cart/client";
+import { cartClient } from "@/api/cart/CartClient";
 import {
   AddToCartRequest,
   BulkAddToCartRequest,
@@ -14,6 +14,64 @@ import {
 } from "@/models/cartModels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CartResponse } from "@/models/cartModels";
+
+// Recompute cart totals locally, mirroring the update_cart_totals DB
+// trigger (free delivery >= 500, 5% tax) so optimistic UI shows correct
+// amounts until the server responds
+function recomputeCartTotals(cart: CartResponse): CartResponse {
+  const items = cart.items || [];
+  const subtotal = items.reduce(
+    (sum, item) =>
+      sum +
+      Number(
+        item.discounted_price ?? item.unit_price ?? item.product?.price ?? 0
+      ) *
+        item.quantity,
+    0
+  );
+  const deliveryFee = subtotal >= 500 ? 0 : 50;
+  const taxAmount = subtotal * 0.05;
+
+  return {
+    ...cart,
+    items,
+    subtotal,
+    delivery_fee: deliveryFee,
+    tax_amount: taxAmount,
+    total_amount: subtotal + deliveryFee + taxAmount,
+  };
+}
+
+// Snapshot every concrete cart query in the cache (keys like
+// ["carts", <cartId>]) so an optimistic mutation can roll back
+function snapshotCartCaches(queryClient: ReturnType<typeof useQueryClient>) {
+  return queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ["carts"] })
+    .filter((query) => {
+      const key = query.queryKey as unknown[];
+      return (
+        key.length === 2 &&
+        typeof key[1] === "string" &&
+        key[1] !== "user" &&
+        key[1] !== "analytics"
+      );
+    })
+    .map((query) => ({
+      key: query.queryKey,
+      data: queryClient.getQueryData(query.queryKey),
+    }));
+}
+
+function restoreCartCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  snapshots: { key: readonly unknown[]; data: unknown }[]
+) {
+  for (const snapshot of snapshots) {
+    queryClient.setQueryData(snapshot.key, snapshot.data);
+  }
+}
 
 // Get user's carts
 export function useUserCarts(userId: string | undefined) {
@@ -97,8 +155,44 @@ export function useUpdateCartItem() {
       itemId: string;
       request: UpdateCartItemRequest;
     }) => cartClient.updateCartItem(itemId, request),
+    onMutate: async ({ itemId, request }) => {
+      const snapshots = snapshotCartCaches(queryClient);
+
+      for (const { key } of snapshots) {
+        const cart = queryClient.getQueryData<CartResponse>(key);
+        if (!cart?.items?.some((item) => item.id === itemId)) {
+          continue;
+        }
+
+        await queryClient.cancelQueries({ queryKey: key });
+
+        queryClient.setQueryData<CartResponse>(
+          key,
+          recomputeCartTotals({
+            ...cart,
+            items: cart.items.map((item) =>
+              item.id === itemId
+                ? {
+                    ...item,
+                    quantity: request.quantity,
+                    special_instructions:
+                      request.special_instructions ?? item.special_instructions,
+                  }
+                : item
+            ),
+          })
+        );
+      }
+
+      return { snapshots };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.snapshots) {
+        restoreCartCaches(queryClient, context.snapshots);
+      }
+    },
     onSuccess: (data) => {
-      // Update cart cache
+      // Update cart cache with the authoritative response
       queryClient.setQueryData(["carts", data.id], data);
       // Invalidate user carts
       queryClient.invalidateQueries({
@@ -114,8 +208,35 @@ export function useRemoveCartItem() {
 
   return useMutation({
     mutationFn: (itemId: string) => cartClient.removeCartItem(itemId),
+    onMutate: async (itemId) => {
+      const snapshots = snapshotCartCaches(queryClient);
+
+      for (const { key } of snapshots) {
+        const cart = queryClient.getQueryData<CartResponse>(key);
+        if (!cart?.items?.some((item) => item.id === itemId)) {
+          continue;
+        }
+
+        await queryClient.cancelQueries({ queryKey: key });
+
+        queryClient.setQueryData<CartResponse>(
+          key,
+          recomputeCartTotals({
+            ...cart,
+            items: cart.items.filter((item) => item.id !== itemId),
+          })
+        );
+      }
+
+      return { snapshots };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.snapshots) {
+        restoreCartCaches(queryClient, context.snapshots);
+      }
+    },
     onSuccess: (data) => {
-      // Update cart cache
+      // Update cart cache with the authoritative response
       queryClient.setQueryData(["carts", data.id], data);
       // Invalidate user carts
       queryClient.invalidateQueries({
@@ -309,6 +430,7 @@ export function useProductInCart(
   return {
     isInCart: Boolean(cartItem),
     cartItemId: cartItem?.id,
+    quantity: cartItem?.quantity ?? 0,
     cartId: firstCartId,
   };
 }

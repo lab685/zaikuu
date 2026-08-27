@@ -2,12 +2,9 @@
 // CHAT HOOKS
 // ==================================================================
 
-import { chatClient } from "@/api/chat/client";
-import { SenderType } from "@/models";
-import type {
-  CreateSupportTicketRequest,
-  SendMessageRequest,
-} from "@/models/chatModels";
+import { chatClient } from "@/api/chat/ChatClient";
+import type { SendMessageRequest } from "@/models/chatModels";
+import { SenderType, UserType } from "@/models/enums";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useChatRoom(orderId: string) {
@@ -18,7 +15,10 @@ export function useChatRoom(orderId: string) {
   });
 }
 
-export function useChatRooms(userId: string, userType: "student" | "vendor") {
+export function useChatRooms(
+  userId: string,
+  userType: UserType = UserType.STUDENT
+) {
   return useQuery({
     queryKey: ["chat", "rooms", userId, userType],
     queryFn: () => chatClient.getChatRooms(userId, userType),
@@ -82,63 +82,6 @@ export function useUnreadCount(roomId: string, userId: string) {
     queryFn: () => chatClient.getUnreadCount(roomId, userId),
     enabled: !!roomId && !!userId,
     refetchInterval: 30000, // Check every 30 seconds
-  });
-}
-
-// Support ticket hooks
-export function useCreateSupportTicket() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      userId,
-      data,
-    }: {
-      userId: string;
-      data: CreateSupportTicketRequest;
-    }) => chatClient.createSupportTicket(userId, data),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["support", "tickets", data.user_id],
-      });
-    },
-  });
-}
-
-export function useSupportTickets(userId: string) {
-  return useQuery({
-    queryKey: ["support", "tickets", userId],
-    queryFn: () => chatClient.getSupportTickets(userId),
-    enabled: !!userId,
-  });
-}
-
-export function useSupportMessages(ticketId: string) {
-  return useQuery({
-    queryKey: ["support", "messages", ticketId],
-    queryFn: () => chatClient.getSupportMessages(ticketId),
-    enabled: !!ticketId,
-  });
-}
-
-export function useSendSupportMessage() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      ticketId,
-      senderId,
-      message,
-    }: {
-      ticketId: string;
-      senderId: string;
-      message: string;
-    }) => chatClient.sendSupportMessage(ticketId, senderId, message),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["support", "messages", data.ticket_id],
-      });
-    },
   });
 }
 

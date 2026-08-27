@@ -2,24 +2,32 @@
 // REVIEWS HOOKS
 // ==================================================================
 
-import { reviewQueries } from "@/api/reviews/queries";
-import type { CreateReviewRequest, UpdateReviewRequest } from "@/models";
+import { reviewsClient } from "@/api/reviews/ReviewsClient";
+import { CreateReviewRequest, UpdateReviewRequest } from "@/models/request";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Get reviews by product
-export function useProductReviews(productId: string) {
+export function useProductReviews(
+  productId: string,
+  limit?: number,
+  offset?: number
+) {
   return useQuery({
-    queryKey: ["reviews", "product", productId],
-    queryFn: () => reviewQueries.getReviewsByProduct(productId),
+    queryKey: ["reviews", "product", productId, { limit, offset }],
+    queryFn: () => reviewsClient.getReviewsByProduct(productId, limit, offset),
     enabled: !!productId,
   });
 }
 
 // Get reviews by store
-export function useStoreReviews(storeId: string) {
+export function useStoreReviews(
+  storeId: string,
+  limit?: number,
+  offset?: number
+) {
   return useQuery({
-    queryKey: ["reviews", "store", storeId],
-    queryFn: () => reviewQueries.getReviewsByStore(storeId),
+    queryKey: ["reviews", "store", storeId, { limit, offset }],
+    queryFn: () => reviewsClient.getReviewsByStore(storeId, limit, offset),
     enabled: !!storeId,
   });
 }
@@ -28,8 +36,26 @@ export function useStoreReviews(storeId: string) {
 export function useMyReviews(buyerId: string) {
   return useQuery({
     queryKey: ["reviews", "buyer", buyerId],
-    queryFn: () => reviewQueries.getReviewsByBuyer(buyerId),
+    queryFn: () => reviewsClient.getReviewsByBuyer(buyerId),
     enabled: !!buyerId,
+  });
+}
+
+// Get review by ID
+export function useReview(reviewId: string) {
+  return useQuery({
+    queryKey: ["reviews", "single", reviewId],
+    queryFn: () => reviewsClient.getReview(reviewId),
+    enabled: !!reviewId,
+  });
+}
+
+// Get review stats
+export function useReviewStats(productId?: string, storeId?: string) {
+  return useQuery({
+    queryKey: ["reviews", "stats", { productId, storeId }],
+    queryFn: () => reviewsClient.getReviewStats(productId, storeId),
+    enabled: !!productId || !!storeId,
   });
 }
 
@@ -44,7 +70,7 @@ export function useCreateReview() {
     }: {
       buyerId: string;
       review: CreateReviewRequest;
-    }) => reviewQueries.createReview(buyerId, review),
+    }) => reviewsClient.createReview(buyerId, review),
     onSuccess: (data, variables) => {
       // Invalidate relevant queries
       if (variables.review.product_id) {
@@ -75,6 +101,9 @@ export function useCreateReview() {
       queryClient.invalidateQueries({
         queryKey: ["reviews", "buyer", variables.buyerId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["reviews", "stats"],
+      });
     },
   });
 }
@@ -90,7 +119,7 @@ export function useUpdateReview() {
     }: {
       reviewId: string;
       updates: UpdateReviewRequest;
-    }) => reviewQueries.updateReview(reviewId, updates),
+    }) => reviewsClient.updateReview(reviewId, updates),
     onSuccess: () => {
       // Invalidate all review queries
       queryClient.invalidateQueries({
@@ -111,7 +140,7 @@ export function useDeleteReview() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (reviewId: string) => reviewQueries.deleteReview(reviewId),
+    mutationFn: (reviewId: string) => reviewsClient.deleteReview(reviewId),
     onSuccess: () => {
       // Invalidate all review queries
       queryClient.invalidateQueries({
@@ -138,7 +167,7 @@ export function useAddSellerResponse() {
     }: {
       reviewId: string;
       response: string;
-    }) => reviewQueries.addSellerResponse(reviewId, response),
+    }) => reviewsClient.addSellerResponse(reviewId, response),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["reviews"],
@@ -152,7 +181,7 @@ export function useVoteReviewHelpful() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (reviewId: string) => reviewQueries.voteReviewHelpful(reviewId),
+    mutationFn: (reviewId: string) => reviewsClient.voteReviewHelpful(reviewId),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["reviews"],
@@ -165,7 +194,7 @@ export function useVoteReviewHelpful() {
 export function useCanReviewOrder(buyerId: string, orderId: string) {
   return useQuery({
     queryKey: ["reviews", "can-review", buyerId, orderId],
-    queryFn: () => reviewQueries.canUserReviewOrder(buyerId, orderId),
+    queryFn: () => reviewsClient.canUserReviewOrder(buyerId, orderId),
     enabled: !!buyerId && !!orderId,
   });
 }

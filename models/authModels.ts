@@ -23,6 +23,7 @@ export interface RegisterRequest {
 }
 
 export interface User {
+  id?: string;
   user_id: string;
   email: string;
   user_type: UserType;
@@ -32,6 +33,7 @@ export interface User {
   phone_no?: string;
   profile_image?: string;
   is_email_verified: boolean;
+  is_active?: boolean;
 
   // Google OAuth fields
   google_id?: string;
@@ -47,6 +49,10 @@ export interface User {
   last_login_at?: string;
   email_verified_at?: string;
   phone_verified_at?: string;
+
+  // Timestamps
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AuthResponse {
@@ -75,10 +81,17 @@ export interface ResetPasswordRequest {
 }
 
 export interface UpdatePasswordRequest {
-  password: string;
+  password?: string;
   new_password: string;
 }
 
+export interface VerifyOtpRequest {
+  email: string;
+  token: string;
+  type?: "recovery" | "signup" | "email_change" | "magiclink" | "invite" | "email";
+}
+
+// UNUSED: Not currently referenced in the project
 export interface VerifyEmailRequest {
   token: string;
 }
@@ -96,7 +109,6 @@ export interface CreateUserProfileRequest {
   last_name: string;
   email: string;
   phone_no?: string;
-  college_domain?: string;
   profile_image?: string;
 
   // Google OAuth fields

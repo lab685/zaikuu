@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useColorScheme as useNativeWindColorScheme } from "nativewind";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useColorScheme as useSystemColorScheme } from "react-native";
 
@@ -14,9 +15,17 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemColorScheme = useSystemColorScheme();
+  // NativeWind's hook - its setColorScheme drives every `dark:` Tailwind
+  // class, keeping them in sync with the in-app theme instead of the OS
+  const { setColorScheme: setNativeWindColorScheme } =
+    useNativeWindColorScheme();
   const [colorScheme, setColorScheme] = useState<ColorScheme>(
-    systemColorScheme || "light",
+    systemColorScheme || "light"
   );
+
+  useEffect(() => {
+    setNativeWindColorScheme(colorScheme);
+  }, [colorScheme, setNativeWindColorScheme]);
 
   useEffect(() => {
     // Load saved theme on app start

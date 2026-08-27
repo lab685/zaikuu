@@ -1,52 +1,23 @@
-import { UserStatus, UserType } from "@/models";
-
-export interface UserProfile {
-  id: string;
-  user_type: UserType;
-  status: UserStatus;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone_no?: string;
-  college_domain?: string; // Optional - no domain restrictions
-  profile_image?: string;
-  is_email_verified: boolean;
-
-  // Google OAuth fields
-  google_id?: string;
-  google_access_token?: string;
-  google_refresh_token?: string;
-
-  // Role-based fields
-  student_id?: string;
-  vendor_business_name?: string;
-  vendor_license_number?: string;
-
-  // Metadata
-  last_login_at?: string;
-  email_verified_at?: string;
-  phone_verified_at?: string;
-
-  // Timestamps
-  created_at: string;
-  updated_at: string;
-}
+import { UserType } from "./enums";
 
 export interface UpdateProfileRequest {
+  user_type?: UserType;
   first_name?: string;
   last_name?: string;
   phone_no?: string;
-  college_domain?: string;
+  profile_image?: string | null;
   student_id?: string;
   vendor_business_name?: string;
   vendor_license_number?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UploadProfileImageRequest {
   file: File | Blob;
   userId: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UserRoleValidationRequest {
   user_type: UserType;
   student_id?: string;
@@ -90,11 +61,13 @@ export interface UserFavorite {
   created_at: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface AddFavoriteRequest {
   store_id?: string;
   product_id?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface UserStats {
   total_orders: number;
   total_spent: number;

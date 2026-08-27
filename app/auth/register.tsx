@@ -7,7 +7,7 @@ import SocialLoginButton from "@/components/Auth/SocialLoginButton";
 import { FormInput, CheckboxField, ActionButton } from "@/components/Common";
 import { ThemedText } from "@/components/ThemedText";
 import { useRegister, useUpdateProfile } from "@/hooks";
-import { UserType } from "@/models";
+import { UserType } from "@/models/enums";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";

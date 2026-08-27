@@ -1,10 +1,12 @@
-import { OrderStatus } from "@/api/orders/interfaces";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOrder, useUpdateOrderStatus } from "@/hooks/useOrders";
+import { OrderStatus, UserType } from "@/models/enums";
+import { getUserTypeLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
@@ -46,7 +48,7 @@ export default function OrderDetailScreen() {
       Toast.show({
         type: "success",
         text1: "Order Updated",
-        text2: `Order status changed to ${status.replace("_", " ")}`,
+        text2: `Order status changed to ${getOrderStatusLabel(status)}`,
       });
 
       refetch();
@@ -63,11 +65,11 @@ export default function OrderDetailScreen() {
 
   // Handle order actions with confirmation
   const handleOrderAction = (action: OrderStatus) => {
-    const actionText = action.replace("_", " ");
+    const actionText = getOrderStatusLabel(action);
 
     Alert.alert(
-      `${actionText.charAt(0).toUpperCase() + actionText.slice(1)} Order`,
-      `Are you sure you want to ${actionText} this order?`,
+      `${actionText} Order`,
+      `Are you sure you want to change this order to ${actionText}?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -88,18 +90,18 @@ export default function OrderDetailScreen() {
   // Get status color
   const getStatusColor = (status: OrderStatus) => {
     switch (status) {
-      case "initiated":
+      case OrderStatus.INITIATED:
         return "#F59E0B";
-      case "confirmed":
+      case OrderStatus.CONFIRMED:
         return "#3B82F6";
-      case "preparing":
+      case OrderStatus.PREPARING:
         return "#8B5CF6";
-      case "out_for_delivery":
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "#06B6D4";
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "#10B981";
-      case "cancelled":
-      case "rejected":
+      case OrderStatus.CANCELLED:
+      case OrderStatus.REJECTED:
         return "#EF4444";
       default:
         return colors.textSecondary;
@@ -109,44 +111,44 @@ export default function OrderDetailScreen() {
   // Get available actions based on current status
   const getAvailableActions = (currentStatus: OrderStatus) => {
     switch (currentStatus) {
-      case "initiated":
+      case OrderStatus.INITIATED:
         return [
           {
-            status: "confirmed" as OrderStatus,
+            status: OrderStatus.CONFIRMED,
             label: "Accept",
             color: "#10B981",
           },
           {
-            status: "rejected" as OrderStatus,
+            status: OrderStatus.REJECTED,
             label: "Reject",
             color: "#EF4444",
           },
         ];
-      case "confirmed":
+      case OrderStatus.CONFIRMED:
         return [
           {
-            status: "preparing" as OrderStatus,
+            status: OrderStatus.PREPARING,
             label: "Start Preparing",
             color: "#8B5CF6",
           },
           {
-            status: "cancelled" as OrderStatus,
+            status: OrderStatus.CANCELLED,
             label: "Cancel",
             color: "#EF4444",
           },
         ];
-      case "preparing":
+      case OrderStatus.PREPARING:
         return [
           {
-            status: "out_for_delivery" as OrderStatus,
+            status: OrderStatus.OUT_FOR_DELIVERY,
             label: "Out for Delivery",
             color: "#06B6D4",
           },
         ];
-      case "out_for_delivery":
+      case OrderStatus.OUT_FOR_DELIVERY:
         return [
           {
-            status: "delivered" as OrderStatus,
+            status: OrderStatus.DELIVERED,
             label: "Mark Delivered",
             color: "#10B981",
           },
@@ -217,7 +219,7 @@ export default function OrderDetailScreen() {
                 className="text-xs font-medium"
                 style={{ color: getStatusColor(order.order_status) }}
               >
-                {order.order_status.replace("_", " ").toUpperCase()}
+                {getOrderStatusLabel(order.order_status).toUpperCase()}
               </Text>
             </View>
             <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
@@ -361,7 +363,7 @@ export default function OrderDetailScreen() {
                 />
                 <View className="flex-1">
                   <ThemedText className="font-medium">
-                    {status.status.replace("_", " ").toUpperCase()}
+                    {getOrderStatusLabel(status.status).toUpperCase()}
                   </ThemedText>
                   <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
                     {new Date(status.created_at).toLocaleString()}
@@ -392,7 +394,10 @@ export default function OrderDetailScreen() {
         >
           <Ionicons name="chatbubble-outline" size={20} color={colors.tint} />
           <Text className="ml-2 font-medium" style={{ color: colors.tint }}>
-            Chat with {user?.user_type === "student" ? "Vendor" : "Customer"}
+            Chat with{" "}
+            {user?.user_type === UserType.STUDENT
+              ? getUserTypeLabel(UserType.VENDOR)
+              : "Customer"}
           </Text>
         </TouchableOpacity>
 

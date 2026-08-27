@@ -3,19 +3,15 @@
 // ==================================================================
 
 import {
-  AddressType,
-  DayOfWeek,
-  NotificationStatus,
-  NotificationType,
-  OrderStatus,
-  PaymentStatus,
-  ProductCategoryEnum,
-  ProductStatus,
-  StoreCategory,
-  StoreStatus,
-  UserStatus,
   UserType,
-} from "@/models";
+  UserStatus,
+  OrderStatus,
+  StoreCategory,
+  ProductCategoryEnum,
+  DayOfWeek,
+  NotificationType,
+  NotificationStatus,
+} from "@/models/enums";
 
 /**
  * Validate if a value is a valid UserType

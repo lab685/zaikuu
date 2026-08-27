@@ -1,4 +1,19 @@
-import { ProductCategoryEnum } from "@/models";
+import { ProductCategoryEnum } from "./enums";
+
+/** Optional add-on shown on the product detail page (products.customizations) */
+export interface ProductCustomization {
+  name: string;
+  /** Extra price in ₹ added when selected */
+  price?: number;
+}
+
+/** products.nutritional_info */
+export interface ProductNutritionalInfo {
+  calories?: number;
+  protein?: string;
+  carbs?: string;
+  fat?: string;
+}
 
 export interface Product {
   id: string;
@@ -12,9 +27,17 @@ export interface Product {
   discount_percentage: number;
   discounted_price: number;
   trending_score: number;
+  /** Denormalized 0-5 rating kept in sync by the update_product_rating trigger */
+  average_rating: number;
+  total_reviews: number;
   is_promoted: boolean;
   is_available: boolean;
   is_active: boolean;
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
   created_at: string;
   updated_at: string;
 }
@@ -38,6 +61,11 @@ export interface CreateProductRequest {
   discount_percentage?: number;
   is_promoted?: boolean;
   product_images?: string[];
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
 }
 
 export interface UpdateProductRequest {
@@ -50,6 +78,11 @@ export interface UpdateProductRequest {
   is_available?: boolean;
   is_active?: boolean;
   product_images?: string[];
+  ingredients?: string[];
+  allergens?: string[];
+  customizations?: ProductCustomization[];
+  nutritional_info?: ProductNutritionalInfo | null;
+  preparation_time?: string;
 }
 
 export interface ProductSearchFilters {
@@ -62,6 +95,10 @@ export interface ProductSearchFilters {
   is_promoted?: boolean;
   sort_by?: "price" | "name" | "rating" | "newest" | "trending";
   sort_order?: "asc" | "desc";
+  /** Max rows to return (default 100) */
+  limit?: number;
+  /** Rows to skip, for pagination */
+  offset?: number;
 }
 
 export interface ProductCategory {
@@ -111,19 +148,4 @@ export interface ProductDetails {
   };
 }
 
-export interface Review {
-  id: string;
-  order_id?: string; // Required for product reviews
-  product_id?: string; // Present for product reviews (mutually exclusive with store_id)
-  store_id?: string; // Present for store reviews (mutually exclusive with product_id)
-  buyer_id: string;
-  seller_id: string;
-  user_name: string;
-  rating: number; // 0-10 scale
-  comment: string; // Maps to review_text in DB
-  seller_response?: string; // Store owner can respond
-  helpful_votes?: number;
-  is_active?: boolean;
-  created_at: string;
-  updated_at?: string;
-}
+export type { Review } from "./database";

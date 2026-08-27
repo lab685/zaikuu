@@ -126,6 +126,7 @@ export const STORAGE_BUCKETS = {
   CHAT_IMAGES: "chat-images",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export type StorageBucket =
   (typeof STORAGE_BUCKETS)[keyof typeof STORAGE_BUCKETS];
 
@@ -137,12 +138,13 @@ export enum CartStatus {
   EXPIRED = 3,
 }
 
-// Enum mappings for display purposes
+// UNUSED: Not currently referenced in the project
 export const UserTypeLabels = {
   [UserType.STUDENT]: "Student",
   [UserType.VENDOR]: "Vendor",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const UserStatusLabels = {
   [UserStatus.ACTIVE]: "Active",
   [UserStatus.INACTIVE]: "Inactive",
@@ -166,6 +168,7 @@ export const StoreCategoryLabels = {
   [StoreCategory.OTHER]: "Other",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const ProductCategoryLabels = {
   [ProductCategoryEnum.FOOD]: "Food",
   [ProductCategoryEnum.BEVERAGES]: "Beverages",
@@ -191,12 +194,14 @@ export const OrderStatusLabels = {
   [OrderStatus.REJECTED]: "Rejected",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const MessageTypeLabels = {
   [MessageType.TEXT]: "Text",
   [MessageType.IMAGE]: "Image",
   [MessageType.SYSTEM]: "System",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const SenderTypeLabels = {
   [SenderType.STUDENT]: "Student",
   [SenderType.VENDOR]: "Vendor",
@@ -238,12 +243,14 @@ export const NotificationTypeLabels = {
   [NotificationType.PROMOTION]: "Promotion",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const NotificationStatusLabels = {
   [NotificationStatus.UNREAD]: "Unread",
   [NotificationStatus.READ]: "Read",
   [NotificationStatus.ARCHIVED]: "Archived",
 } as const;
 
+// UNUSED: Not currently referenced in the project
 export const DayOfWeekLabels = {
   [DayOfWeek.MONDAY]: "Monday",
   [DayOfWeek.TUESDAY]: "Tuesday",

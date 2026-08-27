@@ -3,12 +3,12 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import {
   formatTime,
+  getOrderStatusLabel,
   getShortOrderId,
   getStatusColor,
-  getStatusText,
 } from "@/helpers/orderHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { OrderStatus } from "@/models";
+import { OrderStatus } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
@@ -74,7 +74,7 @@ export function OrderCard({
               className="text-xs font-medium"
               style={{ color: getStatusColor(order.order_status) }}
             >
-              {getStatusText(order.order_status)}
+              {getOrderStatusLabel(order.order_status)}
             </ThemedText>
           </View>
         </View>

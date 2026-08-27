@@ -1,4 +1,3 @@
-import type { OrderStatus, OrderWithDetails } from "@/api/orders/interfaces";
 import { useUpdateOrderStatus } from "@/hooks/useOrders";
 import { useThemeColor } from "@/hooks/useThemeColor";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,7 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "./ThemedText";
+import { OrderStatus } from "@/models/enums";
+import { OrderWithDetails } from "@/models/ordersModels";
+import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 
 interface OrderDetailModalProps {
   visible: boolean;
@@ -30,6 +33,7 @@ export function OrderDetailModal({
   const textColor = useThemeColor({}, "text");
   const backgroundColor = useThemeColor({}, "background");
   const borderColor = useThemeColor({}, "border");
+  const cardColor = useThemeColor({}, "card");
 
   const updateOrderStatus = useUpdateOrderStatus();
 
@@ -37,37 +41,16 @@ export function OrderDetailModal({
 
   const getStatusColor = (status: OrderStatus) => {
     switch (status) {
-      case "delivered":
+      case OrderStatus.DELIVERED:
         return "#10B981";
-      case "cancelled":
-      case "rejected":
+      case OrderStatus.CANCELLED:
+      case OrderStatus.REJECTED:
         return "#EF4444";
-      case "preparing":
-      case "out_for_delivery":
+      case OrderStatus.PREPARING:
+      case OrderStatus.OUT_FOR_DELIVERY:
         return "#F59E0B";
       default:
         return "#6B7280";
-    }
-  };
-
-  const getStatusText = (status: OrderStatus) => {
-    switch (status) {
-      case "initiated":
-        return "New Order";
-      case "confirmed":
-        return "Confirmed";
-      case "preparing":
-        return "Preparing";
-      case "out_for_delivery":
-        return "Out for Delivery";
-      case "delivered":
-        return "Delivered";
-      case "cancelled":
-        return "Cancelled";
-      case "rejected":
-        return "Rejected";
-      default:
-        return status;
     }
   };
 
@@ -79,7 +62,7 @@ export function OrderDetailModal({
       });
       Alert.alert(
         "Success",
-        `Order status updated to ${getStatusText(newStatus)}`
+        `Order status updated to ${getOrderStatusLabel(newStatus)}`
       );
     } catch (error) {
       Alert.alert("Error", "Failed to update order status");
@@ -90,29 +73,37 @@ export function OrderDetailModal({
     const actions: { status: OrderStatus; label: string; color: string }[] = [];
 
     switch (order.order_status) {
-      case "initiated":
+      case OrderStatus.INITIATED:
         actions.push(
-          { status: "confirmed", label: "Accept Order", color: "#10B981" },
-          { status: "rejected", label: "Reject Order", color: "#EF4444" }
+          {
+            status: OrderStatus.CONFIRMED,
+            label: "Accept Order",
+            color: "#10B981",
+          },
+          {
+            status: OrderStatus.REJECTED,
+            label: "Reject Order",
+            color: "#EF4444",
+          }
         );
         break;
-      case "confirmed":
+      case OrderStatus.CONFIRMED:
         actions.push({
-          status: "preparing",
+          status: OrderStatus.PREPARING,
           label: "Start Preparing",
           color: "#F59E0B",
         });
         break;
-      case "preparing":
+      case OrderStatus.PREPARING:
         actions.push({
-          status: "out_for_delivery",
+          status: OrderStatus.OUT_FOR_DELIVERY,
           label: "Out for Delivery",
           color: "#3B82F6",
         });
         break;
-      case "out_for_delivery":
+      case OrderStatus.OUT_FOR_DELIVERY:
         actions.push({
-          status: "delivered",
+          status: OrderStatus.DELIVERED,
           label: "Mark Delivered",
           color: "#10B981",
         });
@@ -140,7 +131,7 @@ export function OrderDetailModal({
       padding: 16,
     },
     card: {
-      backgroundColor: backgroundColor === "#000000" ? "#1F2937" : "#FFFFFF",
+      backgroundColor: cardColor,
       padding: 16,
       borderRadius: 8,
       marginBottom: 16,
@@ -181,7 +172,7 @@ export function OrderDetailModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {/* Header */}
         <View style={styles.header}>
           <ThemedText style={{ fontSize: 20, fontWeight: "bold" }}>
@@ -229,14 +220,14 @@ export function OrderDetailModal({
                     color: getStatusColor(order.order_status),
                   }}
                 >
-                  {getStatusText(order.order_status)}
+                  {getOrderStatusLabel(order.order_status)}
                 </ThemedText>
               </View>
             </View>
 
             <View style={styles.divider}>
               <ThemedText style={{ fontSize: 24, fontWeight: "bold" }}>
-                ${order.total_amount.toFixed(2)}
+                ₹{order.total_amount.toFixed(2)}
               </ThemedText>
             </View>
           </View>
@@ -319,12 +310,12 @@ export function OrderDetailModal({
                     {item.product?.name}
                   </ThemedText>
                   <ThemedText style={{ fontSize: 14, color: textColor + "80" }}>
-                    ${item.unit_price.toFixed(2)} each
+                    ₹{item.unit_price.toFixed(2)} each
                   </ThemedText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <ThemedText style={{ fontWeight: "500" }}>
-                    {item.quantity}x = ${item.item_total.toFixed(2)}
+                    {item.quantity}x = ₹{item.item_total.toFixed(2)}
                   </ThemedText>
                 </View>
               </View>
@@ -344,7 +335,7 @@ export function OrderDetailModal({
                   Subtotal
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.subtotal.toFixed(2)}
+                  ₹{order.subtotal.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={styles.row}>
@@ -352,13 +343,13 @@ export function OrderDetailModal({
                   Delivery Fee
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.delivery_fee.toFixed(2)}
+                  ₹{order.delivery_fee.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={styles.row}>
                 <ThemedText style={{ color: textColor + "80" }}>Tax</ThemedText>
                 <ThemedText style={{ fontWeight: "500" }}>
-                  ${order.tax_amount.toFixed(2)}
+                  ₹{order.tax_amount.toFixed(2)}
                 </ThemedText>
               </View>
               <View style={[styles.row, styles.divider]}>
@@ -366,7 +357,7 @@ export function OrderDetailModal({
                   Total
                 </ThemedText>
                 <ThemedText style={{ fontWeight: "bold", fontSize: 18 }}>
-                  ${order.total_amount.toFixed(2)}
+                  ₹{order.total_amount.toFixed(2)}
                 </ThemedText>
               </View>
             </View>
@@ -414,7 +405,7 @@ export function OrderDetailModal({
             </View>
           )}
         </ScrollView>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

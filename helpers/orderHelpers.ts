@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/models";
+import { OrderStatus, OrderStatusLabels } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 
 /**
@@ -28,25 +28,13 @@ export const getStatusColor = (status: OrderStatus): string => {
 /**
  * Get the display text for an order status
  */
-export const getStatusText = (status: OrderStatus): string => {
-  switch (status) {
-    case OrderStatus.INITIATED:
-      return "Order Placed";
-    case OrderStatus.CONFIRMED:
-      return "Confirmed";
-    case OrderStatus.PREPARING:
-      return "Being Prepared";
-    case OrderStatus.OUT_FOR_DELIVERY:
-      return "Out for Delivery";
-    case OrderStatus.DELIVERED:
-      return "Delivered";
-    case OrderStatus.CANCELLED:
-      return "Cancelled";
-    case OrderStatus.REJECTED:
-      return "Rejected";
-    default:
-      return "Unknown";
+export const getOrderStatusLabel = (
+  status: OrderStatus | undefined | null
+): string => {
+  if (status === undefined || status === null) {
+    return "Unknown";
   }
+  return OrderStatusLabels[status] || "Unknown";
 };
 
 /**

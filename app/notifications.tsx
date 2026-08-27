@@ -8,7 +8,8 @@ import {
   useMarkAllNotificationsAsRead,
   useNotifications,
 } from "@/hooks/useNotifications";
-import { Notification, NotificationStatus, NotificationType } from "@/models";
+import { NotificationStatus, NotificationType } from "@/models/enums";
+import { Notification } from "@/models/notificationsModels";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";

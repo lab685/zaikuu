@@ -18,6 +18,7 @@ export interface UpdateCartRequest {
   custom_instructions?: string;
 }
 
+// UNUSED: Not currently referenced in the project
 export interface CreateCartRequest {
   store_id: string;
   delivery_address_id?: string;
@@ -63,6 +64,7 @@ export interface CartItemResponse extends CartItem {
   original_price?: number;
 }
 
+// UNUSED: Not currently referenced in the project (nested in UserCartsResponse)
 export interface CartSummaryResponse {
   cart_id: string;
   store_id: string;
@@ -171,7 +173,7 @@ export interface CartAnalyticsResponse {
   }[];
 }
 
-// Error types
+// UNUSED: Not currently referenced in the project
 export interface CartError {
   code: string;
   message: string;
@@ -182,7 +184,7 @@ export interface CartError {
   };
 }
 
-// Cart item validation
+// UNUSED: Not currently referenced in the project
 export interface CartItemValidation {
   is_valid: boolean;
   errors: string[];

@@ -30,6 +30,9 @@ export class OfflineManager {
   private queryClient: QueryClient | null = null;
   private offlineActions: OfflineAction[] = [];
   private listeners: ((isOnline: boolean) => void)[] = [];
+  private handlers: Map<string, (data: any) => Promise<void>> = new Map();
+  private netInfoUnsubscribe: (() => void) | null = null;
+  private initPromise: Promise<void> | null = null;
 
   private readonly OFFLINE_ACTIONS_KEY = "@zaikuu_offline_actions";
   private readonly CACHE_PREFIX = "@zaikuu_cache_";
@@ -43,16 +46,24 @@ export class OfflineManager {
   }
 
   /**
-   * Initialize offline manager
+   * Initialize offline manager (idempotent - safe to call multiple times)
    */
-  async initialize(queryClient: QueryClient): Promise<void> {
+  initialize(queryClient: QueryClient): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.doInitialize(queryClient);
+    }
+    return this.initPromise;
+  }
+
+  private async doInitialize(queryClient: QueryClient): Promise<void> {
     this.queryClient = queryClient;
 
     // Load offline actions from storage
     await this.loadOfflineActions();
 
-    // Set up network listener
-    NetInfo.addEventListener((state) => {
+    // Set up network listener (replace any previous one)
+    this.netInfoUnsubscribe?.();
+    this.netInfoUnsubscribe = NetInfo.addEventListener((state) => {
       const wasOnline = this.isOnline;
       this.isOnline = state.isConnected ?? false;
 
@@ -182,23 +193,30 @@ export class OfflineManager {
   }
 
   /**
+   * Register a handler that replays a queued action when back online
+   */
+  registerOfflineActionHandler(
+    type: string,
+    handler: (data: any) => Promise<void>
+  ): void {
+    this.handlers.set(type, handler);
+  }
+
+  /**
    * Execute offline action
    */
   private async executeOfflineAction(action: OfflineAction): Promise<void> {
-    // This would be implemented based on your specific action types
-    // For now, we'll just log the action
-    console.log(`Executing offline action: ${action.type}`, action.data);
+    const handler = this.handlers.get(action.type);
 
-    // TODO: Implement specific action handlers
-    // switch (action.type) {
-    //   case 'CREATE_ORDER':
-    //     await ordersClient.createOrder(action.data.buyerId, action.data.orderData);
-    //     break;
-    //   case 'UPDATE_ORDER_STATUS':
-    //     await ordersClient.updateOrderStatus(action.data.orderId, action.data.status);
-    //     break;
-    //   // Add more action types as needed
-    // }
+    if (!handler) {
+      // Throwing keeps the action queued (and surfaces the problem)
+      // instead of silently dropping user data
+      throw new Error(
+        `No handler registered for offline action "${action.type}"`
+      );
+    }
+
+    await handler(action.data);
   }
 
   /**
@@ -231,8 +249,10 @@ export class OfflineManager {
 
   /**
    * Get cached data
+   * @param allowStale When true, returns expired cache instead of null
+   *   (useful as last-resort fallback while offline)
    */
-  async getCachedData<T>(key: string): Promise<T | null> {
+  async getCachedData<T>(key: string, allowStale = false): Promise<T | null> {
     try {
       const cached = await AsyncStorage.getItem(`${this.CACHE_PREFIX}${key}`);
 
@@ -246,9 +266,11 @@ export class OfflineManager {
 
       // Check if cache is still valid
       if (now - cacheTime > cacheItem.ttl) {
-        // Cache expired, remove it
-        await AsyncStorage.removeItem(`${this.CACHE_PREFIX}${key}`);
-        return null;
+        if (!allowStale) {
+          // Cache expired, remove it
+          await AsyncStorage.removeItem(`${this.CACHE_PREFIX}${key}`);
+          return null;
+        }
       }
 
       return cacheItem.data as T;
@@ -294,17 +316,22 @@ export class OfflineManager {
         return;
       }
 
-      // Get all cache items with timestamps
+      // Get all cache items with timestamps (batched read)
+      const entries = await AsyncStorage.multiGet(cacheKeys);
       const cacheItems: { key: string; timestamp: number }[] = [];
 
-      for (const key of cacheKeys) {
-        const cached = await AsyncStorage.getItem(key);
-        if (cached) {
-          const cacheItem: CacheConfig = JSON.parse(cached);
-          cacheItems.push({
-            key,
-            timestamp: new Date(cacheItem.timestamp).getTime(),
-          });
+      for (const [key, value] of entries) {
+        if (value) {
+          try {
+            const cacheItem: CacheConfig = JSON.parse(value);
+            cacheItems.push({
+              key,
+              timestamp: new Date(cacheItem.timestamp).getTime(),
+            });
+          } catch {
+            // Corrupted entry - remove it
+            await AsyncStorage.removeItem(key);
+          }
         }
       }
 
