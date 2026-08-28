@@ -1,3 +1,10 @@
+export const formatMonthYear = (timestamp?: string) => {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  if (isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+};
+
 export const formatTime = (timestamp?: string) => {
   if (!timestamp) return "";
   const date = new Date(timestamp);

@@ -1,10 +1,11 @@
 import { ThemedText } from "@/components/ThemedText";
+import UserAvatar from "@/components/UserAvatar";
 import { MessageType, UserType } from "@/models/enums";
 import { formatTime } from "@/utils/timeUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface ChatRoomItemProps {
   room: any;
@@ -46,23 +47,14 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
     >
       {/* Profile Image */}
       <View className="mr-3">
-        {otherUser?.profile_image ? (
-          <Image
-            source={{ uri: otherUser.profile_image }}
-            className="w-12 h-12 rounded-full"
-          />
-        ) : (
-          <View
-            className="w-12 h-12 rounded-full items-center justify-center"
-            style={{ backgroundColor: colors.surface }}
-          >
-            <Ionicons
-              name="person-outline"
-              size={24}
-              color={colors.textSecondary}
-            />
-          </View>
-        )}
+        <UserAvatar
+          uri={otherUser?.profile_image}
+          name={`${otherUser?.first_name || ""} ${
+            otherUser?.last_name || ""
+          }`.trim()}
+          size={48}
+          iconFallback
+        />
         {(room.unread_count || 0) > 0 && (
           <View
             className="absolute -top-1 -right-1 w-5 h-5 rounded-full items-center justify-center"

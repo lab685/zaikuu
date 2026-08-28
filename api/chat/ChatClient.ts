@@ -10,6 +10,7 @@ import type {
   SendMessageRequest,
 } from "@/models/chatModels";
 import { MessageType, SenderType, UserType } from "@/models/enums";
+import * as ImageManipulator from "expo-image-manipulator";
 
 const MESSAGE_TYPE_MAP: Record<string, MessageType> = {
   text: MessageType.TEXT,
@@ -203,6 +204,8 @@ export class ChatClient {
         message_type:
           MESSAGE_TYPE_MAP[request.message_type || "text"] ?? MessageType.TEXT,
         image_url: imageUrl,
+        reply_to_id: request.reply_to_id,
+        reply_snippet: request.reply_snippet,
       })
       .select()
       .single();
@@ -285,16 +288,33 @@ export class ChatClient {
     const fileExt = file.type?.split("/")[1] || "jpg";
     const fileName = `${roomId}/image_${Date.now()}.${fileExt}`;
 
+    // Compress local picks before upload (http(s) URIs are assumed pre-sized)
+    let uploadUri = file.uri;
+    let uploadName = file.name;
+    let uploadType = file.type;
+    if (/^(file:|content:)/.test(file.uri)) {
+      const compressed = await ImageManipulator.manipulateAsync(
+        file.uri,
+        [{ resize: { width: 1080 } }],
+        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      uploadUri = compressed.uri;
+      uploadName = `chat-${Date.now()}.jpg`;
+      uploadType = "image/jpeg";
+    }
+
     const formData = new FormData();
     formData.append("file", {
-      uri: file.uri,
-      name: file.name,
-      type: file.type,
+      uri: uploadUri,
+      name: uploadName,
+      type: uploadType,
     } as any);
 
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
-      .upload(fileName, formData, { contentType: file.type || "image/jpeg" });
+      .upload(fileName, formData, {
+        contentType: uploadType || "image/jpeg",
+      });
 
     if (uploadError) {
       throw new Error(uploadError.message);

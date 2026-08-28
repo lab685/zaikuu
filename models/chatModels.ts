@@ -41,6 +41,8 @@ export interface SendMessageRequest {
   message: string;
   message_type?: "text" | "image" | "system";
   image_file?: ChatImageFile;
+  reply_to_id?: string;
+  reply_snippet?: string;
 }
 
 export interface CreateSupportTicketRequest {

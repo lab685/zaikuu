@@ -18,6 +18,7 @@ interface MessageInputBarProps {
   accentColor?: string;
   showCamera?: boolean;
   onCameraPress?: () => void;
+  hasAttachment?: boolean;
 }
 
 const MessageInputBar: React.FC<MessageInputBarProps> = ({
@@ -29,11 +30,12 @@ const MessageInputBar: React.FC<MessageInputBarProps> = ({
   accentColor,
   showCamera = false,
   onCameraPress,
+  hasAttachment = false,
 }) => {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const accent = accentColor || colors.tint;
-  const canSend = value.trim().length > 0 && !sending;
+  const canSend = (value.trim().length > 0 || hasAttachment) && !sending;
 
   return (
     <View
