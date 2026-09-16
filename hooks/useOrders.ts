@@ -115,12 +115,22 @@ export function useUpdateOrderStatus() {
 export function useCancelOrder() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useEnhancedMutation({
     mutationFn: ({ orderId, reason }: { orderId: string; reason?: string }) =>
       ordersClient.cancelOrder(orderId, reason),
+    successMessage: "Order cancelled successfully",
+    errorMessage: "Failed to cancel order",
+    offlineAction: "CANCEL_ORDER",
     onSuccess: (data) => {
       queryClient.setQueryData(["orders", data.id], data);
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({
+        queryKey: ["orders", "buyer", data.buyer_id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["orders", "vendor", data.seller_id],
+      });
+      queryClient.invalidateQueries({ queryKey: ["orders", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

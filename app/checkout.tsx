@@ -16,7 +16,7 @@ import { ConvertCartToOrderRequest } from "@/models/cartModels";
 import { PaymentMethod } from "@/models/paymentsModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 // TODO: option to add phone no. as well (if someone wants to send or someone else (he/she should be able to add a no. as well.))
@@ -74,11 +74,25 @@ export default function CheckoutScreen() {
   const user = data?.user;
 
   const { data: deliveryAddresses } = useDeliveryAddresses(user?.user_id);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>(
-    deliveryAddresses?.find((address) => address.is_default)?.id ||
-      deliveryAddresses?.[0]?.id ||
-      ""
-  );
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+
+  // Keep a valid address selected as the list loads/changes (e.g. after
+  // returning from the addresses page where the user just created one)
+  useEffect(() => {
+    if (!deliveryAddresses?.length) {
+      setSelectedAddressId("");
+      return;
+    }
+    const stillExists = deliveryAddresses.some(
+      (address) => address.id === selectedAddressId
+    );
+    if (!stillExists) {
+      const defaultAddress =
+        deliveryAddresses.find((address) => address.is_default) ||
+        deliveryAddresses[0];
+      setSelectedAddressId(defaultAddress.id);
+    }
+  }, [deliveryAddresses, selectedAddressId]);
   const { mutateAsync: convertCartToOrder, isPending: loading } =
     useConvertCartToOrder();
   const [selectedPayment, setSelectedPayment] = useState<string>("cod");
@@ -136,6 +150,7 @@ export default function CheckoutScreen() {
             addresses={deliveryAddresses || []}
             selectedAddressId={selectedAddressId}
             onSelectAddress={setSelectedAddressId}
+            onAddNew={() => router.push("/profile/addresses")}
           />
 
           <PaymentMethodSection

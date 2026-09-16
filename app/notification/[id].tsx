@@ -315,21 +315,33 @@ export default function NotificationDetailScreen() {
                 <ThemedText className="font-semibold mb-3">
                   Additional Information
                 </ThemedText>
-                {Object.entries(notification.data).map(([key, value]) => (
-                  <View key={key} className="flex-row mb-2">
-                    <ThemedText className="opacity-70 flex-1">
-                      {key
-                        .replace(/_/g, " ")
-                        .replace(/\b\w/g, (l) => l.toUpperCase())}
-                      :
-                    </ThemedText>
-                    <ThemedText className="font-medium flex-1 text-right">
-                      {typeof value === "object"
-                        ? JSON.stringify(value)
-                        : String(value)}
-                    </ThemedText>
-                  </View>
-                ))}
+                {Object.entries(notification.data).map(([key, value]) => {
+                  let displayValue: string;
+                  if (typeof value === "object") {
+                    displayValue = JSON.stringify(value);
+                  } else if (
+                    (key === "status" || key === "order_status") &&
+                    typeof value === "number" &&
+                    OrderStatusLabels[value as OrderStatus]
+                  ) {
+                    displayValue = OrderStatusLabels[value as OrderStatus];
+                  } else {
+                    displayValue = String(value);
+                  }
+                  return (
+                    <View key={key} className="flex-row mb-2">
+                      <ThemedText className="opacity-70 flex-1">
+                        {key
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                        :
+                      </ThemedText>
+                      <ThemedText className="font-medium flex-1 text-right">
+                        {displayValue}
+                      </ThemedText>
+                    </View>
+                  );
+                })}
               </View>
             )}
 

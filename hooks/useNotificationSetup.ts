@@ -7,7 +7,8 @@ import { realtimeService } from "@/utils/realtimeService";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useCurrentUser } from "./useAuth";
+import { Alert } from "react-native";
+import { useLogout, useCurrentUser } from "./useAuth";
 import { useRouter } from "expo-router";
 
 export function useNotificationSetup() {
@@ -16,6 +17,7 @@ export function useNotificationSetup() {
   const user = currentUser?.user;
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { mutateAsync: logout } = useLogout();
 
   useEffect(() => {
     if (isAuthenticated && user?.user_id) {
@@ -29,6 +31,27 @@ export function useNotificationSetup() {
         console.error(
           "[useNotificationSetup] Failed to initialize notification service:",
           error
+        );
+      });
+
+      // If this device's session is removed remotely ("Logged In Devices"
+      // screen on another device), sign out here immediately.
+      notificationService.setDeviceRevokedHandler(async () => {
+        Alert.alert(
+          "Session ended",
+          "Your session on this device was removed. You will be signed out.",
+          [
+            {
+              text: "OK",
+              onPress: async () => {
+                try {
+                  await logout();
+                } finally {
+                  router.replace("/auth/login");
+                }
+              },
+            },
+          ]
         );
       });
 
@@ -116,6 +139,9 @@ export function useNotificationSetup() {
           user.user_id
         );
 
+        // Clear revocation handler first so no stale closure fires
+        notificationService.setDeviceRevokedHandler(null);
+
         // Cleanup realtime subscription
         unsubscribeRealtime();
 
@@ -132,7 +158,7 @@ export function useNotificationSetup() {
         "[useNotificationSetup] Skipping initialization - user not authenticated"
       );
     }
-  }, [isAuthenticated, user?.user_id, queryClient]);
+  }, [isAuthenticated, user?.user_id, queryClient, logout, router]);
 
   // Return notification service methods for manual use if needed
   return {

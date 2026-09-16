@@ -4,6 +4,7 @@
 
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
   ActivityIndicator,
@@ -87,11 +88,12 @@ export function SkeletonBox({
   return (
     <View
       className={`bg-gray-200 dark:bg-gray-700 ${className}`}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       style={{
         width,
         height,
         borderRadius,
-      }}
+      } as any}
     />
   );
 }
@@ -314,9 +316,7 @@ export function ErrorState({
           className="w-16 h-16 rounded-full items-center justify-center mb-4"
           style={{ backgroundColor: colors.error + "20" }}
         >
-          <ThemedText style={{ color: colors.error, fontSize: 24 }}>
-            ⚠️
-          </ThemedText>
+          <Ionicons name="alert-circle-outline" size={28} color={colors.error} />
         </View>
 
         <ThemedText type="subtitle" className="text-center mb-2">
@@ -347,7 +347,7 @@ export function ErrorState({
 export interface EmptyStateProps {
   title?: string;
   message?: string;
-  icon?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
   actionText?: string;
   onAction?: () => void;
 }
@@ -355,7 +355,7 @@ export interface EmptyStateProps {
 export function EmptyState({
   title = "Nothing here yet",
   message = "Check back later for updates",
-  icon = "📭",
+  icon = "archive-outline",
   actionText,
   onAction,
 }: EmptyStateProps) {
@@ -365,7 +365,7 @@ export function EmptyState({
   return (
     <View className="flex-1 justify-center items-center p-6">
       <View className="items-center">
-        <ThemedText className="text-4xl mb-4">{icon}</ThemedText>
+        <Ionicons name={icon} size={48} color={colors.textSecondary} className="mb-4" />
 
         <ThemedText type="subtitle" className="text-center mb-2">
           {title}

@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/ui/LoadingStates";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Ionicons } from "@expo/vector-icons";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { router } from "expo-router";
 import React from "react";
@@ -66,7 +67,7 @@ export function OrdersList({
               ? "You don't have any active orders right now"
               : "You haven't placed any orders yet"
           }
-          icon={activeTab === "active" ? "🛒" : "📋"}
+          icon={activeTab === "active" ? "cart-outline" : "list-outline"}
           actionText={activeTab === "active" ? "Start Shopping" : undefined}
           onAction={activeTab === "active" ? () => router.push("/") : undefined}
         />

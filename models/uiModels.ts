@@ -29,6 +29,7 @@ export interface Device {
   is_app_in_foreground: boolean;
   last_active_at: string;
   created_at: string;
+  device_identifier?: string | null;
 }
 
 export interface UserStatsData {

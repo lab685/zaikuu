@@ -18,7 +18,7 @@ export class ReviewsClient implements IReviewsClient {
       .select(
         `
         *,
-        buyer:profiles!reviews_buyer_id_fkey(*),
+        buyer:users!reviews_buyer_id_fkey(*),
         product:products(*),
         store:stores(*)
       `
@@ -43,7 +43,7 @@ export class ReviewsClient implements IReviewsClient {
       .select(
         `
         *,
-        buyer:profiles!reviews_buyer_id_fkey(*)
+        buyer:users!reviews_buyer_id_fkey(*)
       `
       )
       .eq("product_id", productId)
