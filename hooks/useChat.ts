@@ -4,7 +4,7 @@
 
 import { chatClient } from "@/api/chat/ChatClient";
 import type { SendMessageRequest } from "@/models/chatModels";
-import { SenderType, UserType } from "@/models/enums";
+import { MessageType, SenderType, UserType } from "@/models/enums";
 import { realtimeService } from "@/utils/realtimeService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
@@ -25,7 +25,7 @@ export function useChatRooms(
 ) {
   return useQuery({
     queryKey: ["chat", "rooms", userId, userType],
-    queryFn: () => chatClient.getChatRooms(userId, userType),
+    queryFn: () => chatClient.getChatRooms(userId, userType, userId),
     enabled: !!userId,
   });
 }
@@ -53,7 +53,52 @@ export function useSendMessage() {
       senderType: SenderType;
       data: Omit<SendMessageRequest, "order_id">;
     }) => chatClient.sendMessage(roomId, senderId, senderType, data),
-    onSuccess: (data, variables) => {
+    onMutate: async ({ roomId, senderId, senderType, data }) => {
+      await queryClient.cancelQueries({
+        queryKey: ["chat", "messages", roomId],
+      });
+      const snapshot = queryClient.getQueriesData<ChatMessage[]>({
+        queryKey: ["chat", "messages", roomId],
+      });
+      const tempId = `temp-${Date.now()}`;
+      const tempMessage = {
+        id: tempId,
+        room_id: roomId,
+        sender_id: senderId,
+        sender_type: senderType,
+        message: data.message,
+        message_type:
+          data.message_type === "image" ? MessageType.IMAGE : MessageType.TEXT,
+        image_url: data.image_file?.uri ?? undefined,
+        reply_to_id: data.reply_to_id,
+        reply_snippet: data.reply_snippet,
+        created_at: new Date().toISOString(),
+        read_at: null,
+      } as unknown as ChatMessage;
+      queryClient.setQueriesData<ChatMessage[]>(
+        { queryKey: ["chat", "messages", roomId] },
+        (old) => (old ? [...old, tempMessage] : old)
+      );
+      return { snapshot, tempId };
+    },
+    onError: (_, __, context) => {
+      for (const [key, value] of context?.snapshot ?? []) {
+        queryClient.setQueryData(key, value);
+      }
+    },
+    onSuccess: (data, variables, context) => {
+      queryClient.setQueriesData<ChatMessage[]>(
+        { queryKey: ["chat", "messages", variables.roomId] },
+        (old) => {
+          if (!old) return old;
+          if (old.some((m) => m.id === data.id)) {
+            return old.filter((m) => m.id !== context?.tempId);
+          }
+          return old.map((m) => (m.id === context?.tempId ? data : m));
+        }
+      );
+    },
+    onSettled: (_, __, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["chat", "messages", variables.roomId],
       });

@@ -11,6 +11,7 @@ interface ImagePickerSheetProps {
   onClose: () => void;
   onImageSelected: (uri: string, type: string, name: string) => void;
   title?: string;
+  allowsEditing?: boolean;
 }
 
 export const ImagePickerSheet: React.FC<ImagePickerSheetProps> = ({
@@ -18,6 +19,7 @@ export const ImagePickerSheet: React.FC<ImagePickerSheetProps> = ({
   onClose,
   onImageSelected,
   title = "Select Image",
+  allowsEditing = true,
 }) => {
   const handleCamera = async () => {
     try {
@@ -71,7 +73,7 @@ export const ImagePickerSheet: React.FC<ImagePickerSheetProps> = ({
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        allowsEditing,
         aspect: [1, 1],
         quality: 0.8,
       });

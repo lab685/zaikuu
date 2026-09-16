@@ -97,6 +97,8 @@ export interface ChatMessage extends BaseEntityWithoutUpdate {
   message_type: MessageType;
   image_url?: string;
   read_at?: string;
+  reply_to_id?: string;
+  reply_snippet?: string;
 }
 
 // Admin support tickets table

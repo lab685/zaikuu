@@ -30,11 +30,19 @@ export interface ChatRoomWithDetails extends ChatRoom {
   unread_count?: number;
 }
 
+export interface ChatImageFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+
 export interface SendMessageRequest {
   order_id: string;
   message: string;
   message_type?: "text" | "image" | "system";
-  image_file?: File;
+  image_file?: ChatImageFile;
+  reply_to_id?: string;
+  reply_snippet?: string;
 }
 
 export interface CreateSupportTicketRequest {

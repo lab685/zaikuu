@@ -15,8 +15,6 @@ import {
   NotificationStatus,
   NotificationType,
   NotificationTypeLabels,
-  OrderStatus,
-  OrderStatusLabels,
 } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";

@@ -5,10 +5,12 @@
 import { ChatMessage } from "@/models/database";
 import { supabase } from "@/utils/supabase";
 import type {
+  ChatImageFile,
   ChatRoomWithDetails,
   SendMessageRequest,
 } from "@/models/chatModels";
 import { MessageType, SenderType, UserType } from "@/models/enums";
+import * as ImageManipulator from "expo-image-manipulator";
 
 const MESSAGE_TYPE_MAP: Record<string, MessageType> = {
   text: MessageType.TEXT,
@@ -202,6 +204,8 @@ export class ChatClient {
         message_type:
           MESSAGE_TYPE_MAP[request.message_type || "text"] ?? MessageType.TEXT,
         image_url: imageUrl,
+        reply_to_id: request.reply_to_id,
+        reply_snippet: request.reply_snippet,
       })
       .select()
       .single();
@@ -274,16 +278,43 @@ export class ChatClient {
       .subscribe();
   }
 
-  /**
-   * Upload chat image -- UNUSED
-   */
-  private async uploadChatImage(roomId: string, file: File): Promise<string> {
+  // TODO: chat-images is a PRIVATE bucket and the signed URL below expires after 7 days —
+  // chat history images will break after expiry. Fix: re-sign URLs when loading messages
+  // (or switch to a longer expiry / public bucket).
+  private async uploadChatImage(
+    roomId: string,
+    file: ChatImageFile
+  ): Promise<string> {
     const fileExt = file.type?.split("/")[1] || "jpg";
     const fileName = `${roomId}/image_${Date.now()}.${fileExt}`;
 
+    // Compress local picks before upload (http(s) URIs are assumed pre-sized)
+    let uploadUri = file.uri;
+    let uploadName = file.name;
+    let uploadType = file.type;
+    if (/^(file:|content:)/.test(file.uri)) {
+      const compressed = await ImageManipulator.manipulateAsync(
+        file.uri,
+        [{ resize: { width: 1080 } }],
+        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      uploadUri = compressed.uri;
+      uploadName = `chat-${Date.now()}.jpg`;
+      uploadType = "image/jpeg";
+    }
+
+    const formData = new FormData();
+    formData.append("file", {
+      uri: uploadUri,
+      name: uploadName,
+      type: uploadType,
+    } as any);
+
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
-      .upload(fileName, file);
+      .upload(fileName, formData, {
+        contentType: uploadType || "image/jpeg",
+      });
 
     if (uploadError) {
       throw new Error(uploadError.message);
