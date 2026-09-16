@@ -33,13 +33,17 @@ export class NotificationService {
   private static instance: NotificationService;
   private pushToken: string | null = null;
   private pushTokenId: string | null = null;
-  private userId: string | null = null;
   private deviceIdentifier: string | null = null;
+  private userId: string | null = null;
   private preferences: NotificationPreferences | null = null;
   private inAppNotificationListeners: ((
     notification: InAppNotification
   ) => void)[] = [];
   private appStateSubscription: NativeEventSubscription | null = null;
+  private revocationChannel: ReturnType<typeof supabase.channel> | null = null;
+  private deviceRevokedHandler: (() => void | Promise<void>) | null = null;
+  private revocationHandled = false;
+  private sessionRegistered = false;
 
   static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -58,9 +62,15 @@ export class NotificationService {
     try {
       const deviceInfo = await this.getDeviceInfo();
       this.deviceIdentifier = deviceInfo.device_identifier || "unknown";
-      console.log("[NotificationService] Device identifier:", this.deviceIdentifier);
+      console.log(
+        "[NotificationService] Device identifier:",
+        this.deviceIdentifier
+      );
     } catch (error) {
-      console.warn("[NotificationService] Failed to get device identifier:", error);
+      console.warn(
+        "[NotificationService] Failed to get device identifier:",
+        error
+      );
       this.deviceIdentifier = "unknown";
     }
 
@@ -80,21 +90,14 @@ export class NotificationService {
       );
     }
 
-    // Register for push notifications if enabled
+    // Register the device session (and push token when available) if enabled
     if (this.preferences?.push_notifications !== false) {
-      console.log(
-        "[NotificationService] Registering for push notifications..."
-      );
-      await this.registerForPushNotifications();
+      console.log("[NotificationService] Registering device session...");
+      await this.registerDeviceSession();
     } else {
       console.log(
         "[NotificationService] Push notifications disabled in preferences"
       );
-    }
-
-    // Ensure device record exists for app state tracking (even without push token)
-    if (!this.pushToken && this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
-      await this.ensureDeviceRecord();
     }
 
     // Set up notification listeners
@@ -119,6 +122,14 @@ export class NotificationService {
       this.appStateSubscription = null;
     }
 
+    // Remove revocation listener
+    if (this.revocationChannel) {
+      supabase.removeChannel(this.revocationChannel);
+      this.revocationChannel = null;
+    }
+    this.deviceRevokedHandler = null;
+    this.sessionRegistered = false;
+
     this.userId = null;
     this.preferences = null;
     this.pushToken = null;
@@ -129,106 +140,157 @@ export class NotificationService {
 
   // ===== PUSH NOTIFICATIONS =====
 
-  async registerForPushNotifications(): Promise<string | null> {
-    if (!Device.isDevice) {
-      console.log("Push notifications are not supported on simulator/emulator");
-      return null;
-    }
-
-    try {
-      // Check existing permissions
-      const { status: existingStatus } =
-        await Notifications.getPermissionsAsync();
-      let finalStatus = existingStatus;
-
-      // Request permissions if not granted
-      if (existingStatus !== "granted") {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-      }
-
-      if (finalStatus !== "granted") {
-        console.log("Push notification permissions not granted");
-        return null;
-      }
-
-      // Configure notification channels for Android first (needed for local & in-app notifications)
-      if (Platform.OS === "android") {
-        try {
-          await this.setupAndroidChannels();
-        } catch (channelError) {
-          console.warn(
-            "[NotificationService] Failed to setup Android notification channels:",
-            channelError
-          );
-        }
-      }
-
-      // Get push token
-      const projectId =
-        process.env.EXPO_PUBLIC_PROJECT_ID ||
-        Constants.expoConfig?.extra?.eas?.projectId;
-
-      let tokenData: Notifications.ExpoPushToken | null = null;
-      try {
-        tokenData = await Notifications.getExpoPushTokenAsync({
-          projectId,
-        });
-      } catch (tokenError: any) {
-        const errorMsg = tokenError?.message || String(tokenError);
-        if (
-          errorMsg.includes("FirebaseApp is not initialized") ||
-          errorMsg.includes("fcm-credentials")
-        ) {
-          console.warn(
-            "[NotificationService] ⚠️ Push notifications skipped: FCM/Firebase is not initialized (google-services.json is missing on this Android build). In-app realtime notifications will continue to work."
-          );
-        } else {
-          console.warn(
-            "[NotificationService] ⚠️ Failed to get Expo push token:",
-            errorMsg
-          );
-        }
-        return null;
-      }
-
-      if (!tokenData?.data) {
-        return null;
-      }
-
-      this.pushToken = tokenData.data;
-
-      // Get device information
-      const deviceInfo = await this.getDeviceInfo();
-
-      // Register token with backend including device information
-      if (this.userId && this.pushToken) {
-        // If we have a device identifier, try to update existing device record with the real push token
-        if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
-          await this.updateDeviceRecordWithPushToken(deviceInfo);
-        } else {
-          const response = await notificationsClient.registerPushToken(
-            this.userId,
-            {
-              token: this.pushToken,
-              platform: Platform.OS as "ios" | "android",
-            }
-          );
-          this.pushTokenId = response.token_id;
-
-          // Update token with device information
-          await this.updateDeviceInfo(deviceInfo);
-        }
-      }
-
-      return this.pushToken;
-    } catch (error) {
+  /**
+   * Registers the current device as an active session for the logged-in user.
+   *
+   * The device row is ALWAYS written, even when Expo push is unavailable
+   * (emulator/simulator, Expo Go, missing FCM config, denied permissions) so
+   * the "Logged In Devices" screen works independently of push notifications.
+   * When a push token is obtained it is attached to the same session row.
+   */
+  async registerDeviceSession(): Promise<string | null> {
+    if (!this.userId) {
       console.warn(
-        "[NotificationService] Failed to register for push notifications:",
-        error
+        "[NotificationService] Cannot register device session: no user"
       );
       return null;
     }
+
+    // Collect device information first - it identifies the session
+    const deviceInfo = await this.getDeviceInfo();
+    this.deviceIdentifier =
+      (deviceInfo.device_identifier as string) || "unknown";
+
+    // FAST PATH: write/reactivate the device session row IMMEDIATELY, before
+    // any push-token work. This guarantees the device shows up (and a removed
+    // device gets reactivated) on login even if push setup is slow or fails.
+    this.sessionRegistered = false;
+    try {
+      const response = await notificationsClient.registerDeviceSession(
+        this.userId,
+        {
+          expoPushToken: null,
+          platform: Platform.OS as "ios" | "android",
+          ...deviceInfo,
+        }
+      );
+      this.pushTokenId = response.token_id;
+      this.sessionRegistered = true;
+      console.log(
+        "[NotificationService] ✅ Device session registered (fast path)"
+      );
+    } catch (error) {
+      console.error(
+        "[NotificationService] Failed to register device session:",
+        error
+      );
+    }
+
+    // Start watching for remote revocation of this session
+    this.setupRevocationListener();
+
+    // Best-effort push token acquisition. Any failure here must NOT prevent
+    // the device session from being registered.
+    let pushToken: string | null = null;
+
+    if (!Device.isDevice) {
+      console.log(
+        "[NotificationService] Not a physical device - registering session without push token"
+      );
+    } else {
+      try {
+        // Check existing permissions
+        const { status: existingStatus } =
+          await Notifications.getPermissionsAsync();
+        let finalStatus = existingStatus;
+
+        // Request permissions if not granted
+        if (existingStatus !== "granted") {
+          const { status } = await Notifications.requestPermissionsAsync();
+          finalStatus = status;
+        }
+
+        if (finalStatus !== "granted") {
+          console.log(
+            "[NotificationService] Push notification permissions not granted - registering session without push token"
+          );
+        } else {
+          // Configure notification channels for Android (needed for local & in-app notifications)
+          if (Platform.OS === "android") {
+            try {
+              await this.setupAndroidChannels();
+            } catch (channelError) {
+              console.warn(
+                "[NotificationService] Failed to setup Android notification channels:",
+                channelError
+              );
+            }
+          }
+
+          // Get push token
+          const projectId =
+            process.env.EXPO_PUBLIC_PROJECT_ID ||
+            Constants.expoConfig?.extra?.eas?.projectId;
+
+          let tokenData: Notifications.ExpoPushToken | null = null;
+          try {
+            tokenData = await Notifications.getExpoPushTokenAsync({
+              projectId,
+            });
+          } catch (tokenError: any) {
+            const errorMsg = tokenError?.message || String(tokenError);
+            if (
+              errorMsg.includes("FirebaseApp is not initialized") ||
+              errorMsg.includes("fcm-credentials")
+            ) {
+              console.warn(
+                "[NotificationService] ⚠️ Push token unavailable: FCM/Firebase is not initialized (google-services.json is missing on this Android build). The device will still be registered for tracking."
+              );
+            } else {
+              console.warn(
+                "[NotificationService] ⚠️ Failed to get Expo push token:",
+                errorMsg
+              );
+            }
+          }
+
+          pushToken = tokenData?.data ?? null;
+        }
+      } catch (error) {
+        console.warn(
+          "[NotificationService] Push registration failed - registering session without push token:",
+          error
+        );
+      }
+    }
+
+    this.pushToken = pushToken;
+
+    // Attach the push token to the session row once obtained (same row,
+    // matched by device_identifier on the client)
+    if (pushToken && this.userId) {
+      try {
+        const response = await notificationsClient.registerDeviceSession(
+          this.userId,
+          {
+            expoPushToken: pushToken,
+            platform: Platform.OS as "ios" | "android",
+            ...deviceInfo,
+          }
+        );
+        this.pushTokenId = response.token_id;
+        console.log(
+          "[NotificationService] ✅ Push token attached to device session"
+        );
+      } catch (error) {
+        console.warn(
+          "[NotificationService] Failed to attach push token to session:",
+          error
+        );
+      }
+    }
+
+    return pushToken;
   }
 
   private async setupAndroidChannels(): Promise<void> {
@@ -453,7 +515,7 @@ export class NotificationService {
 
     // Re-register for push notifications if enabled
     if (preferences.push_notifications && !this.pushToken) {
-      await this.registerForPushNotifications();
+      await this.registerDeviceSession();
     }
 
     // Deactivate push token if disabled
@@ -590,41 +652,39 @@ export class NotificationService {
   }
 
   private async updateAppState(isInForeground: boolean): Promise<void> {
-    if (!this.userId) {
-      console.log("[NotificationService] No user ID, skipping app state update");
+    if (!this.userId || !this.deviceIdentifier) {
       return;
     }
 
     try {
-      const updateData = {
-        is_app_in_foreground: isInForeground,
-        last_active_at: new Date().toISOString(),
-      };
+      // Update the device session record with current app state.
+      // Matched by device_identifier so it also works for sessions
+      // registered without a push token.
+      const { data, error } = await supabase
+        .from("push_notification_tokens")
+        .update({
+          is_app_in_foreground: isInForeground,
+          last_active_at: new Date().toISOString(),
+        })
+        .eq("user_id", this.userId)
+        .eq("device_identifier", this.deviceIdentifier)
+        .eq("is_active", true)
+        .select("id");
 
-      let error;
-      if (this.pushToken) {
-        // Update using push token
-        const result = await supabase
-          .from("push_notification_tokens")
-          .update(updateData)
-          .eq("user_id", this.userId)
-          .eq("token", this.pushToken)
-          .eq("is_active", true);
-        error = result.error;
-      } else if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
-        // Update using device identifier when push token is not available
-        const result = await supabase
-          .from("push_notification_tokens")
-          .update(updateData)
-          .eq("user_id", this.userId)
-          .eq("device_identifier", this.deviceIdentifier)
-          .eq("is_active", true);
-        error = result.error;
-      } else {
-        console.log(
-          "[NotificationService] No push token or device identifier, skipping app state update"
+      // If our active session row is gone (0 rows updated), this session was
+      // revoked remotely ("Removed" from another device) - sign out locally.
+      // Guarded by sessionRegistered so a transient registration failure can
+      // never trigger a false forced logout.
+      if (
+        !error &&
+        this.sessionRegistered &&
+        (!data || data.length === 0) &&
+        isInForeground
+      ) {
+        console.warn(
+          "[NotificationService] ⚠️ Active session not found on foreground update - session may have been revoked remotely"
         );
-        return;
+        await this.handleDeviceRevoked();
       }
 
       if (error) {
@@ -637,6 +697,82 @@ export class NotificationService {
     } catch (error) {
       console.error("Error updating app state:", error);
     }
+  }
+
+  // ===== REMOTE SESSION REVOCATION =====
+
+  /**
+   * Registers the callback invoked when THIS device's session is removed
+   * remotely from the "Logged In Devices" screen of another device.
+   */
+  setDeviceRevokedHandler(handler: (() => void | Promise<void>) | null): void {
+    this.deviceRevokedHandler = handler;
+  }
+
+  /** Identifier of the physical device this service instance runs on. */
+  getCurrentDeviceIdentifier(): string | null {
+    return this.deviceIdentifier;
+  }
+
+  private async handleDeviceRevoked(): Promise<void> {
+    if (this.revocationHandled) {
+      return;
+    }
+    this.revocationHandled = true;
+
+    console.warn(
+      "[NotificationService] 🚪 This device's session was revoked - signing out"
+    );
+
+    const handler = this.deviceRevokedHandler;
+    if (handler) {
+      try {
+        await handler();
+      } catch (error) {
+        console.error(
+          "[NotificationService] Revocation handler failed:",
+          error
+        );
+      }
+    }
+  }
+
+  /**
+   * Subscribes to realtime changes of this user's device session rows so a
+   * remote "Remove device" signs this device out immediately (requires
+   * push_notification_tokens in the supabase_realtime publication).
+   */
+  private setupRevocationListener(): void {
+    if (this.revocationChannel || !this.userId) {
+      return;
+    }
+    // Reset once-per-login guard
+    this.revocationHandled = false;
+
+    this.revocationChannel = supabase
+      .channel(`device-session-${this.userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "push_notification_tokens",
+          filter: `user_id=eq.${this.userId}`,
+        },
+        (payload) => {
+          const row = payload.new as {
+            device_identifier?: string | null;
+            is_active?: boolean;
+          };
+          if (
+            row?.is_active === false &&
+            row?.device_identifier === this.deviceIdentifier
+          ) {
+            this.handleDeviceRevoked().catch(() => {});
+          }
+        }
+      )
+      .subscribe();
   }
 
   // ===== DEVICE INFORMATION =====
@@ -676,149 +812,6 @@ export class NotificationService {
     }
   }
 
-  private async updateDeviceInfo(
-    deviceInfo: Record<string, any>
-  ): Promise<void> {
-    if (!this.userId) {
-      return;
-    }
-
-    try {
-      let error;
-      if (this.pushToken) {
-        // Update using push token
-        const result = await supabase
-          .from("push_notification_tokens")
-          .update(deviceInfo)
-          .eq("user_id", this.userId)
-          .eq("token", this.pushToken);
-        error = result.error;
-      } else if (this.deviceIdentifier && this.deviceIdentifier !== "unknown") {
-        // Update using device identifier when push token is not available
-        const result = await supabase
-          .from("push_notification_tokens")
-          .update(deviceInfo)
-          .eq("user_id", this.userId)
-          .eq("device_identifier", this.deviceIdentifier)
-          .eq("is_active", true);
-        error = result.error;
-      } else {
-        console.log(
-          "[NotificationService] No push token or device identifier, skipping device info update"
-        );
-        return;
-      }
-
-      if (error) {
-        console.error("Failed to update device info:", error);
-      } else {
-        console.log("[NotificationService] Device info updated");
-      }
-    } catch (error) {
-      console.error("Error updating device info:", error);
-    }
-  }
-
-  private async ensureDeviceRecord(): Promise<void> {
-    if (!this.userId || !this.deviceIdentifier || this.deviceIdentifier === "unknown") {
-      return;
-    }
-
-    try {
-      const deviceInfo = await this.getDeviceInfo();
-
-      // Check if record already exists with this device identifier
-      const { data: existing } = await supabase
-        .from("push_notification_tokens")
-        .select("id")
-        .eq("user_id", this.userId)
-        .eq("device_identifier", this.deviceIdentifier)
-        .eq("is_active", true)
-        .single();
-
-      if (existing) {
-        // Update existing record with latest device info
-        await this.updateDeviceInfo(deviceInfo);
-        return;
-      }
-
-      // Insert new record without push token
-      const { error } = await supabase
-        .from("push_notification_tokens")
-        .insert([
-          {
-            user_id: this.userId,
-            token: `device-${this.deviceIdentifier}`, // placeholder token for device tracking
-            platform: Platform.OS as "ios" | "android" | "web",
-            is_active: true,
-            ...deviceInfo,
-          },
-        ])
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Failed to create device record:", error);
-      } else {
-        console.log("[NotificationService] Device record created for app state tracking");
-      }
-    } catch (error) {
-      console.error("Error ensuring device record:", error);
-    }
-  }
-
-  private async updateDeviceRecordWithPushToken(
-    deviceInfo: Record<string, any>
-  ): Promise<void> {
-    if (!this.userId || !this.pushToken || !this.deviceIdentifier || this.deviceIdentifier === "unknown") {
-      return;
-    }
-
-    try {
-      // Update the existing device record (created by ensureDeviceRecord) with the real push token
-      const { data: existing, error: findError } = await supabase
-        .from("push_notification_tokens")
-        .select("id")
-        .eq("user_id", this.userId)
-        .eq("device_identifier", this.deviceIdentifier)
-        .eq("is_active", true)
-        .single();
-
-      if (findError || !existing) {
-        // No existing record, fall back to normal registration
-        const response = await notificationsClient.registerPushToken(
-          this.userId,
-          {
-            token: this.pushToken,
-            platform: Platform.OS as "ios" | "android",
-          }
-        );
-        this.pushTokenId = response.token_id;
-        await this.updateDeviceInfo(deviceInfo);
-        return;
-      }
-
-      // Update existing record with real push token and device info
-      const { error } = await supabase
-        .from("push_notification_tokens")
-        .update({
-          token: this.pushToken,
-          ...deviceInfo,
-          last_active_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
-
-      if (error) {
-        console.error("Failed to update device record with push token:", error);
-      } else {
-        this.pushTokenId = existing.id;
-        console.log("[NotificationService] Device record updated with push token");
-      }
-    } catch (error) {
-      console.error("Error updating device record with push token:", error);
-    }
-  }
-
   // Get all devices for current user
   async getUserDevices(): Promise<any[]> {
     if (!this.userId) {
@@ -829,7 +822,7 @@ export class NotificationService {
       const { data, error } = await supabase
         .from("push_notification_tokens")
         .select(
-          "id, device_name, device_model, device_brand, platform, is_active, is_app_in_foreground, last_active_at, created_at"
+          "id, device_name, device_model, device_brand, platform, is_active, is_app_in_foreground, last_active_at, created_at, device_identifier"
         )
         .eq("user_id", this.userId)
         .order("last_active_at", { ascending: false });
@@ -855,7 +848,7 @@ export class NotificationService {
     try {
       const { error } = await supabase
         .from("push_notification_tokens")
-        .update({ is_active: false })
+        .update({ is_active: false, is_app_in_foreground: false })
         .eq("id", deviceId)
         .eq("user_id", this.userId);
 

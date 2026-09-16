@@ -41,7 +41,7 @@ export default function TestNotificationsScreen() {
   };
 
   const getPushToken = async () => {
-    const token = await notificationService.registerForPushNotifications();
+    const token = await notificationService.registerDeviceSession();
     setPushToken(token);
   };
 

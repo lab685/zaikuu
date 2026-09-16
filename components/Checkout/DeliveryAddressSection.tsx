@@ -38,6 +38,23 @@ export default function DeliveryAddressSection({
         )}
       </View>
 
+      {addresses?.length === 0 && (
+        <TouchableOpacity
+          onPress={onAddNew}
+          className="border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 items-center"
+        >
+          <ThemedText className="opacity-70 text-center">
+            No delivery address yet
+          </ThemedText>
+          <ThemedText
+            className="font-medium mt-2"
+            style={{ color: colors.primary }}
+          >
+            + Create a delivery address
+          </ThemedText>
+        </TouchableOpacity>
+      )}
+
       {addresses?.map((address) => (
         <SelectableItem
           key={address.id}
