@@ -354,9 +354,12 @@ export class OrdersClient {
   /**
    * Subscribe to real-time order updates
    */
-  subscribeToOrderUpdates(sellerId: string, callback: (payload: any) => void) {
-    return supabase
-      .channel("order-updates")
+  subscribeToOrderUpdates(
+    sellerId: string,
+    callback: (payload: any) => void
+  ): () => void {
+    const channel = supabase
+      .channel(`order-updates-${sellerId}`)
       .on(
         "postgres_changes",
         {
@@ -368,13 +371,20 @@ export class OrdersClient {
         callback
       )
       .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }
 
   /**
    * Subscribe to order status changes
    */
-  subscribeToOrderStatus(orderId: string, callback: (payload: any) => void) {
-    return supabase
+  subscribeToOrderStatus(
+    orderId: string,
+    callback: (payload: any) => void
+  ): () => void {
+    const channel = supabase
       .channel(`order-${orderId}`)
       .on(
         "postgres_changes",
@@ -387,6 +397,10 @@ export class OrdersClient {
         callback
       )
       .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }
 
   /**

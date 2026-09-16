@@ -11,6 +11,8 @@ import {
 } from "@/hooks/useChat";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { MessageType, SenderType, UserType } from "@/models/enums";
+import { ChatMessage } from "@/models/database";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -26,7 +28,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { queryClient } from "@/utils/queryClient";
 import Toast from "react-native-toast-message";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 interface MessageBubbleProps {
   message: any;
@@ -113,38 +117,53 @@ export default function ChatScreen() {
     chatRoom?.id || ""
   );
   const sendMessage = useSendMessage();
-  const markAsRead = useMarkMessagesAsRead();
+  const { mutate: markAsReadMutate } = useMarkMessagesAsRead();
 
   // Real-time subscription
   const handleNewMessage = useCallback(
-    (payload: any) => {
+    (payload: RealtimePostgresChangesPayload<ChatMessage>) => {
+      const newMessage = payload.new as ChatMessage;
+      if (!newMessage?.id || !chatRoom?.id) return;
+
+      // Merge the realtime message into the cache instead of refetching.
+      queryClient.setQueryData<ChatMessage[]>(
+        ["chat", "messages", chatRoom.id, undefined],
+        (old: ChatMessage[] | undefined) => {
+          if (!old) return [newMessage];
+          if (old.some((m: ChatMessage) => m.id === newMessage.id)) return old;
+          return [...old, newMessage];
+        }
+      );
+
       // Scroll to bottom when new message arrives
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
 
       // Mark as read if not from current user
-      if (payload.new.sender_id !== user?.user_id && chatRoom?.id) {
-        markAsRead.mutate({
+      if (newMessage.sender_id !== user?.user_id) {
+        markAsReadMutate({
           roomId: chatRoom.id,
           userId: user?.user_id || "",
         });
       }
     },
-    [user?.user_id, chatRoom?.id, markAsRead]
+    [queryClient, chatRoom?.id, user?.user_id, markAsReadMutate]
   );
 
   useChatMessagesSubscription(chatRoom?.id || "", handleNewMessage);
 
-  // Mark messages as read when entering chat
+  // Mark messages as read when entering chat (once per room + user)
+  const markedRoomRef = useRef<string | null>(null);
   useEffect(() => {
-    if (chatRoom?.id && user?.user_id) {
-      markAsRead.mutate({
-        roomId: chatRoom.id,
-        userId: user.user_id,
-      });
-    }
-  }, [chatRoom?.id, user?.user_id, markAsRead]);
+    if (!chatRoom?.id || !user?.user_id) return;
+    if (markedRoomRef.current === chatRoom.id) return;
+    markedRoomRef.current = chatRoom.id;
+    markAsReadMutate({
+      roomId: chatRoom.id,
+      userId: user.user_id,
+    });
+  }, [chatRoom?.id, user?.user_id, markAsReadMutate]);
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {
@@ -238,119 +257,123 @@ export default function ChatScreen() {
     user?.user_type === UserType.STUDENT ? chatRoom.vendor : chatRoom.student;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ThemedView className="flex-1">
-        {/* Header */}
-        <View
-          className="flex-row items-center p-4 border-b"
-          style={{ borderColor: colors.border }}
-        >
-          <TouchableOpacity onPress={() => router.back()} className="mr-4">
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <View className="flex-1">
-            <ThemedText className="text-lg font-semibold">
-              {otherUser?.first_name} {otherUser?.last_name}
-            </ThemedText>
-            <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
-              Order #{chatRoom.order_id.slice(-6)}
-              {chatRoom.store && ` • ${chatRoom.store.name}`}
-            </ThemedText>
-          </View>
-          {otherUser?.profile_image && (
-            <Image
-              source={{ uri: otherUser.profile_image }}
-              className="w-10 h-10 rounded-full"
-            />
-          )}
-        </View>
-
-        {/* Messages */}
-        <FlatList
-          ref={flatListRef}
-          data={messages || []}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <MessageBubble
-              message={item}
-              isOwn={item.sender_id === user?.user_id}
-              colors={colors}
-            />
-          )}
-          className="flex-1"
-          contentContainerStyle={{ paddingVertical: 16 }}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View className="flex-1 justify-center items-center p-8">
-              <Ionicons
-                name="chatbubbles-outline"
-                size={48}
-                color={colors.textSecondary}
-              />
-              <ThemedText className="text-center text-gray-600 dark:text-gray-400 mt-4">
-                No messages yet. Start the conversation!
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ThemedView className="flex-1">
+          {/* Header */}
+          <View
+            className="flex-row items-center p-4 border-b"
+            style={{ borderColor: colors.border }}
+          >
+            <TouchableOpacity onPress={() => router.back()} className="mr-4">
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </TouchableOpacity>
+            <View className="flex-1">
+              <ThemedText className="text-lg font-semibold">
+                {otherUser?.first_name} {otherUser?.last_name}
+              </ThemedText>
+              <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                Order #{chatRoom.order_id.slice(-6)}
+                {chatRoom.store && ` • ${chatRoom.store.name}`}
               </ThemedText>
             </View>
-          }
-        />
-
-        {/* Message Input */}
-        <View
-          className="flex-row items-end p-4 border-t"
-          style={{ borderColor: colors.border }}
-        >
-          <TouchableOpacity
-            onPress={handleImagePicker}
-            className="p-2 mr-2"
-            disabled={isTyping}
-          >
-            <Ionicons
-              name="camera-outline"
-              size={24}
-              color={isTyping ? colors.disabled : colors.tint}
-            />
-          </TouchableOpacity>
-          <View
-            className="flex-1 min-h-[40px] max-h-[100px] px-4 py-2 rounded-full border"
-            style={{
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-            }}
-          >
-            <TextInput
-              value={messageText}
-              onChangeText={setMessageText}
-              placeholder="Type a message..."
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              style={{
-                color: colors.text,
-                fontSize: 16,
-                maxHeight: 80,
-              }}
-              editable={!isTyping}
-            />
-          </View>
-          <TouchableOpacity
-            onPress={handleSendMessage}
-            disabled={!messageText.trim() || isTyping}
-            className="p-2 ml-2 rounded-full"
-            style={{
-              backgroundColor:
-                messageText.trim() && !isTyping ? colors.tint : colors.disabled,
-            }}
-          >
-            {isTyping ? (
-              <ActivityIndicator size="small" color="white" />
-            ) : (
-              <Ionicons name="send" size={20} color="white" />
+            {otherUser?.profile_image && (
+              <Image
+                source={{ uri: otherUser.profile_image }}
+                className="w-10 h-10 rounded-full"
+              />
             )}
-          </TouchableOpacity>
-        </View>
-      </ThemedView>
-    </KeyboardAvoidingView>
+          </View>
+
+          {/* Messages */}
+          <FlatList
+            ref={flatListRef}
+            data={messages || []}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <MessageBubble
+                message={item}
+                isOwn={item.sender_id === user?.user_id}
+                colors={colors}
+              />
+            )}
+            className="flex-1"
+            contentContainerStyle={{ paddingVertical: 16 }}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <View className="flex-1 justify-center items-center p-8">
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={48}
+                  color={colors.textSecondary}
+                />
+                <ThemedText className="text-center text-gray-600 dark:text-gray-400 mt-4">
+                  No messages yet. Start the conversation!
+                </ThemedText>
+              </View>
+            }
+          />
+
+          {/* Message Input */}
+          <View
+            className="flex-row items-end p-4 border-t"
+            style={{ borderColor: colors.border }}
+          >
+            <TouchableOpacity
+              onPress={handleImagePicker}
+              className="p-2 mr-2"
+              disabled={isTyping}
+            >
+              <Ionicons
+                name="camera-outline"
+                size={24}
+                color={isTyping ? colors.disabled : colors.tint}
+              />
+            </TouchableOpacity>
+            <View
+              className="flex-1 min-h-[40px] max-h-[100px] px-4 py-2 rounded-full border"
+              style={{
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+              }}
+            >
+              <TextInput
+                value={messageText}
+                onChangeText={setMessageText}
+                placeholder="Type a message..."
+                placeholderTextColor={colors.textSecondary}
+                multiline
+                style={{
+                  color: colors.text,
+                  fontSize: 16,
+                  maxHeight: 80,
+                }}
+                editable={!isTyping}
+              />
+            </View>
+            <TouchableOpacity
+              onPress={handleSendMessage}
+              disabled={!messageText.trim() || isTyping}
+              className="p-2 ml-2 rounded-full"
+              style={{
+                backgroundColor:
+                  messageText.trim() && !isTyping
+                    ? colors.tint
+                    : colors.disabled,
+              }}
+            >
+              {isTyping ? (
+                <ActivityIndicator size="small" color="white" />
+              ) : (
+                <Ionicons name="send" size={20} color="white" />
+              )}
+            </TouchableOpacity>
+          </View>
+        </ThemedView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

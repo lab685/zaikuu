@@ -4,11 +4,14 @@
 
 import { supportClient } from "@/api/support/SupportClient";
 import { CreateSupportTicketRequest } from "@/models/chatModels";
+import { SupportMessage } from "@/models/database";
 import {
   CreateSupportMessageRequest,
   UpdateSupportTicketRequest,
 } from "@/models/request";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 
 // Get support tickets for user
 export function useSupportTickets(userId: string | undefined | null) {
@@ -184,4 +187,29 @@ export function useCloseSupportTicket() {
       });
     },
   });
+}
+
+/**
+ * Real-time support messages subscription hook using useEffect for proper cleanup.
+ * Subscribes to INSERT events on support_messages for the given ticket.
+ */
+export function useSupportMessagesSubscription(
+  ticketId: string,
+  onMessage: (payload: RealtimePostgresChangesPayload<SupportMessage>) => void
+) {
+  const onMessageRef = useRef(onMessage);
+  onMessageRef.current = onMessage;
+
+  useEffect(() => {
+    if (!ticketId) return;
+
+    const unsubscribe = supportClient.subscribeToSupportMessages(
+      ticketId,
+      (payload) => onMessageRef.current(payload)
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [ticketId]);
 }

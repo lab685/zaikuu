@@ -477,46 +477,72 @@ export default function OrderTrackingScreen() {
             </ThemedView>
           </View>
 
-          {/* Delivery Details */}
+          {/* Payment Details */}
           <View className="px-4 pb-6">
             <ThemedText type="subtitle" className="mb-4">
-              Delivery Details
+              Payment Details
             </ThemedText>
 
-            <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4">
-              <View className="flex-row items-start mb-4">
-                <Ionicons
-                  name="location-outline"
-                  size={20}
-                  color={colors.primary}
-                  style={{ marginTop: 2, marginRight: 12 }}
-                />
-                <View className="flex-1">
-                  <ThemedText type="defaultSemiBold" className="mb-1">
-                    Delivery Address
-                  </ThemedText>
-                  <ThemedText className="opacity-70">
-                    {orderDetails.delivery_address?.full_address ||
-                      orderDetails.delivery_address?.address_name ||
-                      "Address not provided"}
-                  </ThemedText>
+            <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-6">
+              <View className="gap-3">
+                <View className="flex-row justify-between">
+                  <ThemedText className="opacity-70">Subtotal</ThemedText>
+                  <ThemedText className="font-medium">₹{orderDetails.subtotal?.toFixed(2) || "0.00"}</ThemedText>
+                </View>
+                <View className="flex-row justify-between">
+                  <ThemedText className="opacity-70">Delivery Fee</ThemedText>
+                  <ThemedText className="font-medium">₹{orderDetails.delivery_fee?.toFixed(2) || "0.00"}</ThemedText>
+                </View>
+                <View className="flex-row justify-between">
+                  <ThemedText className="opacity-70">Tax</ThemedText>
+                  <ThemedText className="font-medium">₹{orderDetails.tax_amount?.toFixed(2) || "0.00"}</ThemedText>
+                </View>
+                <View className="flex-row justify-between border-t border-gray-200 dark:border-gray-700 pt-3">
+                  <ThemedText type="defaultSemiBold">Total</ThemedText>
+                  <ThemedText type="defaultSemiBold" style={{ color: colors.primary }}>₹{orderDetails.total_amount?.toFixed(2) || "0.00"}</ThemedText>
                 </View>
               </View>
+            </ThemedView>
 
-              <View className="flex-row items-center">
-                <Ionicons
-                  name="card-outline"
-                  size={20}
-                  color={colors.primary}
-                  style={{ marginRight: 12 }}
-                />
+            {/* Store Info */}
+            <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-6">
+              <View className="flex-row items-center mb-4">
+                {orderDetails.store?.store_image && (
+                  <Image
+                    source={{ uri: orderDetails.store.store_image }}
+                    style={{ width: 48, height: 48, borderRadius: 8 }}
+                    className="mr-3"
+                    contentFit="cover"
+                  />
+                )}
                 <View className="flex-1">
-                  <ThemedText type="defaultSemiBold" className="mb-1">
-                    Payment Method
-                  </ThemedText>
-                  <ThemedText className="opacity-70">
-                    Cash on Delivery
-                  </ThemedText>
+                  <ThemedText type="defaultSemiBold">{orderDetails.store?.name || "Store"}</ThemedText>
+                  <ThemedText className="text-sm opacity-70">{orderDetails.store?.address || "Address not available"}</ThemedText>
+                </View>
+                <TouchableOpacity onPress={handleCallVendor}>
+                  <Ionicons name="call-outline" size={24} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+
+              <View className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                <View className="flex-row items-center mb-2">
+                  <Ionicons name="location-outline" size={20} color={colors.primary} style={{ marginRight: 12 }} />
+                  <View className="flex-1">
+                    <ThemedText type="defaultSemiBold" className="mb-1">Delivery Address</ThemedText>
+                    <ThemedText className="opacity-70">
+                      {orderDetails.delivery_address?.full_address ||
+                        orderDetails.delivery_address?.address_name ||
+                        "Address not provided"}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                <View className="flex-row items-center">
+                  <Ionicons name="card-outline" size={20} color={colors.primary} style={{ marginRight: 12 }} />
+                  <View className="flex-1">
+                    <ThemedText type="defaultSemiBold" className="mb-1">Payment Method</ThemedText>
+                    <ThemedText className="opacity-70">Cash on Delivery</ThemedText>
+                  </View>
                 </View>
               </View>
             </ThemedView>

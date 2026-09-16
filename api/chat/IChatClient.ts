@@ -7,7 +7,8 @@ export interface IChatClient {
   getOrCreateChatRoom: (orderId: string) => Promise<ChatRoomWithDetails>;
   getChatRooms: (
     userId: string,
-    userType: UserType
+    userType: UserType,
+    viewerId?: string
   ) => Promise<ChatRoomWithDetails[]>;
   getChatMessages: (roomId: string, limit?: number) => Promise<ChatMessage[]>;
   sendMessage: (
@@ -25,5 +26,8 @@ export interface IChatClient {
 
   // Private
   uploadChatImage: (roomId: string, file: File) => Promise<string>;
-  attachStoreDetails: (rooms: any[]) => Promise<ChatRoomWithDetails[]>;
+  attachStoreDetails: (
+    rooms: any[],
+    viewerId?: string
+  ) => Promise<ChatRoomWithDetails[]>;
 }

@@ -58,6 +58,22 @@ export class NotificationService {
     console.log("[NotificationService] 🚀 Initializing for user:", userId);
     this.userId = userId;
 
+    // Get device identifier early (works even without push token)
+    try {
+      const deviceInfo = await this.getDeviceInfo();
+      this.deviceIdentifier = deviceInfo.device_identifier || "unknown";
+      console.log(
+        "[NotificationService] Device identifier:",
+        this.deviceIdentifier
+      );
+    } catch (error) {
+      console.warn(
+        "[NotificationService] Failed to get device identifier:",
+        error
+      );
+      this.deviceIdentifier = "unknown";
+    }
+
     // Load user preferences
     try {
       // console.log("[NotificationService] Loading notification preferences...");
@@ -618,9 +634,6 @@ export class NotificationService {
       "change",
       (nextAppState: AppStateStatus) => {
         const isActive = nextAppState === "active";
-        console.log(
-          `[NotificationService] App state changed to: ${nextAppState}, isActive: ${isActive}`
-        );
 
         // Update app state in database (don't await to avoid blocking)
         this.updateAppState(isActive).catch((error) => {
@@ -629,6 +642,9 @@ export class NotificationService {
             error
           );
         });
+        console.log(
+          `[NotificationService] App state changed to: ${nextAppState}, isActive: ${isActive}`
+        );
       }
     );
 

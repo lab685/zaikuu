@@ -11,6 +11,7 @@ import {
 } from "@/models/request";
 import { supabase } from "@/utils/supabase";
 import { ISupportClient, SupportTicketStats } from "./ISupportClient";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 export class SupportClient implements ISupportClient {
   /**
@@ -184,6 +185,32 @@ export class SupportClient implements ISupportClient {
     ]);
 
     return { total, open, in_progress, resolved, closed };
+  }
+
+  /**
+   * Subscribe to real-time support messages
+   */
+  subscribeToSupportMessages(
+    ticketId: string,
+    callback: (payload: RealtimePostgresChangesPayload<SupportMessage>) => void
+  ): () => void {
+    const channel = supabase
+      .channel(`support-messages-${ticketId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "support_messages",
+          filter: `ticket_id=eq.${ticketId}`,
+        },
+        callback
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }
 }
 

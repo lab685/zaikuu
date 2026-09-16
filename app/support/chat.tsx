@@ -6,10 +6,13 @@ import {
   useCreateSupportTicket,
   useSendSupportMessage,
   useSupportMessages,
+  useSupportMessagesSubscription,
   useSupportTickets,
 } from "@/hooks/useSupport";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { AdminSupportTicket } from "@/models/database";
+import { AdminSupportTicket, SupportMessage } from "@/models/database";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { queryClient } from "@/utils/queryClient";
 import {
   SupportTicketCategory,
   SupportTicketCategoryLabels,
@@ -19,7 +22,7 @@ import {
 } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -222,9 +225,35 @@ export default function SupportChatScreen() {
     selectedTicket?.id || ""
   );
   const createTicket = useCreateSupportTicket();
-  const sendMessage = useSendSupportMessage();
-  console.log("tickets: ", tickets);
-  console.log("messages: ", messages);
+  const { mutateAsync: sendSupportMessage } = useSendSupportMessage();
+
+  // Real-time support messages: merge incoming messages into the cache
+  const handleNewSupportMessage = useCallback(
+    (payload: RealtimePostgresChangesPayload<SupportMessage>) => {
+      const newMessage = payload.new as SupportMessage;
+      if (!newMessage?.id || !selectedTicket?.id) return;
+
+      queryClient.setQueryData<SupportMessage[]>(
+        ["support", "messages", selectedTicket.id],
+        (old: SupportMessage[] | undefined) => {
+          if (!old) return [newMessage];
+          if (old.some((m: SupportMessage) => m.id === newMessage.id))
+            return old;
+          return [...old, newMessage];
+        }
+      );
+
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    },
+    [queryClient, selectedTicket?.id]
+  );
+
+  useSupportMessagesSubscription(
+    selectedTicket?.id || "",
+    handleNewSupportMessage
+  );
 
   // Auto-scroll to bottom when messages load
   useEffect(() => {
@@ -283,7 +312,7 @@ export default function SupportChatScreen() {
     setIsTyping(true);
 
     try {
-      await sendMessage.mutateAsync({
+      await sendSupportMessage({
         ticketId: selectedTicket.id,
         senderId: user.user_id,
         message,
@@ -532,7 +561,7 @@ export default function SupportChatScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 mt-4" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       {selectedTicket ? renderTicketChat() : renderTicketsList()}
 
       {/* New Ticket Modal */}

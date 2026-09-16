@@ -8,7 +8,7 @@ import {
   useMarkAllNotificationsAsRead,
   useNotifications,
 } from "@/hooks/useNotifications";
-import { NotificationStatus, NotificationType } from "@/models/enums";
+import { NotificationStatus } from "@/models/enums";
 import { Notification } from "@/models/notificationsModels";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,6 +23,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { NotificationItem } from "@/components/NotificationItem";
+import { formatTimeAgo } from "@/helpers/notificationHelpers";
 
 export default function NotificationsScreen() {
   const { data } = useCurrentUser();
@@ -65,128 +67,6 @@ export default function NotificationsScreen() {
     } catch (error) {
       console.error("Failed to mark all as read:", error);
     }
-  };
-
-  const getNotificationIcon = (
-    type: NotificationType
-  ): keyof typeof Ionicons.glyphMap => {
-    switch (type) {
-      case NotificationType.NEW_ORDER:
-        return "bag-add";
-      case NotificationType.ORDER_UPDATE:
-        return "checkmark-circle";
-      case NotificationType.CHAT_MESSAGE:
-        return "chatbubble";
-      case NotificationType.PAYMENT_UPDATE:
-        return "card";
-      case NotificationType.STORE_UPDATE:
-        return "storefront";
-      case NotificationType.SYSTEM_ANNOUNCEMENT:
-        return "megaphone";
-      default:
-        return "notifications";
-    }
-  };
-
-  const getNotificationColor = (type: NotificationType): string => {
-    switch (type) {
-      case NotificationType.NEW_ORDER:
-        return "#10B981";
-      case NotificationType.ORDER_UPDATE:
-        return "#3B82F6";
-      case NotificationType.CHAT_MESSAGE:
-        return "#8B5CF6";
-      case NotificationType.PAYMENT_UPDATE:
-        return "#F59E0B";
-      case NotificationType.STORE_UPDATE:
-        return "#EF4444";
-      case NotificationType.SYSTEM_ANNOUNCEMENT:
-        return "#6B7280";
-      default:
-        return colors.tint;
-    }
-  };
-
-  const formatTimeAgo = (dateString: string): string => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInMs = now.getTime() - date.getTime();
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    const diffInDays = Math.floor(diffInHours / 24);
-
-    if (diffInMinutes < 1) return "Just now";
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInHours < 24) return `${diffInHours}h ago`;
-    if (diffInDays < 7) return `${diffInDays}d ago`;
-
-    return date.toLocaleDateString();
-  };
-
-  const renderNotificationItem = ({ item }: { item: Notification }) => {
-    const isUnread = item.status === NotificationStatus.UNREAD;
-    const iconName = getNotificationIcon(item.type);
-    const iconColor = getNotificationColor(item.type);
-
-    return (
-      <TouchableOpacity
-        onPress={() => handleNotificationPress(item)}
-        className={`p-4 border-b border-gray-200 dark:border-gray-700 ${
-          isUnread ? "bg-blue-50 dark:bg-blue-900/20" : ""
-        }`}
-      >
-        <View className="flex-row items-start">
-          {/* Icon */}
-          <View
-            className="w-10 h-10 rounded-full items-center justify-center mr-3 mt-1"
-            style={{ backgroundColor: iconColor + "20" }}
-          >
-            <Ionicons name={iconName} size={20} color={iconColor} />
-          </View>
-
-          {/* Content */}
-          <View className="flex-1">
-            <View className="flex-row items-start justify-between mb-1">
-              <Text
-                className={`text-base flex-1 mr-2 ${
-                  isUnread ? "font-semibold" : "font-medium"
-                }`}
-                style={{ color: colors.text }}
-              >
-                {item.title}
-              </Text>
-              <Text className="text-xs" style={{ color: colors.textSecondary }}>
-                {formatTimeAgo(item.created_at)}
-              </Text>
-            </View>
-
-            <Text
-              className="text-sm leading-5"
-              style={{ color: colors.textSecondary }}
-              numberOfLines={2}
-            >
-              {item.body}
-            </Text>
-
-            {/* Unread indicator */}
-            {isUnread && (
-              <View className="flex-row items-center mt-2">
-                <View
-                  className="w-2 h-2 rounded-full mr-2"
-                  style={{ backgroundColor: colors.tint }}
-                />
-                <Text
-                  className="text-xs font-medium"
-                  style={{ color: colors.tint }}
-                >
-                  New
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
   };
 
   if (!user) {
@@ -300,7 +180,12 @@ export default function NotificationsScreen() {
         ) : (
           <FlatList
             data={notifications}
-            renderItem={renderNotificationItem}
+            renderItem={({ item }) => (
+              <NotificationItem
+                notification={item}
+                onPress={handleNotificationPress}
+              />
+            )}
             keyExtractor={(item) => item.id}
             refreshControl={
               <RefreshControl
