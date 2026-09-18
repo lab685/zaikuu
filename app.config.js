@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
     ...config,
     name: "ZaiKuu",
     slug: "zaikuu",
-    version: "1.0.0",
+    version: "1.0.1",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "com.zaikuu.app",
@@ -27,7 +27,7 @@ module.exports = ({ config }) => {
     splash: {
       image: "./assets/images/splash-icon.png",
       resizeMode: "contain",
-      backgroundColor: "#ffffff",
+      backgroundColor: "#f9f6f1",
     },
     // ---- EAS UPDATE CONFIGURATION START ----
     updates: {
@@ -44,7 +44,7 @@ module.exports = ({ config }) => {
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
-        backgroundColor: "#ffffff",
+        backgroundColor: "#f9f6f1",
       },
       edgeToEdgeEnabled: true,
       package: "com.deepanshu_pargain.zaikuu",
@@ -66,7 +66,7 @@ module.exports = ({ config }) => {
           image: "./assets/images/splash-icon.png",
           imageWidth: 200,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#f9f6f1",
         },
       ],
     ],
