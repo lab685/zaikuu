@@ -29,6 +29,14 @@ module.exports = ({ config }) => {
       resizeMode: "contain",
       backgroundColor: "#ffffff",
     },
+    // ---- EAS UPDATE CONFIGURATION START ----
+    updates: {
+      url: "https://u.expo.dev/13faa404-2c78-46b0-aaae-6f413402443c",
+    },
+    runtimeVersion: {
+      policy: "appVersion",
+    },
+    // ---- EAS UPDATE CONFIGURATION END ----
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.deepanshu_pargain.zaikuu",
