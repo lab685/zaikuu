@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_ACTIVE_ENV": "local"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "android": {
@@ -18,13 +19,15 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_ACTIVE_ENV": "prod"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_ACTIVE_ENV": "prod"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
