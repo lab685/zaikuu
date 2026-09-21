@@ -5,6 +5,7 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -37,18 +38,14 @@ export default function SettingsScreen() {
   const handleDeleteAccount = () => {
     Alert.alert(
       "Delete Account",
-      "Are you sure you want to delete your account? This action cannot be undone.",
+      "You will be redirected to our website to complete account deletion. This action has a 30-day grace period.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: "Continue",
           style: "destructive",
           onPress: () => {
-            // Handle account deletion
-            Alert.alert(
-              "Account Deletion",
-              "Please contact support to delete your account."
-            );
+            Linking.openURL("https://zaikuu-landing.vercel.app/delete-account");
           },
         },
       ]

@@ -186,14 +186,14 @@ export default function RegisterScreen() {
                 I have read{" "}
                 <ThemedText
                   className="text-primary-500 underline"
-                  onPress={() => Linking.openURL("https://example.com/terms")}
+                  onPress={() => Linking.openURL("https://zaikuu-landing.vercel.app/terms")}
                 >
                   Terms and Conditions
                 </ThemedText>{" "}
                 and{" "}
                 <ThemedText
                   className="text-primary-500 underline"
-                  onPress={() => Linking.openURL("https://example.com/privacy")}
+                  onPress={() => Linking.openURL("https://zaikuu-landing.vercel.app/privacy-policy")}
                 >
                   Privacy Policy
                 </ThemedText>{" "}

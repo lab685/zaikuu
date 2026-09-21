@@ -60,7 +60,7 @@ export const getSocialLinks = (): SocialLink[] => [
   {
     name: "Website",
     icon: "globe",
-    url: "https://zaikuu.com",
+    url: "https://zaikuu-landing.vercel.app",
   },
   {
     name: "Instagram",
@@ -101,13 +101,13 @@ export const getTeamMembers = (): TeamMember[] => [
  * Legal links actions
  */
 export const openPrivacyPolicy = () => {
-  Linking.openURL("https://zaikuu.com/privacy");
+  Linking.openURL("https://zaikuu-landing.vercel.app/privacy-policy");
 };
 
 export const openTermsOfService = () => {
-  Linking.openURL("https://zaikuu.com/terms");
+  Linking.openURL("https://zaikuu-landing.vercel.app/terms");
 };
 
 export const openLicenses = () => {
-  Linking.openURL("https://zaikuu.com/licenses");
+  Linking.openURL("https://zaikuu-landing.vercel.app/terms");
 };
