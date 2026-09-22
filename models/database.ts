@@ -163,3 +163,10 @@ export interface CartItem extends BaseEntity {
   special_instructions?: string;
   added_at: string;
 }
+
+// Feedback table
+export interface Feedback extends BaseEntityWithoutUpdate {
+  user_id?: string; // null = anonymous feedback
+  category: "bug" | "idea" | "general" | "other";
+  message: string;
+}
