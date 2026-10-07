@@ -4,7 +4,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 
 export function AppLogoInfo() {
   const colorScheme = useColorScheme();
@@ -19,15 +19,14 @@ export function AppLogoInfo() {
   return (
     <View className="px-4 py-8 items-center">
       <View
-        className="w-24 h-24 rounded-3xl items-center justify-center mb-6"
+        className="w-24 h-24 rounded-3xl overflow-hidden items-center justify-center mb-6"
         style={{ backgroundColor: colors.primary + "20" }}
       >
-        <ThemedText
-          className="text-4xl font-bold"
-          style={{ color: colors.primary }}
-        >
-          Z
-        </ThemedText>
+        <Image
+          source={require("@/assets/images/icon.png")}
+          style={{ width: "100%", height: "100%" }}
+          resizeMode="cover"
+        />
       </View>
 
       <ThemedText type="title" className="mb-2">

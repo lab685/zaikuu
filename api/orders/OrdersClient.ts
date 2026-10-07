@@ -588,8 +588,8 @@ export class OrdersClient {
     // Get low performing products (products with no recent orders)
     const { data: allProducts, error: productsError } = await supabase
       .from("products")
-      .select("id, name, category, created_at")
-      .eq("user_id", sellerId)
+      .select("id, name, category, created_at, stores!inner(user_id)")
+      .eq("stores.user_id", sellerId)
       .eq("is_active", true);
 
     if (productsError) throw new Error(productsError.message);

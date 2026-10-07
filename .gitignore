@@ -63,3 +63,6 @@ supabase/.env.local
 
 android/
 ios/
+
+# local prod backups (contain user data)
+backups/

@@ -5,6 +5,7 @@ import {
   HelpHeader,
   QuickContactSection,
 } from "@/components/Common/Help";
+import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
   ContactForm as ContactFormType,
@@ -12,8 +13,9 @@ import {
   getFAQData,
   validateContactForm,
 } from "@/helpers/helpHelpers";
+import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, ScrollView } from "react-native";
+import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HelpScreen() {
@@ -67,6 +69,18 @@ export default function HelpScreen() {
             onUpdateForm={setContactForm}
             onSubmit={handleSubmitContact}
           />
+
+          <View className="px-4 pb-8">
+            <TouchableOpacity
+              onPress={() => router.push("/feedback")}
+              className="bg-primary-500 py-3 rounded-xl"
+              activeOpacity={0.8}
+            >
+              <ThemedText className="text-white font-semibold text-center">
+                Send feedback
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
 
           <EmergencyContact />
         </ScrollView>

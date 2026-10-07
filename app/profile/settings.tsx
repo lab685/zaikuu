@@ -141,6 +141,12 @@ export default function SettingsScreen() {
           type: "navigation" as const,
           onPress: () => router.push("/profile/addresses"),
         },
+        {
+          title: "Send feedback",
+          subtitle: "Share bugs, ideas, or general feedback",
+          type: "navigation" as const,
+          onPress: () => router.push("/feedback"),
+        },
       ],
     },
   ];

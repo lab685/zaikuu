@@ -68,7 +68,7 @@ export const getContactOptions = (): ContactOption[] => [
     title: "Email Support",
     subtitle: "Send us an email",
     icon: "mail",
-    action: () => Linking.openURL("mailto:support@zaikuu.com"),
+    action: () => Linking.openURL("mailto:scientist.deepanshu@gmail.com"),
   },
   {
     title: "WhatsApp Support",
