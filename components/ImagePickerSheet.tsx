@@ -1,3 +1,5 @@
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
@@ -21,6 +23,9 @@ export const ImagePickerSheet: React.FC<ImagePickerSheetProps> = ({
   title = "Select Image",
   allowsEditing = true,
 }) => {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+
   const handleCamera = async () => {
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -99,18 +104,38 @@ export const ImagePickerSheet: React.FC<ImagePickerSheetProps> = ({
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title}>
       <View style={styles.container}>
-        <TouchableOpacity style={styles.option} onPress={handleCamera}>
-          <View style={styles.iconContainer}>
+        <TouchableOpacity
+          style={[styles.option, { borderBottomColor: colors.border }]}
+          onPress={handleCamera}
+        >
+          <View
+            style={[
+              styles.iconContainer,
+              { backgroundColor: colors.success + "1A" },
+            ]}
+          >
             <Ionicons name="camera" size={24} color="#4CAF50" />
           </View>
-          <Text style={styles.optionText}>Take Photo</Text>
+          <Text style={[styles.optionText, { color: colors.text }]}>
+            Take Photo
+          </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.option} onPress={handleGallery}>
-          <View style={styles.iconContainer}>
+        <TouchableOpacity
+          style={[styles.option, { borderBottomColor: colors.border }]}
+          onPress={handleGallery}
+        >
+          <View
+            style={[
+              styles.iconContainer,
+              { backgroundColor: colors.success + "1A" },
+            ]}
+          >
             <Ionicons name="images" size={24} color="#4CAF50" />
           </View>
-          <Text style={styles.optionText}>Choose from Gallery</Text>
+          <Text style={[styles.optionText, { color: colors.text }]}>
+            Choose from Gallery
+          </Text>
         </TouchableOpacity>
       </View>
     </BottomSheet>

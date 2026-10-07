@@ -24,6 +24,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -624,16 +625,37 @@ export default function VendorMenu() {
     </View>
   );
 
-  if (!store) {
+  if (store === undefined) {
+    return (
+      <ThemedView className="flex-1 justify-center items-center">
+        <ActivityIndicator size="large" />
+      </ThemedView>
+    );
+  }
+
+  if (store === null) {
     return (
       <ThemedView className="flex-1 justify-center items-center p-4">
-        <Ionicons name="storefront-outline" size={64} color="#666" />
-        <ThemedText className="text-xl font-semibold mt-4 mb-2">
+        <Ionicons
+          name="storefront-outline"
+          size={64}
+          className="text-gray-400 dark:text-gray-500 mb-4"
+        />
+        <ThemedText className="text-xl font-semibold mb-2 text-center">
           No Store Found
         </ThemedText>
-        <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
+        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           You need to set up your store profile before managing products.
         </ThemedText>
+        <TouchableOpacity
+          onPress={() => router.push("/vendor/store-info")}
+          className="bg-orange-500 px-6 py-3 rounded-lg"
+          activeOpacity={0.8}
+        >
+          <ThemedText className="text-white font-semibold text-center">
+            Setup Store Now
+          </ThemedText>
+        </TouchableOpacity>
       </ThemedView>
     );
   }
@@ -866,6 +888,7 @@ export default function VendorMenu() {
           visible={showAddModal}
           animationType="slide"
           presentationStyle="pageSheet"
+          statusBarTranslucent
         >
           <ProductForm
             formData={formData}

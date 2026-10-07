@@ -1,4 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
+import Constants from "expo-constants";
 import React from "react";
 import { View } from "react-native";
 
@@ -9,7 +10,7 @@ export function AppInfo() {
         Zaikuu - Connecting Students with Local Vendors
       </ThemedText>
       <ThemedText className="text-xs opacity-40 text-center">
-        Version 1.0.0
+        Version {Constants.expoConfig?.version ?? "unknown"}
       </ThemedText>
     </View>
   );

@@ -69,6 +69,7 @@ module.exports = ({ config }) => {
           backgroundColor: "#f9f6f1",
         },
       ],
+      require("./plugins/withCropTheme"),
     ],
     experiments: {
       typedRoutes: true,

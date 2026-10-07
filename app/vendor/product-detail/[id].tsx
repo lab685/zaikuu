@@ -24,6 +24,7 @@ import {
   Switch,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,6 +34,7 @@ export default function VendorProductDetail() {
   const { data } = useCurrentUser();
   const user = data?.user;
   const { data: product, isLoading } = useProduct(id);
+  const { width: windowWidth } = useWindowDimensions();
   const { mutateAsync: updateProductMutation, isPending: isUpdatingProduct } =
     useUpdateProduct();
   const { mutateAsync: deleteProductMutation } = useDeleteProduct();
@@ -240,6 +242,24 @@ export default function VendorProductDetail() {
   const discountedPrice =
     product.price - (product.price * product.discount_percentage) / 100;
 
+  const nutritionEntries = Object.entries(
+    product.nutritional_info ?? {}
+  ).filter(
+    ([, value]) => value !== undefined && value !== null && value !== ""
+  );
+  const nutritionLabels: Record<string, string> = {
+    calories: "Calories",
+    protein: "Protein",
+    carbs: "Carbs",
+    fat: "Fat",
+  };
+  const hasDetails =
+    Boolean(product.preparation_time) ||
+    Boolean(product.ingredients?.length) ||
+    Boolean(product.allergens?.length) ||
+    nutritionEntries.length > 0 ||
+    Boolean(product.customizations?.length);
+
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
@@ -274,9 +294,8 @@ export default function VendorProductDetail() {
                 <Image
                   key={index}
                   source={{ uri }}
-                  className="w-full h-full"
                   resizeMode="cover"
-                  style={{ width: "100%", height: "100%" }}
+                  style={{ width: windowWidth, height: 288 }}
                 />
               ))}
             </ScrollView>
@@ -342,6 +361,69 @@ export default function VendorProductDetail() {
               </View>
             )}
 
+            {/* Details */}
+            {hasDetails && (
+              <View className="mb-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+                <ThemedText className="text-base font-semibold mb-2">
+                  Details
+                </ThemedText>
+                {Boolean(product.preparation_time) && (
+                  <View className="flex-row justify-between py-2">
+                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                      Preparation Time
+                    </ThemedText>
+                    <ThemedText className="text-sm font-medium flex-1 text-right ml-3">
+                      {product.preparation_time}
+                    </ThemedText>
+                  </View>
+                )}
+                {Boolean(product.ingredients?.length) && (
+                  <View className="flex-row justify-between py-2">
+                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                      Ingredients
+                    </ThemedText>
+                    <ThemedText className="text-sm font-medium flex-1 text-right ml-3">
+                      {product.ingredients?.join(", ")}
+                    </ThemedText>
+                  </View>
+                )}
+                {Boolean(product.allergens?.length) && (
+                  <View className="flex-row justify-between py-2">
+                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                      Allergens
+                    </ThemedText>
+                    <ThemedText className="text-sm font-medium flex-1 text-right ml-3">
+                      {product.allergens?.join(", ")}
+                    </ThemedText>
+                  </View>
+                )}
+                {nutritionEntries.map(([key, value]) => (
+                  <View key={key} className="flex-row justify-between py-2">
+                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+                      {nutritionLabels[key] ?? key}
+                    </ThemedText>
+                    <ThemedText className="text-sm font-medium flex-1 text-right ml-3">
+                      {key === "calories" ? `${value} kcal` : String(value)}
+                    </ThemedText>
+                  </View>
+                ))}
+                {Boolean(product.customizations?.length) && (
+                  <View className="py-2">
+                    <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                      Customizations
+                    </ThemedText>
+                    {product.customizations?.map((customization, index) => (
+                      <ThemedText key={index} className="text-sm font-medium">
+                        {customization.name}
+                        {customization.price != null &&
+                          ` +₹${customization.price}`}
+                      </ThemedText>
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
+
             {/* Availability Toggle */}
             <View className="flex-row items-center justify-between py-4 border-t border-gray-200 dark:border-gray-700">
               <View>
@@ -367,6 +449,7 @@ export default function VendorProductDetail() {
           visible={showEditModal}
           animationType="slide"
           presentationStyle="pageSheet"
+          statusBarTranslucent
         >
           <ProductForm
             formData={formData}

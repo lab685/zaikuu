@@ -14,6 +14,7 @@ import { useStoreByUser } from "@/hooks/useStores";
 import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -26,6 +27,7 @@ import {
   ScrollView,
   Switch,
   TextInput,
+  TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -186,7 +188,15 @@ export default function PromotionsScreen() {
     return `₹${price.toFixed(2)}`;
   };
 
-  if (!store) {
+  if (store === undefined) {
+    return (
+      <ThemedView className="flex-1 justify-center items-center">
+        <ActivityIndicator size="large" />
+      </ThemedView>
+    );
+  }
+
+  if (store === null) {
     return (
       <ThemedView className="flex-1 justify-center items-center p-4">
         <Ionicons
@@ -197,9 +207,18 @@ export default function PromotionsScreen() {
         <ThemedText className="text-lg font-semibold mb-2 text-center">
           Store Setup Required
         </ThemedText>
-        <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
+        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           Please complete your store setup first before creating promotions.
         </ThemedText>
+        <TouchableOpacity
+          onPress={() => router.push("/vendor/store-info")}
+          className="bg-orange-500 px-6 py-3 rounded-lg"
+          activeOpacity={0.8}
+        >
+          <ThemedText className="text-white font-semibold text-center">
+            Setup Store Now
+          </ThemedText>
+        </TouchableOpacity>
       </ThemedView>
     );
   }
