@@ -1,4 +1,6 @@
+import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useUpdateProfile } from "@/hooks";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models/enums";
 import { getUserTypeLabel } from "@/utils/commonUtils";
 import { showErrorToast } from "@/utils/toastUtils";
@@ -21,6 +23,9 @@ export default function RoleSelectionScreen() {
   const { data } = useCurrentUser();
   const { mutateAsync: updateProfile } = useUpdateProfile();
   const parsedGoogleUser = googleUser ? JSON.parse(googleUser) : null;
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+  const styles = createStyles(colors);
 
   const handleRoleSelection = (role: UserType) => {
     setSelectedRole(role);
@@ -150,111 +155,112 @@ export default function RoleSelectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f8f9fa",
-  },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "center",
-  },
-  header: {
-    alignItems: "center",
-    marginBottom: 48,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#1a1a1a",
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#666",
-    textAlign: "center",
-    lineHeight: 24,
-  },
-  roleContainer: {
-    gap: 16,
-    marginBottom: 32,
-  },
-  roleCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#e9ecef",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
+const createStyles = (colors: (typeof Colors)["light"]) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  selectedCard: {
-    borderColor: "#007bff",
-    backgroundColor: "#f8f9ff",
-  },
-  roleIcon: {
-    marginBottom: 16,
-  },
-  roleEmoji: {
-    fontSize: 48,
-  },
-  roleTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#1a1a1a",
-    marginBottom: 8,
-  },
-  roleDescription: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  continueButton: {
-    backgroundColor: "#007bff",
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-    minHeight: 56,
-    justifyContent: "center",
-  },
-  disabledButton: {
-    backgroundColor: "#ccc",
-  },
-  continueButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  errorText: {
-    fontSize: 18,
-    color: "#dc3545",
-    marginBottom: 24,
-    textAlign: "center",
-  },
-  backButton: {
-    backgroundColor: "#007bff",
-    borderRadius: 12,
-    padding: 16,
-    paddingHorizontal: 32,
-  },
-  backButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
+    content: {
+      flex: 1,
+      padding: 24,
+      justifyContent: "center",
+    },
+    header: {
+      alignItems: "center",
+      marginBottom: 48,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    subtitle: {
+      fontSize: 16,
+      color: colors.textSecondary,
+      textAlign: "center",
+      lineHeight: 24,
+    },
+    roleContainer: {
+      gap: 16,
+      marginBottom: 32,
+    },
+    roleCard: {
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      padding: 24,
+      alignItems: "center",
+      borderWidth: 2,
+      borderColor: colors.border,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    selectedCard: {
+      borderColor: colors.info,
+      backgroundColor: colors.info + "10",
+    },
+    roleIcon: {
+      marginBottom: 16,
+    },
+    roleEmoji: {
+      fontSize: 48,
+    },
+    roleTitle: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    roleDescription: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      textAlign: "center",
+      lineHeight: 20,
+    },
+    continueButton: {
+      backgroundColor: colors.info,
+      borderRadius: 12,
+      padding: 16,
+      alignItems: "center",
+      minHeight: 56,
+      justifyContent: "center",
+    },
+    disabledButton: {
+      backgroundColor: colors.disabled,
+    },
+    continueButtonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    errorContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
+    errorText: {
+      fontSize: 18,
+      color: colors.error,
+      marginBottom: 24,
+      textAlign: "center",
+    },
+    backButton: {
+      backgroundColor: colors.info,
+      borderRadius: 12,
+      padding: 16,
+      paddingHorizontal: 32,
+    },
+    backButtonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "600",
+    },
+  });

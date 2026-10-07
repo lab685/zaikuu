@@ -6,6 +6,7 @@ import { DayOfWeek } from "@/models/enums";
 import { DaySchedule } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +16,7 @@ import {
   ScrollView,
   Switch,
   TextInput,
+  TouchableOpacity,
 } from "react-native";
 
 export default function OperatingHoursScreen() {
@@ -161,7 +163,7 @@ export default function OperatingHoursScreen() {
     return `${displayHour}:${minutes} ${ampm}`;
   };
 
-  if (isLoading) {
+  if (isLoading || store === undefined) {
     return (
       <ThemedView className="flex-1 justify-center items-center">
         <ActivityIndicator size="large" />
@@ -170,7 +172,7 @@ export default function OperatingHoursScreen() {
     );
   }
 
-  if (!store) {
+  if (store === null) {
     return (
       <ThemedView className="flex-1 justify-center items-center p-4">
         <Ionicons
@@ -181,10 +183,19 @@ export default function OperatingHoursScreen() {
         <ThemedText className="text-lg font-semibold mb-2 text-center">
           Store Setup Required
         </ThemedText>
-        <ThemedText className="text-gray-600 dark:text-gray-400 text-center">
+        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           Please complete your store information first before setting operating
           hours.
         </ThemedText>
+        <TouchableOpacity
+          onPress={() => router.push("/vendor/store-info")}
+          className="bg-orange-500 px-6 py-3 rounded-lg"
+          activeOpacity={0.8}
+        >
+          <ThemedText className="text-white font-semibold text-center">
+            Setup Store Now
+          </ThemedText>
+        </TouchableOpacity>
       </ThemedView>
     );
   }

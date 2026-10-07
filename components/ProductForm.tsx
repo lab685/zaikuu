@@ -1,5 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProductFormData as VendorProductFormData } from "@/models/vendorModels";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -61,6 +63,8 @@ export function ProductForm({
   onDeleteImage,
 }: ProductFormProps) {
   const [showImagePicker, setShowImagePicker] = useState(false);
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
 
   const updateFormData = (field: keyof ProductFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -107,10 +111,14 @@ export function ProductForm({
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      edges={["top", "bottom"]}
+      style={{ backgroundColor: colors.background }}
+    >
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ThemedView className="flex-1">
           <View className="p-4 border-b border-gray-200 dark:border-gray-700">
@@ -119,7 +127,7 @@ export function ProductForm({
                 {isEditing ? "Edit Product" : "Add New Product"}
               </ThemedText>
               <TouchableOpacity onPress={onCancel}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={24} color={colors.icon} />
               </TouchableOpacity>
             </View>
           </View>
@@ -160,9 +168,9 @@ export function ProductForm({
                         <Ionicons
                           name="camera-outline"
                           size={20}
-                          color="#666"
+                          color={colors.icon}
                         />
-                        <ThemedText className="text-xs text-gray-500 mt-1 text-center">
+                        <ThemedText className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
                           Add Photo
                         </ThemedText>
                       </>
@@ -182,7 +190,7 @@ export function ProductForm({
                 onChangeText={(text) => updateFormData("name", text)}
                 placeholder="Enter product name"
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text + "60"}
               />
             </View>
 
@@ -198,7 +206,7 @@ export function ProductForm({
                 multiline
                 numberOfLines={3}
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text + "60"}
               />
             </View>
 
@@ -246,7 +254,7 @@ export function ProductForm({
                   placeholder="0.00"
                   keyboardType="numeric"
                   className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                  placeholderTextColor="#666"
+                  placeholderTextColor={colors.text + "60"}
                 />
               </View>
               <View className="flex-1 ml-2">
@@ -261,7 +269,7 @@ export function ProductForm({
                   placeholder="0"
                   keyboardType="numeric"
                   className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                  placeholderTextColor="#666"
+                  placeholderTextColor={colors.text + "60"}
                 />
               </View>
             </View>
@@ -322,7 +330,7 @@ export function ProductForm({
                 }
                 placeholder="e.g. 15-20 minutes"
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text + "60"}
               />
             </View>
 
@@ -337,7 +345,7 @@ export function ProductForm({
                 placeholder="Comma separated, e.g. Potatoes, Peas, Spices"
                 multiline
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text + "60"}
               />
             </View>
 
@@ -352,7 +360,7 @@ export function ProductForm({
                 placeholder="Comma separated, e.g. Gluten, Nuts, Dairy"
                 multiline
                 className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
-                placeholderTextColor="#666"
+                placeholderTextColor={colors.text + "60"}
               />
             </View>
 
@@ -384,7 +392,7 @@ export function ProductForm({
                     className={`bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white mb-2 ${
                       idx % 2 === 0 ? "w-[48%]" : "w-[50%]"
                     }`}
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text + "60"}
                   />
                 ))}
               </View>
@@ -427,7 +435,7 @@ export function ProductForm({
                     }}
                     placeholder="Name (e.g. Extra Spicy)"
                     className="flex-1 bg-gray-100 dark:bg-gray-700 px-3 py-2.5 rounded-lg text-gray-900 dark:text-white mr-2"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text + "60"}
                   />
                   <TextInput
                     value={customization.price}
@@ -439,7 +447,7 @@ export function ProductForm({
                     placeholder="+₹0"
                     keyboardType="numeric"
                     className="w-20 bg-gray-100 dark:bg-gray-700 px-3 py-2.5 rounded-lg text-gray-900 dark:text-white mr-2"
-                    placeholderTextColor="#666"
+                    placeholderTextColor={colors.text + "60"}
                   />
                   <TouchableOpacity
                     onPress={() =>
@@ -455,7 +463,9 @@ export function ProductForm({
                 </View>
               ))}
             </View>
+          </ScrollView>
 
+          <View className="px-4 pt-2 pb-4">
             {/* Submit Button */}
             <TouchableOpacity
               onPress={onSubmit}
@@ -472,7 +482,7 @@ export function ProductForm({
                     : "Add Product"}
               </Text>
             </TouchableOpacity>
-          </ScrollView>
+          </View>
 
           {/* Image Picker Sheet */}
           <ImagePickerSheet

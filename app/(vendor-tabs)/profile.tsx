@@ -10,6 +10,7 @@ import { useStoreByUser } from "@/hooks/useStores";
 import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { showSuccessToast } from "@/utils/toastUtils";
+import Constants from "expo-constants";
 import { router } from "expo-router";
 import React from "react";
 import {
@@ -46,6 +47,13 @@ export default function VendorProfile() {
   };
 
   const menuOptions: MenuOption[] = [
+    {
+      id: "0",
+      title: "Edit Profile",
+      subtitle: "Update your personal information",
+      icon: "person",
+      action: () => router.push("/profile/edit"),
+    },
     {
       id: "1",
       title: "Store Information",
@@ -326,7 +334,7 @@ export default function VendorProfile() {
               Zaikuu Vendor - Connecting You with Students
             </ThemedText>
             <ThemedText className="text-xs opacity-40 text-center">
-              Version 1.0.0
+              Version {Constants.expoConfig?.version ?? "unknown"}
             </ThemedText>
           </View>
 

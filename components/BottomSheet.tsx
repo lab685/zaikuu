@@ -1,3 +1,5 @@
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useEffect } from 'react';
 import {
@@ -20,6 +22,8 @@ interface BottomSheetProps {
 export const BottomSheet: React.FC<BottomSheetProps> = ({ visible, onClose, title, children }) => {
   const slideAnim = useRef(new Animated.Value(0)).current;
   const screenHeight = Dimensions.get('window').height;
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
 
   useEffect(() => {
     if (visible) {
@@ -46,6 +50,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ visible, onClose, titl
         <Animated.View
           style={[
             styles.bottomSheet,
+            { backgroundColor: colors.surface },
             {
               transform: [
                 {
@@ -57,11 +62,13 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ visible, onClose, titl
               ],
             },
           ]}>
-          <View style={styles.header}>
-            <View style={styles.handle} />
-            <Text style={styles.title}>{title}</Text>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <View
+              style={[styles.handle, { backgroundColor: colors.disabled }]}
+            />
+            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Ionicons name="close" size={24} color="#000" />
+              <Ionicons name="close" size={24} color={colors.icon} />
             </TouchableOpacity>
           </View>
           <View style={styles.content}>{children}</View>

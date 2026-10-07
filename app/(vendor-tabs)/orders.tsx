@@ -200,9 +200,9 @@ Period: ${selectedPeriod}
 Generated: ${new Date(report.generated_at).toLocaleDateString()}
 
 Summary:
-- Total Revenue: $${report.summary.total_revenue.toFixed(2)}
+- Total Revenue: ₹${report.summary.total_revenue.toFixed(2)}
 - Total Orders: ${report.summary.total_orders}
-- Average Order Value: $${report.summary.average_order_value.toFixed(2)}
+- Average Order Value: ₹${report.summary.average_order_value.toFixed(2)}
 - Top Product: ${report.summary.top_product}
 - Best Day: ${report.summary.best_day}
 
@@ -284,7 +284,7 @@ Full report data available in app.
         </View>
         <View className="items-end">
           <ThemedText className="font-bold text-lg">
-            ${order.total_amount.toFixed(2)}
+            ₹{order.total_amount.toFixed(2)}
           </ThemedText>
           <View
             className="px-2 py-1 rounded-full"
@@ -382,7 +382,7 @@ Full report data available in app.
                   Gross Revenue
                 </ThemedText>
                 <ThemedText className="font-semibold">
-                  ${analytics.earnings.gross_revenue.toFixed(2)}
+                  ₹{analytics.earnings.gross_revenue.toFixed(2)}
                 </ThemedText>
               </View>
               <View className="flex-row justify-between">
@@ -390,13 +390,13 @@ Full report data available in app.
                   Platform Fee
                 </ThemedText>
                 <ThemedText className="text-red-500">
-                  -${analytics.earnings.platform_fee.toFixed(2)}
+                  -₹{analytics.earnings.platform_fee.toFixed(2)}
                 </ThemedText>
               </View>
               <View className="flex-row justify-between border-t border-gray-200 dark:border-gray-700 pt-2">
                 <ThemedText className="font-semibold">Net Earnings</ThemedText>
                 <ThemedText className="font-bold text-green-500">
-                  ${analytics.earnings.net_earnings.toFixed(2)}
+                  ₹{analytics.earnings.net_earnings.toFixed(2)}
                 </ThemedText>
               </View>
             </View>
@@ -420,7 +420,7 @@ Full report data available in app.
                 Average Order Value
               </ThemedText>
               <ThemedText className="font-semibold">
-                ${analytics.earnings.average_order_value.toFixed(2)}
+                ₹{analytics.earnings.average_order_value.toFixed(2)}
               </ThemedText>
             </View>
           </View>
@@ -447,7 +447,7 @@ Full report data available in app.
                       </ThemedText>
                     </View>
                     <ThemedText className="font-semibold">
-                      ${product.total_revenue.toFixed(2)}
+                      ₹{product.total_revenue.toFixed(2)}
                     </ThemedText>
                   </View>
                 ))}

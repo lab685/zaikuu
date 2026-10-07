@@ -13,6 +13,7 @@ import {
   useUpdateOrderStatus,
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
+import { useStoreByUser } from "@/hooks/useStores";
 import {
   NotificationType,
   OrderStatus,
@@ -62,6 +63,10 @@ function VendorDashboard() {
     user?.user_id || ""
   );
 
+  const { data: store, isLoading: storeLoading } = useStoreByUser(
+    user?.user_id || ""
+  );
+
   const updateOrderStatus = useUpdateOrderStatus();
 
   // Play notification with haptic feedback
@@ -98,7 +103,7 @@ function VendorDashboard() {
             id: `order-${payload.new.id}`,
             type: NotificationType.NEW_ORDER,
             title: "New Order Received!",
-            body: `Order #${payload.new.id.slice(-6)} - $${payload.new.total_amount}`,
+            body: `Order #${payload.new.id.slice(-6)} - ₹${payload.new.total_amount}`,
             timestamp: new Date().toISOString(),
             data: { order_id: payload.new.id },
             onPress: () => router.push(`/order/${payload.new.id}`),
@@ -248,6 +253,27 @@ function VendorDashboard() {
             </View>
           </View>
 
+          {!storeLoading && store === null && (
+            <View className="px-4 mb-6">
+              <View className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800">
+                <ThemedText className="text-yellow-800 dark:text-yellow-200 font-semibold mb-2 text-center">
+                  Store Setup Required
+                </ThemedText>
+                <ThemedText className="text-yellow-600 dark:text-yellow-300 text-sm text-center mb-3">
+                  Complete your store setup to start receiving orders
+                </ThemedText>
+                <TouchableOpacity
+                  onPress={() => router.push("/vendor/store-info")}
+                  className="bg-yellow-600 dark:bg-yellow-500 px-4 py-2 rounded-lg"
+                >
+                  <ThemedText className="text-white font-semibold text-center">
+                    Setup Store Now
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {/* Stats Overview */}
           <View className="px-4 mb-6">
             <ThemedText className="text-lg font-semibold mb-3">
@@ -268,7 +294,7 @@ function VendorDashboard() {
                 />
                 <StatsCard
                   title="Revenue"
-                  value={`$${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
+                  value={`₹${(dashboardStats?.today.total_revenue || 0).toFixed(2)}`}
                   icon="cash"
                   color="#10B981"
                 />
@@ -280,7 +306,7 @@ function VendorDashboard() {
                 />
                 <StatsCard
                   title="Avg Order"
-                  value={`$${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
+                  value={`₹${(dashboardStats?.today.average_order_value || 0).toFixed(2)}`}
                   icon="trending-up"
                   color="#8B5CF6"
                 />
@@ -457,7 +483,7 @@ function OrderCard({
             {order.buyer?.first_name} {order.buyer?.last_name} • {timeAgo}
           </Text>
           <Text className="text-sm" style={{ color: colors.textSecondary }}>
-            {itemsCount} item{itemsCount !== 1 ? "s" : ""} • $
+            {itemsCount} item{itemsCount !== 1 ? "s" : ""} • ₹
             {order.total_amount.toFixed(2)}
           </Text>
         </View>

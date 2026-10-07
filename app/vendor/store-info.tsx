@@ -453,7 +453,7 @@ export default function StoreInfoScreen() {
             visible={showImagePicker}
             onClose={() => setShowImagePicker(false)}
             onImageSelected={handleImageSelected}
-            title="Add Product Image"
+            title="Add Store Photo"
           />
         </ScrollView>
       </KeyboardAvoidingView>
