@@ -19,12 +19,11 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   TextInput,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function StoreInfoScreen() {
@@ -240,10 +239,7 @@ export default function StoreInfoScreen() {
 
   return (
     <ThemedView className="flex-1">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView className="flex-1 p-4" keyboardShouldPersistTaps="handled">
           {/* Store Images Section */}
           {store && (

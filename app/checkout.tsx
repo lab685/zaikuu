@@ -18,6 +18,7 @@ import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 // TODO: option to add phone no. as well (if someone wants to send or someone else (he/she should be able to add a no. as well.))
 // const mockAddresses: DeliveryAddress[] = [
@@ -148,35 +149,37 @@ export default function CheckoutScreen() {
       <ThemedView className="flex-1">
         <ScreenHeader title="Checkout" />
 
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <DeliveryAddressSection
-            addresses={deliveryAddresses || []}
-            selectedAddressId={selectedAddressId}
-            onSelectAddress={setSelectedAddressId}
-            onAddNew={() => router.push("/profile/addresses")}
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            <DeliveryAddressSection
+              addresses={deliveryAddresses || []}
+              selectedAddressId={selectedAddressId}
+              onSelectAddress={setSelectedAddressId}
+              onAddNew={() => router.push("/profile/addresses")}
+            />
+
+            <PaymentMethodSection
+              paymentMethods={paymentMethods}
+              selectedPayment={selectedPayment}
+              onSelectPayment={setSelectedPayment}
+            />
+
+            <SpecialInstructionsSection
+              value={customInstructions}
+              onChangeText={setCustomInstructions}
+            />
+
+            <CheckoutOrderSummary orderTotal={orderTotal} />
+
+            <View className="h-6" />
+          </ScrollView>
+
+          <PlaceOrderButton
+            onPress={handlePlaceOrder}
+            loading={loading}
+            orderTotal={orderTotal}
           />
-
-          <PaymentMethodSection
-            paymentMethods={paymentMethods}
-            selectedPayment={selectedPayment}
-            onSelectPayment={setSelectedPayment}
-          />
-
-          <SpecialInstructionsSection
-            value={customInstructions}
-            onChangeText={setCustomInstructions}
-          />
-
-          <CheckoutOrderSummary orderTotal={orderTotal} />
-
-          <View className="h-6" />
-        </ScrollView>
-
-        <PlaceOrderButton
-          onPress={handlePlaceOrder}
-          loading={loading}
-          orderTotal={orderTotal}
-        />
+        </KeyboardAvoidingView>
       </ThemedView>
     </SafeAreaView>
   );

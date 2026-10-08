@@ -25,6 +25,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const ALL_STORE_CATEGORIES = Object.values(StoreCategory).filter(
@@ -132,240 +133,242 @@ export default function ExploreScreen() {
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {/* Header */}
-          <View className="px-4 pt-6 pb-4">
-            <ThemedText type="title" className="mb-2">
-              Explore Vendors
-            </ThemedText>
-            <ThemedText className="opacity-70">
-              Discover local vendors around your campus
-            </ThemedText>
-          </View>
-
-          {/* Search Bar */}
-          <View className="px-4 mb-6">
-            <SearchBar
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search vendors, food, categories..."
-              onSubmit={handleSearch}
-            />
-          </View>
-
-          {/* Loading State */}
-          {isLoading && (
-            <View className="py-20">
-              <ActivityIndicator size="large" color={colors.primary} />
-              <ThemedText className="text-center mt-4 opacity-70">
-                Loading vendors...
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            {/* Header */}
+            <View className="px-4 pt-6 pb-4">
+              <ThemedText type="title" className="mb-2">
+                Explore Vendors
+              </ThemedText>
+              <ThemedText className="opacity-70">
+                Discover local vendors around your campus
               </ThemedText>
             </View>
-          )}
 
-          {/* Error State */}
-          {error && !isLoading && (
-            <View className="px-4 py-20">
-              <ThemedView className="bg-red-100 dark:bg-red-900/20 rounded-2xl p-6 items-center">
-                <Ionicons
-                  name="alert-circle-outline"
-                  size={48}
-                  color="#EF4444"
-                />
-                <ThemedText className="text-center mt-4 font-semibold">
-                  Failed to load vendors
-                </ThemedText>
-                <ThemedText className="text-center mt-2 opacity-70">
-                  Please check your connection and try again
-                </ThemedText>
-              </ThemedView>
+            {/* Search Bar */}
+            <View className="px-4 mb-6">
+              <SearchBar
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search vendors, food, categories..."
+                onSubmit={handleSearch}
+              />
             </View>
-          )}
 
-          {/* Content */}
-          {!isLoading && !error && storesData && (
-            <>
-              {/* Stats Section */}
-              <View className="px-4 mb-6">
-                <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
-                  <View className="flex-row justify-between items-center">
-                    <View className="items-center flex-1">
-                      <ThemedText
-                        type="title"
-                        style={{ color: colors.primary }}
-                      >
-                        {storesData.length}
-                      </ThemedText>
-                      <ThemedText className="text-sm opacity-70">
-                        Vendors
-                      </ThemedText>
-                    </View>
-                    <View className="items-center flex-1">
-                      <ThemedText
-                        type="title"
-                        style={{ color: colors.primary }}
-                      >
-                        {
-                          vendorCategories.filter((c) => (c.count ?? 0) > 0)
-                            .length
-                        }
-                      </ThemedText>
-                      <ThemedText className="text-sm opacity-70">
-                        Categories
-                      </ThemedText>
-                    </View>
-                    <View className="items-center flex-1">
-                      <ThemedText
-                        type="title"
-                        style={{ color: colors.primary }}
-                      >
-                        {storesData.length > 0
-                          ? (
-                              storesData.reduce(
-                                (sum, store) => sum + store.average_rating,
-                                0
-                              ) / storesData.length
-                            ).toFixed(1)
-                          : "0.0"}
-                        ★
-                      </ThemedText>
-                      <ThemedText className="text-sm opacity-70">
-                        Rating
-                      </ThemedText>
-                    </View>
-                  </View>
+            {/* Loading State */}
+            {isLoading && (
+              <View className="py-20">
+                <ActivityIndicator size="large" color={colors.primary} />
+                <ThemedText className="text-center mt-4 opacity-70">
+                  Loading vendors...
+                </ThemedText>
+              </View>
+            )}
+
+            {/* Error State */}
+            {error && !isLoading && (
+              <View className="px-4 py-20">
+                <ThemedView className="bg-red-100 dark:bg-red-900/20 rounded-2xl p-6 items-center">
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={48}
+                    color="#EF4444"
+                  />
+                  <ThemedText className="text-center mt-4 font-semibold">
+                    Failed to load vendors
+                  </ThemedText>
+                  <ThemedText className="text-center mt-2 opacity-70">
+                    Please check your connection and try again
+                  </ThemedText>
                 </ThemedView>
               </View>
+            )}
 
-              {/* Categories */}
-              <View className="px-4 mb-6">
-                <View className="flex-row justify-between items-center mb-4">
-                  <ThemedText type="subtitle">Vendor Categories</ThemedText>
-                  <TouchableOpacity onPress={handleViewAllCategories}>
-                    <ThemedText
-                      className="font-medium"
-                      style={{ color: colors.primary }}
-                    >
-                      View All
-                    </ThemedText>
-                  </TouchableOpacity>
+            {/* Content */}
+            {!isLoading && !error && storesData && (
+              <>
+                {/* Stats Section */}
+                <View className="px-4 mb-6">
+                  <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
+                    <View className="flex-row justify-between items-center">
+                      <View className="items-center flex-1">
+                        <ThemedText
+                          type="title"
+                          style={{ color: colors.primary }}
+                        >
+                          {storesData.length}
+                        </ThemedText>
+                        <ThemedText className="text-sm opacity-70">
+                          Vendors
+                        </ThemedText>
+                      </View>
+                      <View className="items-center flex-1">
+                        <ThemedText
+                          type="title"
+                          style={{ color: colors.primary }}
+                        >
+                          {
+                            vendorCategories.filter((c) => (c.count ?? 0) > 0)
+                              .length
+                          }
+                        </ThemedText>
+                        <ThemedText className="text-sm opacity-70">
+                          Categories
+                        </ThemedText>
+                      </View>
+                      <View className="items-center flex-1">
+                        <ThemedText
+                          type="title"
+                          style={{ color: colors.primary }}
+                        >
+                          {storesData.length > 0
+                            ? (
+                                storesData.reduce(
+                                  (sum, store) => sum + store.average_rating,
+                                  0
+                                ) / storesData.length
+                              ).toFixed(1)
+                            : "0.0"}
+                          ★
+                        </ThemedText>
+                        <ThemedText className="text-sm opacity-70">
+                          Rating
+                        </ThemedText>
+                      </View>
+                    </View>
+                  </ThemedView>
                 </View>
 
-                <FlatList
-                  data={vendorCategories.slice(0, categoryColumns * 2)}
-                  renderItem={({ item }) => (
-                    <VendorCategoryTile
-                      category={item}
-                      onPress={handleCategoryPress}
-                    />
-                  )}
-                  keyExtractor={(item) => item.id}
-                  numColumns={categoryColumns}
-                  scrollEnabled={false}
-                  columnWrapperStyle={{ gap: 12 }}
-                  contentContainerStyle={{ gap: 12 }}
-                  key={categoryColumns}
-                />
-              </View>
-
-              {/* Popular Vendors Section */}
-              {popularVendors.length > 0 && (
-                <View className="mb-6">
-                  <View className="flex-row justify-between items-center px-4 mb-4">
-                    <ThemedText type="subtitle">Popular This Week</ThemedText>
-                    <TouchableOpacity onPress={handleViewAllVendors}>
+                {/* Categories */}
+                <View className="px-4 mb-6">
+                  <View className="flex-row justify-between items-center mb-4">
+                    <ThemedText type="subtitle">Vendor Categories</ThemedText>
+                    <TouchableOpacity onPress={handleViewAllCategories}>
                       <ThemedText
                         className="font-medium"
                         style={{ color: colors.primary }}
                       >
-                        See All
+                        View All
                       </ThemedText>
                     </TouchableOpacity>
                   </View>
 
                   <FlatList
-                    data={popularVendors}
+                    data={vendorCategories.slice(0, categoryColumns * 2)}
                     renderItem={({ item }) => (
-                      <PopularVendorCard
-                        vendor={item}
-                        onPress={handleVendorPress}
+                      <VendorCategoryTile
+                        category={item}
+                        onPress={handleCategoryPress}
                       />
                     )}
                     keyExtractor={(item) => item.id}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ paddingHorizontal: 16 }}
+                    numColumns={categoryColumns}
+                    scrollEnabled={false}
+                    columnWrapperStyle={{ gap: 12 }}
+                    contentContainerStyle={{ gap: 12 }}
+                    key={categoryColumns}
                   />
                 </View>
-              )}
 
-              {/* No Data State */}
-              {popularVendors.length === 0 && (
-                <View className="px-4 py-20">
-                  <ThemedView className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 items-center">
-                    <Ionicons
-                      name="storefront-outline"
-                      size={48}
-                      color={colors.text}
-                      style={{ opacity: 0.5 }}
+                {/* Popular Vendors Section */}
+                {popularVendors.length > 0 && (
+                  <View className="mb-6">
+                    <View className="flex-row justify-between items-center px-4 mb-4">
+                      <ThemedText type="subtitle">Popular This Week</ThemedText>
+                      <TouchableOpacity onPress={handleViewAllVendors}>
+                        <ThemedText
+                          className="font-medium"
+                          style={{ color: colors.primary }}
+                        >
+                          See All
+                        </ThemedText>
+                      </TouchableOpacity>
+                    </View>
+
+                    <FlatList
+                      data={popularVendors}
+                      renderItem={({ item }) => (
+                        <PopularVendorCard
+                          vendor={item}
+                          onPress={handleVendorPress}
+                        />
+                      )}
+                      keyExtractor={(item) => item.id}
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ paddingHorizontal: 16 }}
                     />
-                    <ThemedText className="text-center mt-4 font-semibold">
-                      No vendors available yet
-                    </ThemedText>
-                    <ThemedText className="text-center mt-2 opacity-70">
-                      Check back later for new vendors
-                    </ThemedText>
-                  </ThemedView>
+                  </View>
+                )}
+
+                {/* No Data State */}
+                {popularVendors.length === 0 && (
+                  <View className="px-4 py-20">
+                    <ThemedView className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 items-center">
+                      <Ionicons
+                        name="storefront-outline"
+                        size={48}
+                        color={colors.text}
+                        style={{ opacity: 0.5 }}
+                      />
+                      <ThemedText className="text-center mt-4 font-semibold">
+                        No vendors available yet
+                      </ThemedText>
+                      <ThemedText className="text-center mt-2 opacity-70">
+                        Check back later for new vendors
+                      </ThemedText>
+                    </ThemedView>
+                  </View>
+                )}
+
+                {/* Quick Actions */}
+                <View className="px-4 mb-6">
+                  <ThemedText type="subtitle" className="mb-4">
+                    Quick Actions
+                  </ThemedText>
+
+                  <View className="flex-row justify-between">
+                    <TouchableOpacity
+                      onPress={() => router.push("/cart")}
+                      className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 mr-2"
+                    >
+                      <Ionicons
+                        name="cart-outline"
+                        size={24}
+                        color={colors.primary}
+                      />
+                      <ThemedText className="mt-2 font-medium">
+                        View Cart
+                      </ThemedText>
+                      <ThemedText className="text-sm opacity-70">
+                        Check your items
+                      </ThemedText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => router.push("/(tabs)/orders")}
+                      className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 ml-2"
+                    >
+                      <Ionicons
+                        name="receipt-outline"
+                        size={24}
+                        color={colors.primary}
+                      />
+                      <ThemedText className="mt-2 font-medium">
+                        My Orders
+                      </ThemedText>
+                      <ThemedText className="text-sm opacity-70">
+                        Track orders
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              )}
+              </>
+            )}
 
-              {/* Quick Actions */}
-              <View className="px-4 mb-6">
-                <ThemedText type="subtitle" className="mb-4">
-                  Quick Actions
-                </ThemedText>
-
-                <View className="flex-row justify-between">
-                  <TouchableOpacity
-                    onPress={() => router.push("/cart")}
-                    className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 mr-2"
-                  >
-                    <Ionicons
-                      name="cart-outline"
-                      size={24}
-                      color={colors.primary}
-                    />
-                    <ThemedText className="mt-2 font-medium">
-                      View Cart
-                    </ThemedText>
-                    <ThemedText className="text-sm opacity-70">
-                      Check your items
-                    </ThemedText>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => router.push("/(tabs)/orders")}
-                    className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 ml-2"
-                  >
-                    <Ionicons
-                      name="receipt-outline"
-                      size={24}
-                      color={colors.primary}
-                    />
-                    <ThemedText className="mt-2 font-medium">
-                      My Orders
-                    </ThemedText>
-                    <ThemedText className="text-sm opacity-70">
-                      Track orders
-                    </ThemedText>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </>
-          )}
-
-          <View className="h-6" />
-        </ScrollView>
+            <View className="h-6" />
+          </ScrollView>
+        </KeyboardAvoidingView>
       </ThemedView>
     </SafeAreaView>
   );

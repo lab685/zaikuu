@@ -21,6 +21,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlatGrid } from "react-native-super-grid";
 
@@ -138,71 +139,74 @@ export default function HomeScreen() {
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        <ScrollView
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
+          <ScrollView
+            className="flex-1"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Hero Section */}
+            <View className="pt-4">
+              <HeroSection onExplorePress={handleExplorePress} />
+            </View>
+
+            {/* Search and Filter */}
+            <SearchFilter
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
             />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Hero Section */}
-          <View className="pt-4">
-            <HeroSection onExplorePress={handleExplorePress} />
-          </View>
 
-          {/* Search and Filter */}
-          <SearchFilter
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-          />
+            {/* Products Section */}
+            <ThemedView className="px-4">
+              <ThemedText type="title" className="mb-4">
+                {selectedCategory === null ? "All Products" : selectedCategory}
+              </ThemedText>
 
-          {/* Products Section */}
-          <ThemedView className="px-4">
-            <ThemedText type="title" className="mb-4">
-              {selectedCategory === null ? "All Products" : selectedCategory}
-            </ThemedText>
-
-            {isLoading ? (
-              <ThemedView className="py-16 items-center">
-                <ActivityIndicator size="large" color={colors.primary} />
-                <ThemedText className="mt-3 opacity-60">
-                  Loading products...
-                </ThemedText>
-              </ThemedView>
-            ) : filteredProducts.length === 0 ? (
-              <ThemedView className="py-12 items-center">
-                <ThemedText className="text-center opacity-60">
-                  No products found matching your criteria
-                </ThemedText>
-              </ThemedView>
-            ) : (
-              <View>
-                <FlatGrid
-                  itemDimension={gridItemDimension}
-                  data={filteredProducts}
-                  style={{ flex: 1 }}
-                  spacing={16}
-                  renderItem={({ item, index }) => (
-                    <ProductCard
-                      product={item}
-                      onPress={handleProductPress}
-                      onAddToCart={handleAddToCart}
-                      addToCartDisabled={isAddingToCart}
-                      index={index}
-                    />
-                  )}
-                  scrollEnabled={false}
-                />
-              </View>
-            )}
-          </ThemedView>
-        </ScrollView>
+              {isLoading ? (
+                <ThemedView className="py-16 items-center">
+                  <ActivityIndicator size="large" color={colors.primary} />
+                  <ThemedText className="mt-3 opacity-60">
+                    Loading products...
+                  </ThemedText>
+                </ThemedView>
+              ) : filteredProducts.length === 0 ? (
+                <ThemedView className="py-12 items-center">
+                  <ThemedText className="text-center opacity-60">
+                    No products found matching your criteria
+                  </ThemedText>
+                </ThemedView>
+              ) : (
+                <View>
+                  <FlatGrid
+                    itemDimension={gridItemDimension}
+                    data={filteredProducts}
+                    style={{ flex: 1 }}
+                    spacing={16}
+                    renderItem={({ item, index }) => (
+                      <ProductCard
+                        product={item}
+                        onPress={handleProductPress}
+                        onAddToCart={handleAddToCart}
+                        addToCartDisabled={isAddingToCart}
+                        index={index}
+                      />
+                    )}
+                    scrollEnabled={false}
+                  />
+                </View>
+              )}
+            </ThemedView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </ThemedView>
       <CartFloatingButton />
       <ChatFloatingButton />

@@ -20,6 +20,7 @@ import { registerDefaultOfflineActions } from "@/utils/offlineActions";
 import { ErrorHandler } from "@/utils/errorHandler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import { useNotificationSetup } from "@/hooks/useNotificationSetup";
@@ -75,11 +76,17 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <RootLayoutContent />
-          </ThemeProvider>
-        </QueryClientProvider>
+        <KeyboardProvider
+          statusBarTranslucent
+          navigationBarTranslucent
+          preserveEdgeToEdge
+        >
+          <QueryClientProvider client={queryClient}>
+            <ThemeProvider>
+              <RootLayoutContent />
+            </ThemeProvider>
+          </QueryClientProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </ErrorBoundary>
   );

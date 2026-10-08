@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type FeedbackCategory = "bug" | "idea" | "general" | "other";
@@ -81,78 +82,80 @@ export default function FeedbackScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-        >
-          <ThemedText className="mb-6 opacity-70">
-            Tell us what is working, what is broken, or what you would like to
-            see next. Feedback helps us improve ZaiKuu.
-          </ThemedText>
-
-          <ThemedText type="defaultSemiBold" className="mb-3">
-            Category
-          </ThemedText>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mb-6"
-            contentContainerStyle={{ gap: 12 }}
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
           >
-            {CATEGORIES.map((item) => {
-              const isSelected = category === item.value;
-              return (
-                <TouchableOpacity
-                  key={item.value}
-                  onPress={() => setCategory(item.value)}
-                  className={`px-4 py-2 rounded-full border ${
-                    isSelected
-                      ? "bg-primary-500 border-primary-500"
-                      : "bg-transparent border-gray-300 dark:border-gray-600"
-                  }`}
-                >
-                  <ThemedText
-                    className={`font-medium ${isSelected ? "text-white" : ""}`}
+            <ThemedText className="mb-6 opacity-70">
+              Tell us what is working, what is broken, or what you would like to
+              see next. Feedback helps us improve ZaiKuu.
+            </ThemedText>
+
+            <ThemedText type="defaultSemiBold" className="mb-3">
+              Category
+            </ThemedText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mb-6"
+              contentContainerStyle={{ gap: 12 }}
+            >
+              {CATEGORIES.map((item) => {
+                const isSelected = category === item.value;
+                return (
+                  <TouchableOpacity
+                    key={item.value}
+                    onPress={() => setCategory(item.value)}
+                    className={`px-4 py-2 rounded-full border ${
+                      isSelected
+                        ? "bg-primary-500 border-primary-500"
+                        : "bg-transparent border-gray-300 dark:border-gray-600"
+                    }`}
                   >
-                    {item.label}
-                  </ThemedText>
-                </TouchableOpacity>
-              );
-            })}
+                    <ThemedText
+                      className={`font-medium ${isSelected ? "text-white" : ""}`}
+                    >
+                      {item.label}
+                    </ThemedText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <ThemedText type="defaultSemiBold" className="mb-3">
+              Message
+            </ThemedText>
+            <TextInput
+              value={message}
+              onChangeText={setMessage}
+              placeholder="Describe your feedback in detail..."
+              placeholderTextColor={colors.text + "60"}
+              multiline
+              numberOfLines={6}
+              textAlignVertical="top"
+              maxLength={MAX_MESSAGE_LENGTH}
+              className="p-4 rounded-2xl border border-gray-200 dark:border-gray-700 text-base"
+              style={{
+                color: colors.text,
+                backgroundColor: colors.background,
+                minHeight: 140,
+              }}
+            />
+            <ThemedText className="text-right text-sm opacity-50 mt-1 mb-6">
+              {message.length}/{MAX_MESSAGE_LENGTH}
+            </ThemedText>
+
+            <ActionButton
+              onPress={handleSubmit}
+              title="Submit Feedback"
+              loading={isSubmitting}
+              disabled={!message.trim()}
+            />
           </ScrollView>
-
-          <ThemedText type="defaultSemiBold" className="mb-3">
-            Message
-          </ThemedText>
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            placeholder="Describe your feedback in detail..."
-            placeholderTextColor={colors.text + "60"}
-            multiline
-            numberOfLines={6}
-            textAlignVertical="top"
-            maxLength={MAX_MESSAGE_LENGTH}
-            className="p-4 rounded-2xl border border-gray-200 dark:border-gray-700 text-base"
-            style={{
-              color: colors.text,
-              backgroundColor: colors.background,
-              minHeight: 140,
-            }}
-          />
-          <ThemedText className="text-right text-sm opacity-50 mt-1 mb-6">
-            {message.length}/{MAX_MESSAGE_LENGTH}
-          </ThemedText>
-
-          <ActionButton
-            onPress={handleSubmit}
-            title="Submit Feedback"
-            loading={isSubmitting}
-            disabled={!message.trim()}
-          />
-        </ScrollView>
+        </KeyboardAvoidingView>
       </ThemedView>
     </SafeAreaView>
   );

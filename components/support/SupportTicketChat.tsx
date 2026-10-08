@@ -12,12 +12,11 @@ import React from "react";
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 export const SUPPORT_ACCENT = "#6366F1";
 
@@ -50,10 +49,7 @@ const SupportTicketChat: React.FC<SupportTicketChatProps> = ({
   const colors = Colors[colorScheme ?? "light"];
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ThemedView className="flex-1">
         {/* Header */}
         <View
@@ -96,7 +92,10 @@ const SupportTicketChat: React.FC<SupportTicketChatProps> = ({
             size={14}
             color={SUPPORT_ACCENT}
           />
-          <Text className="text-xs ml-1 flex-1" style={{ color: SUPPORT_ACCENT }}>
+          <Text
+            className="text-xs ml-1 flex-1"
+            style={{ color: SUPPORT_ACCENT }}
+          >
             This conversation is with the Zaikuu support team, not a vendor.
           </Text>
         </View>

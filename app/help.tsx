@@ -16,6 +16,7 @@ import {
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HelpScreen() {
@@ -55,35 +56,37 @@ export default function HelpScreen() {
       <ThemedView className="flex-1">
         <HelpHeader />
 
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          <QuickContactSection contactOptions={contactOptions} />
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            <QuickContactSection contactOptions={contactOptions} />
 
-          <FAQSection
-            faqData={faqData}
-            expandedFAQ={expandedFAQ}
-            onToggleFAQ={handleToggleFAQ}
-          />
+            <FAQSection
+              faqData={faqData}
+              expandedFAQ={expandedFAQ}
+              onToggleFAQ={handleToggleFAQ}
+            />
 
-          <ContactForm
-            contactForm={contactForm}
-            onUpdateForm={setContactForm}
-            onSubmit={handleSubmitContact}
-          />
+            <ContactForm
+              contactForm={contactForm}
+              onUpdateForm={setContactForm}
+              onSubmit={handleSubmitContact}
+            />
 
-          <View className="px-4 pb-8">
-            <TouchableOpacity
-              onPress={() => router.push("/feedback")}
-              className="bg-primary-500 py-3 rounded-xl"
-              activeOpacity={0.8}
-            >
-              <ThemedText className="text-white font-semibold text-center">
-                Send feedback
-              </ThemedText>
-            </TouchableOpacity>
-          </View>
+            <View className="px-4 pb-8">
+              <TouchableOpacity
+                onPress={() => router.push("/feedback")}
+                className="bg-primary-500 py-3 rounded-xl"
+                activeOpacity={0.8}
+              >
+                <ThemedText className="text-white font-semibold text-center">
+                  Send feedback
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
 
-          <EmergencyContact />
-        </ScrollView>
+            <EmergencyContact />
+          </ScrollView>
+        </KeyboardAvoidingView>
       </ThemedView>
     </SafeAreaView>
   );

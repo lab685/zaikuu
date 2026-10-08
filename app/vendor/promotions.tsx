@@ -22,15 +22,14 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
   TextInput,
   TouchableOpacity,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function PromotionsScreen() {
@@ -411,10 +410,7 @@ export default function PromotionsScreen() {
           edges={["top", "bottom"]}
           style={{ backgroundColor: colors.background }}
         >
-          <KeyboardAvoidingView
-            className="flex-1"
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
+          <KeyboardAvoidingView className="flex-1" behavior="padding">
             <ThemedView className="flex-1 p-4">
               <ThemedView className="flex-row justify-between items-center mb-6">
                 <ThemedText className="text-xl font-bold">

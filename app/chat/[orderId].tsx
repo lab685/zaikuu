@@ -30,8 +30,6 @@ import {
   Dimensions,
   FlatList,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -39,6 +37,7 @@ import {
   View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { queryClient } from "@/utils/queryClient";
 import { showSuccessToast } from "@/utils/toastUtils";
 import Toast from "react-native-toast-message";
@@ -322,17 +321,17 @@ export default function ChatScreen() {
 
   const dims = Dimensions.get("window");
   const menuLeft = menu
-    ? Math.min(Math.max(8, menu.x - MENU_WIDTH / 2), dims.width - MENU_WIDTH - 8)
+    ? Math.min(
+        Math.max(8, menu.x - MENU_WIDTH / 2),
+        dims.width - MENU_WIDTH - 8
+      )
     : 0;
   const menuTop = menu ? Math.min(menu.y + 4, dims.height - 150) : 0;
 
   return (
     <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ThemedView className="flex-1">
             {/* Header */}
             <View
@@ -356,10 +355,16 @@ export default function ChatScreen() {
                   iconFallback
                 />
                 <View className="flex-1 ml-3">
-                  <ThemedText className="text-lg font-semibold" numberOfLines={1}>
+                  <ThemedText
+                    className="text-lg font-semibold"
+                    numberOfLines={1}
+                  >
                     {otherUser?.first_name} {otherUser?.last_name}
                   </ThemedText>
-                  <ThemedText className="text-sm text-gray-600 dark:text-gray-400" numberOfLines={1}>
+                  <ThemedText
+                    className="text-sm text-gray-600 dark:text-gray-400"
+                    numberOfLines={1}
+                  >
                     Order #{chatRoom.order_id.slice(-6)}
                     {chatRoom.store && ` • ${chatRoom.store.name}`}
                   </ThemedText>
@@ -542,26 +547,18 @@ export default function ChatScreen() {
                 activeOpacity={0.6}
               >
                 <Ionicons name="arrow-undo" size={18} color={colors.text} />
-                <Text
-                  className="ml-3 text-sm"
-                  style={{ color: colors.text }}
-                >
+                <Text className="ml-3 text-sm" style={{ color: colors.text }}>
                   Reply
                 </Text>
               </TouchableOpacity>
-              <View
-                style={{ height: 1, backgroundColor: colors.border }}
-              />
+              <View style={{ height: 1, backgroundColor: colors.border }} />
               <TouchableOpacity
                 className="flex-row items-center px-4 py-3"
                 onPress={handleMenuCopy}
                 activeOpacity={0.6}
               >
                 <Ionicons name="copy-outline" size={18} color={colors.text} />
-                <Text
-                  className="ml-3 text-sm"
-                  style={{ color: colors.text }}
-                >
+                <Text className="ml-3 text-sm" style={{ color: colors.text }}>
                   Copy
                 </Text>
               </TouchableOpacity>
