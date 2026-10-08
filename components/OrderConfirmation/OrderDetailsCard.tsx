@@ -25,8 +25,8 @@ export default function OrderDetailsCard({
       </ThemedText>
 
       <View className="gap-y-3">
-        <View className="flex-row justify-between items-start">
-          <ThemedText className="opacity-70">Order ID(s)</ThemedText>
+        <View>
+          <ThemedText className="opacity-70 mb-1">Order ID(s)</ThemedText>
           <OrderIdDisplay orderIds={orderIds} />
         </View>
 

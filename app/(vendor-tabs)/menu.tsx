@@ -64,6 +64,7 @@ export default function VendorMenu() {
   const [filterCategory, setFilterCategory] =
     useState<ProductCategoryEnum | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(true);
 
   // Get vendor's store
   const { data: store } = useStoreByUser(user?.user_id || "");
@@ -209,6 +210,16 @@ export default function VendorMenu() {
 
     if (isNaN(price) || price <= 0) {
       showErrorToast("Error", "Please enter a valid price");
+      return;
+    }
+
+    if (/\.\d{3,}$/.test(formData.discount_percentage.trim())) {
+      showErrorToast("Error", "Discount supports up to 2 decimal places");
+      return;
+    }
+
+    if (discountPercentage < 0 || discountPercentage > 100) {
+      showErrorToast("Error", "Discount must be between 0 and 100");
       return;
     }
 
@@ -719,68 +730,71 @@ export default function VendorMenu() {
                 onChangeText={setSearchQuery}
                 placeholder="Search products..."
                 debounceMs={300}
+                className="py-2 rounded-lg"
               />
             </View>
             <TouchableOpacity
               className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
-              // onPress={() => setShowFilters(!showFilters)}
+              onPress={() => setShowFilters(!showFilters)}
             >
               <Ionicons name="filter-outline" size={20} color={"orange"} />
             </TouchableOpacity>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="flex-shrink-0"
-          >
-            <View className="flex-row">
-              <TouchableOpacity
-                onPress={() => setFilterCategory(null)}
-                className={`px-3 py-2 rounded-lg mr-2 ${
-                  filterCategory === null
-                    ? "bg-orange-500"
-                    : "bg-gray-100 dark:bg-gray-700"
-                }`}
-              >
-                <ThemedText
-                  className={`text-sm ${
-                    filterCategory === null
-                      ? "text-white"
-                      : "text-gray-700 dark:text-gray-300"
-                  }`}
-                >
-                  All
-                </ThemedText>
-              </TouchableOpacity>
-              {PRODUCT_CATEGORIES.map((category) => (
+          {showFilters && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="flex-shrink-0"
+            >
+              <View className="flex-row">
                 <TouchableOpacity
-                  key={category.key}
-                  onPress={() => setFilterCategory(category.key)}
+                  onPress={() => setFilterCategory(null)}
                   className={`px-3 py-2 rounded-lg mr-2 ${
-                    filterCategory === category.key
+                    filterCategory === null
                       ? "bg-orange-500"
                       : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   <ThemedText
                     className={`text-sm ${
-                      filterCategory === category.key
+                      filterCategory === null
                         ? "text-white"
                         : "text-gray-700 dark:text-gray-300"
                     }`}
                   >
-                    {category.label}
+                    All
                   </ThemedText>
                 </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+                {PRODUCT_CATEGORIES.map((category) => (
+                  <TouchableOpacity
+                    key={category.key}
+                    onPress={() => setFilterCategory(category.key)}
+                    className={`px-3 py-2 rounded-lg mr-2 ${
+                      filterCategory === category.key
+                        ? "bg-orange-500"
+                        : "bg-gray-100 dark:bg-gray-700"
+                    }`}
+                  >
+                    <ThemedText
+                      className={`text-sm ${
+                        filterCategory === category.key
+                          ? "text-white"
+                          : "text-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {category.label}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          )}
           {/* </View> */}
 
           {/* Bulk Actions */}
           {bulkMode && (
             <View className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
-              <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
                   <TouchableOpacity
                     onPress={selectAllProducts}
@@ -795,22 +809,26 @@ export default function VendorMenu() {
                       Deselect All
                     </ThemedText>
                   </TouchableOpacity>
-                  <ThemedText className="ml-4 text-sm">
-                    {selectedProducts.length} selected
-                  </ThemedText>
                 </View>
+                <ThemedText className="text-sm">
+                  {selectedProducts.length} selected
+                </ThemedText>
               </View>
 
               {selectedProducts.length > 0 && (
-                <View>
+                <View className="mt-3">
                   <ThemedText className="text-sm font-medium mb-2">
                     Bulk Actions:
                   </ThemedText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerClassName="pr-2"
+                  >
                     <View className="flex-row">
                       <TouchableOpacity
                         onPress={() => handleBulkToggleAvailability(true)}
-                        className="bg-green-500 px-3 py-2 rounded mr-2"
+                        className="bg-green-500 px-3 py-2 rounded-lg mr-2"
                       >
                         <Text className="text-white text-sm font-medium">
                           Make Available
@@ -818,7 +836,7 @@ export default function VendorMenu() {
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => handleBulkToggleAvailability(false)}
-                        className="bg-orange-500 px-3 py-2 rounded mr-2"
+                        className="bg-orange-500 px-3 py-2 rounded-lg mr-2"
                       >
                         <Text className="text-white text-sm font-medium">
                           Make Unavailable
@@ -826,7 +844,7 @@ export default function VendorMenu() {
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => handleBulkUpdatePromotion(true)}
-                        className="bg-purple-500 px-3 py-2 rounded mr-2"
+                        className="bg-purple-500 px-3 py-2 rounded-lg mr-2"
                       >
                         <Text className="text-white text-sm font-medium">
                           Promote
@@ -834,7 +852,7 @@ export default function VendorMenu() {
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => handleBulkUpdatePromotion(false)}
-                        className="bg-gray-500 px-3 py-2 rounded mr-2"
+                        className="bg-gray-500 px-3 py-2 rounded-lg mr-2"
                       >
                         <Text className="text-white text-sm font-medium">
                           Unpromote
@@ -842,7 +860,7 @@ export default function VendorMenu() {
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={handleBulkDelete}
-                        className="bg-red-500 px-3 py-2 rounded"
+                        className="bg-red-500 px-3 py-2 rounded-lg mr-2"
                       >
                         <Text className="text-white text-sm font-medium">
                           Delete

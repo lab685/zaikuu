@@ -56,8 +56,13 @@ export default function LoginScreen() {
           "Invalid credentials. Please try again."
         );
       }
-    } catch {
-      showErrorToast("Login Failed", "Something went wrong. Please try again.");
+    } catch (error) {
+      showErrorToast(
+        "Login Failed",
+        error instanceof Error && error.message
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
     }
   };
 

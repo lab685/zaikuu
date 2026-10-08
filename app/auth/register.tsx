@@ -97,7 +97,9 @@ export default function RegisterScreen() {
     } catch (error) {
       showErrorToast(
         "Registration Failed",
-        "Something went wrong. Please try again."
+        error instanceof Error && error.message
+          ? error.message
+          : "Something went wrong. Please try again."
       );
     }
   };

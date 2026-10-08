@@ -14,7 +14,7 @@ import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -42,6 +42,7 @@ export default function VendorProductDetail() {
     useToggleProductAvailability();
 
   const [showEditModal, setShowEditModal] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [formData, setFormData] = useState<ProductFormData>({
     name: "",
     description: "",
@@ -56,6 +57,10 @@ export default function VendorProductDetail() {
     nutritional_info: { calories: "", protein: "", carbs: "", fat: "" },
     customizations: [],
   });
+
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [id]);
 
   const startEdit = () => {
     if (!product) return;
@@ -101,6 +106,16 @@ export default function VendorProductDetail() {
 
     if (isNaN(price) || price <= 0) {
       showErrorToast("Error", "Please enter a valid price");
+      return;
+    }
+
+    if (discountPercentage < 0 || discountPercentage > 100) {
+      showErrorToast("Error", "Discount must be between 0 and 100");
+      return;
+    }
+
+    if (/\.\d{3,}$/.test(formData.discount_percentage)) {
+      showErrorToast("Error", "Discount supports up to 2 decimal places");
       return;
     }
 
@@ -239,6 +254,7 @@ export default function VendorProductDetail() {
     );
   }
 
+  const images = product.product_images ?? [];
   const discountedPrice =
     product.price - (product.price * product.discount_percentage) / 100;
 
@@ -283,22 +299,44 @@ export default function VendorProductDetail() {
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
           {/* Image Gallery */}
-          {product.product_images && product.product_images.length > 0 ? (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              className="w-full h-72"
-            >
-              {product.product_images.map((uri, index) => (
-                <Image
-                  key={index}
-                  source={{ uri }}
-                  resizeMode="cover"
-                  style={{ width: windowWidth, height: 288 }}
-                />
-              ))}
-            </ScrollView>
+          {images.length > 0 ? (
+            <View className="relative">
+              <ScrollView
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                className="w-full h-72"
+                onMomentumScrollEnd={(event) => {
+                  const index = Math.round(
+                    event.nativeEvent.contentOffset.x / windowWidth
+                  );
+                  setCurrentImageIndex(
+                    Math.min(Math.max(index, 0), images.length - 1)
+                  );
+                }}
+              >
+                {images.map((uri, index) => (
+                  <Image
+                    key={index}
+                    source={{ uri }}
+                    resizeMode="cover"
+                    style={{ width: windowWidth, height: 288 }}
+                  />
+                ))}
+              </ScrollView>
+              {images.length > 1 && (
+                <View className="absolute bottom-4 left-0 right-0 flex-row justify-center">
+                  {images.map((_, index) => (
+                    <View
+                      key={`dot-${index}`}
+                      className={`w-2 h-2 rounded-full mx-1 ${
+                        index === currentImageIndex ? "bg-white" : "bg-white/50"
+                      }`}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
           ) : (
             <ThemedView className="h-56 justify-center items-center bg-gray-100 dark:bg-gray-800">
               <Ionicons name="image-outline" size={64} color="#999" />

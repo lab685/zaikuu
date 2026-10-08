@@ -247,8 +247,13 @@ export default function AddressesScreen() {
           visible={showAddModal}
           animationType="slide"
           presentationStyle="pageSheet"
+          statusBarTranslucent
         >
-          <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+          <SafeAreaView
+            className="flex-1"
+            edges={["top", "bottom"]}
+            style={{ backgroundColor: colors.background }}
+          >
             <KeyboardAvoidingView
               className="flex-1"
               behavior={Platform.OS === "ios" ? "padding" : "height"}

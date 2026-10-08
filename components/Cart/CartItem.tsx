@@ -105,7 +105,9 @@ export default function CartItem({
                 opacity: item.is_available ? 1 : 0.5,
               }}
             >
-              ₹{item.discounted_price}
+              ₹
+              {item.item_total ??
+                (item.discounted_price ?? 0) * (item.quantity ?? 1)}
             </ThemedText>
           </View>
         </View>

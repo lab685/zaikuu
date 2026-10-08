@@ -129,9 +129,7 @@ export default function ProductDetailScreen() {
     }
 
     try {
-      // Add to cart, then jump straight into checkout where the user picks
-      // a delivery address and places the order
-      const cartResponse = await addToCart({
+      await addToCart({
         userId: user.user_id,
         storeId: productData.store_id,
         request: {
@@ -141,16 +139,10 @@ export default function ProductDetailScreen() {
         },
       });
 
-      router.push({
-        pathname: "/checkout",
-        params: {
-          cartId: JSON.stringify(cartResponse.id),
-          total: String(cartResponse.total_amount ?? 0),
-        },
-      });
+      router.push("/cart");
     } catch (error) {
       console.error("Error ordering:", error);
-      showErrorToast("Error", "Failed to start checkout. Please try again.");
+      showErrorToast("Error", "Failed to add item to cart. Please try again.");
     }
   };
 
