@@ -17,23 +17,19 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { AdminSupportTicket, SupportMessage } from "@/models/database";
 import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { queryClient } from "@/utils/queryClient";
-import {
-  SupportTicketCategory,
-  SupportTicketPriority,
-} from "@/models/enums";
+import { SupportTicketCategory, SupportTicketPriority } from "@/models/enums";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
@@ -223,10 +219,7 @@ export default function SupportChatScreen() {
           style={{ backgroundColor: colors.background }}
         >
           <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-            <KeyboardAvoidingView
-              className="flex-1"
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-            >
+            <KeyboardAvoidingView className="flex-1" behavior="padding">
               {/* Modal Header */}
               <View
                 className="flex-row items-center justify-between p-4 border-b"

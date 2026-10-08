@@ -13,7 +13,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import { KeyboardAvoidingView, Linking, Platform } from "react-native";
+import { Linking } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
@@ -119,10 +120,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         <AuthBackground>
           <AuthHeader
             title="Join Zaikuu"
@@ -188,14 +186,20 @@ export default function RegisterScreen() {
                 I have read{" "}
                 <ThemedText
                   className="text-primary-500 underline"
-                  onPress={() => Linking.openURL("https://zaikuu-landing.vercel.app/terms")}
+                  onPress={() =>
+                    Linking.openURL("https://zaikuu-landing.vercel.app/terms")
+                  }
                 >
                   Terms and Conditions
                 </ThemedText>{" "}
                 and{" "}
                 <ThemedText
                   className="text-primary-500 underline"
-                  onPress={() => Linking.openURL("https://zaikuu-landing.vercel.app/privacy-policy")}
+                  onPress={() =>
+                    Linking.openURL(
+                      "https://zaikuu-landing.vercel.app/privacy-policy"
+                    )
+                  }
                 >
                   Privacy Policy
                 </ThemedText>{" "}

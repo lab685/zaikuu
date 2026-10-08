@@ -17,6 +17,7 @@ export default function VendorTabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarButton: HapticTab,
         tabBarBackground: TabBarBackground,
         tabBarActiveTintColor: themeColors.tint,

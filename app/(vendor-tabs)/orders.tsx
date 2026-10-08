@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OrderCard } from "./dashboard";
 
@@ -187,148 +188,150 @@ export default function VendorOrders() {
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
       <ThemedView className="flex-1">
-        {/* Header */}
-        <View className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <View className="flex-row justify-between items-center mb-4">
-            <ThemedText className="text-2xl font-bold">
-              Order Management
-            </ThemedText>
-            <View className="flex-row gap-x-2">
-              <TouchableOpacity
-                className="p-2 rounded-lg bg-gray-200 dark:bg-gray-700"
-                onPress={() => router.push("/analytics/earnings")}
-              >
-                <Ionicons
-                  name="analytics-outline"
-                  size={20}
-                  color={tintColor}
-                />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Search Bar */}
-          <View className="flex-row items-center mb-4">
-            <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
-              <Ionicons name="search-outline" size={20} color={textColor} />
-              <TextInput
-                className="flex-1 ml-2 text-base"
-                style={{ color: textColor }}
-                placeholder="Search orders, customers, products..."
-                placeholderTextColor={textColor + "80"}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-            </View>
-            <TouchableOpacity
-              className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
-              onPress={() => setShowFilters(!showFilters)}
-            >
-              <Ionicons name="filter-outline" size={20} color={tintColor} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Filter Tabs */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-x-2">
-              {(
-                ["all", "pending", "completed", "cancelled"] as FilterTab[]
-              ).map((tab) => (
-                <TouchableOpacity
-                  key={tab}
-                  className={`px-4 py-2 rounded-full ${
-                    activeTab === tab
-                      ? "bg-orange-500"
-                      : "bg-gray-200 dark:bg-gray-700"
-                  }`}
-                  onPress={() => setActiveTab(tab)}
-                >
-                  <ThemedText
-                    className={`capitalize ${
-                      activeTab === tab
-                        ? "text-white font-medium"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
-                  >
-                    {tab}
-                  </ThemedText>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
-
-          {/* Sort Options */}
-          {showFilters && (
-            <View className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <ThemedText className="font-medium mb-2">Sort by:</ThemedText>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
+          {/* Header */}
+          <View className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <View className="flex-row justify-between items-center mb-4">
+              <ThemedText className="text-2xl font-bold">
+                Order Management
+              </ThemedText>
               <View className="flex-row gap-x-2">
-                {(["date", "amount", "status"] as SortOption[]).map(
-                  (option) => (
-                    <TouchableOpacity
-                      key={option}
-                      className={`px-3 py-1 rounded-full ${
-                        sortBy === option
-                          ? "bg-orange-500"
-                          : "bg-gray-200 dark:bg-gray-700"
-                      }`}
-                      onPress={() => setSortBy(option)}
-                    >
-                      <ThemedText
-                        className={`capitalize text-sm ${
-                          sortBy === option
-                            ? "text-white"
-                            : "text-gray-700 dark:text-gray-300"
-                        }`}
-                      >
-                        {option}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  )
-                )}
+                <TouchableOpacity
+                  className="p-2 rounded-lg bg-gray-200 dark:bg-gray-700"
+                  onPress={() => router.push("/analytics/earnings")}
+                >
+                  <Ionicons
+                    name="analytics-outline"
+                    size={20}
+                    color={tintColor}
+                  />
+                </TouchableOpacity>
               </View>
             </View>
-          )}
-        </View>
 
-        {/* Content */}
-        <View className="flex-1">
-          {ordersLoading ? (
-            <ThemedView className="flex-1 justify-center items-center">
-              <ThemedText>Loading orders...</ThemedText>
-            </ThemedView>
-          ) : filteredOrders.length > 0 ? (
-            <FlatList
-              data={filteredOrders}
-              renderItem={({ item }) => (
-                <OrderCard
-                  order={item}
-                  onStatusUpdate={handleOrderAction}
-                  onViewDetails={navigateToOrderDetails}
-                  colors={colors}
+            {/* Search Bar */}
+            <View className="flex-row items-center mb-4">
+              <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
+                <Ionicons name="search-outline" size={20} color={textColor} />
+                <TextInput
+                  className="flex-1 ml-2 text-base"
+                  style={{ color: textColor }}
+                  placeholder="Search orders, customers, products..."
+                  placeholderTextColor={textColor + "80"}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
                 />
-              )}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={{ padding: 16, gap: 12 }}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <ThemedView className="flex-1 justify-center items-center p-4">
-              <Ionicons
-                name="receipt-outline"
-                size={64}
-                color={textColor + "40"}
+              </View>
+              <TouchableOpacity
+                className="ml-2 p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
+                onPress={() => setShowFilters(!showFilters)}
+              >
+                <Ionicons name="filter-outline" size={20} color={tintColor} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Filter Tabs */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View className="flex-row gap-x-2">
+                {(
+                  ["all", "pending", "completed", "cancelled"] as FilterTab[]
+                ).map((tab) => (
+                  <TouchableOpacity
+                    key={tab}
+                    className={`px-4 py-2 rounded-full ${
+                      activeTab === tab
+                        ? "bg-orange-500"
+                        : "bg-gray-200 dark:bg-gray-700"
+                    }`}
+                    onPress={() => setActiveTab(tab)}
+                  >
+                    <ThemedText
+                      className={`capitalize ${
+                        activeTab === tab
+                          ? "text-white font-medium"
+                          : "text-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {tab}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+            {/* Sort Options */}
+            {showFilters && (
+              <View className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <ThemedText className="font-medium mb-2">Sort by:</ThemedText>
+                <View className="flex-row gap-x-2">
+                  {(["date", "amount", "status"] as SortOption[]).map(
+                    (option) => (
+                      <TouchableOpacity
+                        key={option}
+                        className={`px-3 py-1 rounded-full ${
+                          sortBy === option
+                            ? "bg-orange-500"
+                            : "bg-gray-200 dark:bg-gray-700"
+                        }`}
+                        onPress={() => setSortBy(option)}
+                      >
+                        <ThemedText
+                          className={`capitalize text-sm ${
+                            sortBy === option
+                              ? "text-white"
+                              : "text-gray-700 dark:text-gray-300"
+                          }`}
+                        >
+                          {option}
+                        </ThemedText>
+                      </TouchableOpacity>
+                    )
+                  )}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* Content */}
+          <View className="flex-1">
+            {ordersLoading ? (
+              <ThemedView className="flex-1 justify-center items-center">
+                <ThemedText>Loading orders...</ThemedText>
+              </ThemedView>
+            ) : filteredOrders.length > 0 ? (
+              <FlatList
+                data={filteredOrders}
+                renderItem={({ item }) => (
+                  <OrderCard
+                    order={item}
+                    onStatusUpdate={handleOrderAction}
+                    onViewDetails={navigateToOrderDetails}
+                    colors={colors}
+                  />
+                )}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ padding: 16, gap: 12 }}
+                showsVerticalScrollIndicator={false}
               />
-              <ThemedText className="text-lg font-medium mt-4 mb-2">
-                No orders found
-              </ThemedText>
-              <ThemedText className="text-center text-gray-600 dark:text-gray-400">
-                {searchQuery.trim()
-                  ? "Try adjusting your search or filters"
-                  : "Orders will appear here once customers start placing them"}
-              </ThemedText>
-            </ThemedView>
-          )}
-        </View>
+            ) : (
+              <ThemedView className="flex-1 justify-center items-center p-4">
+                <Ionicons
+                  name="receipt-outline"
+                  size={64}
+                  color={textColor + "40"}
+                />
+                <ThemedText className="text-lg font-medium mt-4 mb-2">
+                  No orders found
+                </ThemedText>
+                <ThemedText className="text-center text-gray-600 dark:text-gray-400">
+                  {searchQuery.trim()
+                    ? "Try adjusting your search or filters"
+                    : "Orders will appear here once customers start placing them"}
+                </ThemedText>
+              </ThemedView>
+            )}
+          </View>
+        </KeyboardAvoidingView>
       </ThemedView>
     </SafeAreaView>
   );

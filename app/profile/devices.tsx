@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function DevicesScreen() {
@@ -447,9 +448,10 @@ export default function DevicesScreen() {
           animationType="fade"
           onRequestClose={() => !verifying && setPendingRemove(null)}
         >
-          <View
+          <KeyboardAvoidingView
             className="flex-1 items-center justify-center px-6"
             style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+            behavior="padding"
           >
             <ThemedView className="w-full rounded-2xl p-5">
               <View className="flex-row items-center mb-3">
@@ -504,7 +506,7 @@ export default function DevicesScreen() {
                 </TouchableOpacity>
               </View>
             </ThemedView>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       </ThemedView>
     </SafeAreaView>

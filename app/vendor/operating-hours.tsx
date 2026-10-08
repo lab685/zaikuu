@@ -10,14 +10,13 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
   TextInput,
   TouchableOpacity,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 export default function OperatingHoursScreen() {
   const { data } = useCurrentUser();
@@ -202,10 +201,7 @@ export default function OperatingHoursScreen() {
 
   return (
     <ThemedView className="flex-1">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView className="flex-1 p-4" keyboardShouldPersistTaps="handled">
           <ThemedText className="text-lg font-semibold mb-4">
             Set Your Operating Hours

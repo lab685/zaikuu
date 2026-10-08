@@ -16,14 +16,13 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AddressesScreen() {
@@ -136,7 +135,7 @@ export default function AddressesScreen() {
 
   const handleSetDefault = async (address: any) => {
     try {
-      await updateAddress.mutateAsync({
+      await updateAddress({
         addressId: address.id,
         data: { is_default: true },
       });
@@ -254,10 +253,7 @@ export default function AddressesScreen() {
             edges={["top", "bottom"]}
             style={{ backgroundColor: colors.background }}
           >
-            <KeyboardAvoidingView
-              className="flex-1"
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-            >
+            <KeyboardAvoidingView className="flex-1" behavior="padding">
               <ThemedView className="flex-1">
                 {/* Modal Header */}
                 <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">

@@ -8,8 +8,6 @@ import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -19,6 +17,7 @@ import {
   Image,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ImagePickerSheet } from "./ImagePickerSheet";
 import { ProductCategoryEnum } from "@/models/enums";
@@ -127,10 +126,7 @@ export function ProductForm({
       edges={["top", "bottom"]}
       style={{ backgroundColor: colors.background }}
     >
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ThemedView className="flex-1">
           <View className="p-4 border-b border-gray-200 dark:border-gray-700">
             <View className="flex-row items-center justify-between">
