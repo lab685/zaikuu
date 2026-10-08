@@ -15,6 +15,8 @@ import {
   NotificationStatus,
   NotificationType,
   NotificationTypeLabels,
+  OrderStatus,
+  OrderStatusLabels,
   UserType,
 } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
@@ -111,7 +113,12 @@ export default function NotificationDetailScreen() {
 
     const data = notification.data || {};
 
-    switch (notification.type) {
+    const effectiveType =
+      data.kind === "status_update"
+        ? NotificationType.ORDER_UPDATE
+        : notification.type;
+
+    switch (effectiveType) {
       case NotificationType.NEW_ORDER:
       case NotificationType.ORDER_UPDATE:
         if (data.order_id) {
@@ -127,7 +134,9 @@ export default function NotificationDetailScreen() {
         if (data.order_id) {
           router.push(`/chat/${data.order_id}`);
         } else if (data.chat_room_id) {
-          router.push(`/chat/${data.chat_room_id}`);
+          router.push("/chat");
+        } else if (data.ticket_id) {
+          router.push("/support/chat");
         }
         break;
 
@@ -223,7 +232,8 @@ export default function NotificationDetailScreen() {
   const hasAction =
     notification.data?.order_id ||
     notification.data?.chat_room_id ||
-    notification.data?.store_id;
+    notification.data?.store_id ||
+    notification.data?.ticket_id;
 
   return (
     <SafeAreaView className="flex-1" edges={["top"]}>
