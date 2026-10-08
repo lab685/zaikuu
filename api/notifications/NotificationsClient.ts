@@ -402,10 +402,11 @@ export class NotificationsClient {
     const existingId = existingRows?.[0]?.id;
 
     if (existingId) {
-      let { error } = await supabase
+      let { data, error } = await supabase
         .from("push_notification_tokens")
         .update({ ...baseFields, token: tokenValue })
-        .eq("id", existingId);
+        .eq("id", existingId)
+        .select("id");
 
       if (error && error.code === "23505") {
         // Another stale row of ours already owns this token - clear and retry
@@ -416,14 +417,19 @@ export class NotificationsClient {
           .eq("token", tokenValue)
           .neq("id", existingId);
 
-        ({ error } = await supabase
+        ({ data, error } = await supabase
           .from("push_notification_tokens")
           .update({ ...baseFields, token: tokenValue })
-          .eq("id", existingId));
+          .eq("id", existingId)
+          .select("id"));
       }
 
       if (error) {
         throw new Error(`Failed to register device session: ${error.message}`);
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error("Failed to register device session: no rows updated");
       }
 
       return { success: true, token_id: existingId };

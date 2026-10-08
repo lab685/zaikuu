@@ -57,6 +57,8 @@ export class NotificationService {
   async initialize(userId: string): Promise<void> {
     console.log("[NotificationService] 🚀 Initializing for user:", userId);
     this.userId = userId;
+    this.sessionRegistered = false;
+    this.revocationHandled = false;
 
     // Get device identifier early (works even without push token)
     try {
@@ -113,8 +115,8 @@ export class NotificationService {
   }
 
   async cleanup(): Promise<void> {
-    // Update app state to background before cleanup
-    await this.updateAppState(false);
+    const uid = this.userId;
+    const deviceId = this.deviceIdentifier;
 
     // Remove app state listener
     if (this.appStateSubscription) {
@@ -129,6 +131,7 @@ export class NotificationService {
     }
     this.deviceRevokedHandler = null;
     this.sessionRegistered = false;
+    this.revocationHandled = false;
 
     this.userId = null;
     this.preferences = null;
@@ -136,6 +139,10 @@ export class NotificationService {
     this.pushTokenId = null;
     this.deviceIdentifier = null;
     this.inAppNotificationListeners = [];
+
+    if (uid && deviceId) {
+      await this.updateAppState(false, uid, deviceId);
+    }
   }
 
   // ===== PUSH NOTIFICATIONS =====
@@ -155,6 +162,7 @@ export class NotificationService {
       );
       return null;
     }
+    const uid = this.userId;
 
     // Collect device information first - it identifies the session
     const deviceInfo = await this.getDeviceInfo();
@@ -166,14 +174,14 @@ export class NotificationService {
     // device gets reactivated) on login even if push setup is slow or fails.
     this.sessionRegistered = false;
     try {
-      const response = await notificationsClient.registerDeviceSession(
-        this.userId,
-        {
-          expoPushToken: null,
-          platform: Platform.OS as "ios" | "android",
-          ...deviceInfo,
-        }
-      );
+      const response = await notificationsClient.registerDeviceSession(uid, {
+        expoPushToken: null,
+        platform: Platform.OS as "ios" | "android",
+        ...deviceInfo,
+      });
+      if (this.userId !== uid) {
+        return null;
+      }
       this.pushTokenId = response.token_id;
       this.sessionRegistered = true;
       console.log(
@@ -651,8 +659,14 @@ export class NotificationService {
     console.log("[NotificationService] App state tracking initialized");
   }
 
-  private async updateAppState(isInForeground: boolean): Promise<void> {
-    if (!this.userId || !this.deviceIdentifier) {
+  private async updateAppState(
+    isInForeground: boolean,
+    uidOverride?: string,
+    deviceIdOverride?: string
+  ): Promise<void> {
+    const uid = uidOverride ?? this.userId;
+    const deviceId = deviceIdOverride ?? this.deviceIdentifier;
+    if (!uid || !deviceId) {
       return;
     }
 
@@ -666,8 +680,8 @@ export class NotificationService {
           is_app_in_foreground: isInForeground,
           last_active_at: new Date().toISOString(),
         })
-        .eq("user_id", this.userId)
-        .eq("device_identifier", this.deviceIdentifier)
+        .eq("user_id", uid)
+        .eq("device_identifier", deviceId)
         .eq("is_active", true)
         .select("id");
 
@@ -681,10 +695,17 @@ export class NotificationService {
         (!data || data.length === 0) &&
         isInForeground
       ) {
-        console.warn(
-          "[NotificationService] ⚠️ Active session not found on foreground update - session may have been revoked remotely"
-        );
-        await this.handleDeviceRevoked();
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session && sessionData.session.user.id === uid) {
+          console.warn(
+            "[NotificationService] ⚠️ Active session not found on foreground update - session may have been revoked remotely"
+          );
+          await this.handleDeviceRevoked();
+        } else {
+          console.warn(
+            "[NotificationService] Skipping revocation check - no live session for this user"
+          );
+        }
       }
 
       if (error) {
@@ -765,6 +786,7 @@ export class NotificationService {
             is_active?: boolean;
           };
           if (
+            this.sessionRegistered &&
             row?.is_active === false &&
             row?.device_identifier === this.deviceIdentifier
           ) {
