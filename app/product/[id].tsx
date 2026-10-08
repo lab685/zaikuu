@@ -397,7 +397,7 @@ export default function ProductDetailScreen() {
                 </ThemedText>
 
                 <TouchableOpacity
-                  onPress={() => setQuantity(quantity + 1)}
+                  onPress={() => setQuantity(Math.min(95, quantity + 1))}
                   className="p-3"
                 >
                   <Ionicons name="add" size={20} color={colors.primary} />
@@ -405,7 +405,7 @@ export default function ProductDetailScreen() {
               </View>
 
               <ThemedText className="ml-4 opacity-70">
-                Total: ₹{totalPrice}
+                Total: ₹{totalPrice.toFixed(2)}
               </ThemedText>
             </View>
           </View>
@@ -656,7 +656,7 @@ export default function ProductDetailScreen() {
                       : colors.text,
                   }}
                 >
-                  Add to Cart • ₹{totalPrice}
+                  Add to Cart • ₹{totalPrice.toFixed(2)}
                 </ThemedText>
               )}
             </TouchableOpacity>

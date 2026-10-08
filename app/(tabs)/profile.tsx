@@ -10,8 +10,14 @@ import { useCurrentSession, useCurrentUser, useLogout } from "@/hooks";
 import { useUserStats } from "@/hooks/useUsers";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { useRouter } from "expo-router";
-import React from "react";
-import { ScrollView, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
@@ -23,10 +29,26 @@ export default function ProfileScreen() {
   const { mutateAsync: logout } = useLogout();
 
   const { data: userStats } = useUserStats(user?.user_id || "");
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-    showSuccessToast("Success", "Logged out successfully!");
+  const handleLogout = () => {
+    if (isSigningOut) return;
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: async () => {
+          setIsSigningOut(true);
+          try {
+            await logout();
+            showSuccessToast("Success", "Logged out successfully!");
+          } finally {
+            setIsSigningOut(false);
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -41,6 +63,15 @@ export default function ProfileScreen() {
             userStats={userStats}
             onLogout={handleLogout}
           />
+
+          {isSigningOut && (
+            <View className="-mt-4 mb-6 flex-row items-center justify-center gap-2">
+              <ActivityIndicator size="small" />
+              <ThemedText className="text-sm opacity-70">
+                Signing out...
+              </ThemedText>
+            </View>
+          )}
 
           <MenuOptionsList isAuthenticated={isAuthenticated} />
 

@@ -22,6 +22,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ImagePickerSheet } from "./ImagePickerSheet";
 import { ProductCategoryEnum } from "@/models/enums";
+import { showErrorToast } from "@/utils/toastUtils";
 
 // Shared form state shape (vendorModels) plus the image list handled here
 type ProductFormData = VendorProductFormData;
@@ -51,6 +52,8 @@ const PRODUCT_CATEGORIES = [
   { key: ProductCategoryEnum.ACCESSORIES, label: "Accessories" },
   { key: ProductCategoryEnum.OTHER, label: "Other" },
 ];
+
+const MAX_PRICE = 999999.99;
 
 export function ProductForm({
   formData,
@@ -250,7 +253,10 @@ export function ProductForm({
                 </ThemedText>
                 <TextInput
                   value={formData.price}
-                  onChangeText={(text) => updateFormData("price", text)}
+                  onChangeText={(text) => {
+                    if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) return;
+                    updateFormData("price", text);
+                  }}
                   placeholder="0.00"
                   keyboardType="numeric"
                   className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"
@@ -470,7 +476,13 @@ export function ProductForm({
           <View className="px-4 pt-2 pb-4">
             {/* Submit Button */}
             <TouchableOpacity
-              onPress={onSubmit}
+              onPress={() => {
+                if (parseFloat(formData.price) > MAX_PRICE) {
+                  showErrorToast("Error", `Price cannot exceed ₹${MAX_PRICE}`);
+                  return;
+                }
+                onSubmit();
+              }}
               disabled={isLoading}
               className={`py-4 rounded-lg items-center ${
                 isLoading ? "bg-gray-400" : "bg-orange-500"

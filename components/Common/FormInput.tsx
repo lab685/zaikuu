@@ -47,12 +47,12 @@ export default function FormInput({
         {label}
       </ThemedText>
       <View
-        className="rounded-2xl px-4 py-4 flex-row items-center"
+        className={`rounded-2xl px-4 py-4 flex-row items-center border ${
+          error ? "border-red-500" : "border-gray-300 dark:border-gray-600"
+        }`}
         style={{
           backgroundColor: colors.card,
           gap: 12,
-          borderWidth: error ? 1 : 0,
-          borderColor: error ? "#EF4444" : "transparent",
         }}
       >
         {icon && <Ionicons name={icon as any} size={20} color={colors.icon} />}

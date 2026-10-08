@@ -677,11 +677,14 @@ export default function VendorMenu() {
         {/* Header */}
         <View className="p-4 border-b border-gray-200 dark:border-gray-700">
           <View className="flex-row items-center justify-between mb-4">
-            <View>
-              <ThemedText className="text-2xl font-bold">
+            <View className="flex-1 mr-2">
+              <ThemedText className="text-2xl font-bold" numberOfLines={1}>
                 Menu Management
               </ThemedText>
-              <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+              <ThemedText
+                className="text-sm text-gray-600 dark:text-gray-400"
+                numberOfLines={1}
+              >
                 {products.length} total products •{" "}
                 {products.filter((p) => p.is_available).length} available
               </ThemedText>
