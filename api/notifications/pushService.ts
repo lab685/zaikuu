@@ -17,15 +17,54 @@ export class PushNotificationService {
     request: SendPushNotificationRequest
   ): Promise<SendPushNotificationResponse> {
     try {
-      const { data, error } = await supabase.functions.invoke("push", {
-        body: request,
-      });
+      const { title, body, data, user_ids, tokens } = request;
+      const userIds = new Set<string>(user_ids ?? []);
 
-      if (error) {
-        throw new Error(`Supabase function error: ${error.message}`);
+      if (tokens && tokens.length > 0) {
+        const { data: tokenRows, error: tokenError } = await supabase
+          .from("push_notification_tokens")
+          .select("user_id")
+          .in("token", tokens)
+          .eq("is_active", true);
+
+        if (tokenError) {
+          throw new Error(
+            `Failed to resolve push tokens: ${tokenError.message}`
+          );
+        }
+
+        tokenRows?.forEach((row) => userIds.add(row.user_id));
       }
 
-      return data;
+      if (userIds.size === 0) {
+        return {
+          success: false,
+          error: "No target users",
+        };
+      }
+
+      const type =
+        typeof data?.type === "number"
+          ? (data.type as NotificationType)
+          : NotificationType.SYSTEM_ANNOUNCEMENT;
+
+      const responses = await Promise.all(
+        Array.from(userIds).map((user_id) =>
+          supabase.functions.invoke("push", {
+            body: { record: { user_id, title, body, type, data } },
+          })
+        )
+      );
+
+      const failed = responses.find((response) => response.error);
+      if (failed?.error) {
+        throw new Error(`Supabase function error: ${failed.error.message}`);
+      }
+
+      return {
+        success: true,
+        sent_count: responses.length,
+      };
     } catch (error) {
       console.error("Failed to send push notifications:", error);
       return {

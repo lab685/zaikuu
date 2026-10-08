@@ -4,9 +4,14 @@
 
 import { TABLES } from "@/constants/constants";
 import { Review } from "@/models/database";
+import { OrderStatus } from "@/models/enums";
 import { CreateReviewRequest, UpdateReviewRequest } from "@/models/request";
 import { supabase } from "@/utils/supabase";
-import { IReviewsClient, ReviewStats } from "./IReviewsClient";
+import {
+  IReviewsClient,
+  ReviewEligibility,
+  ReviewStats,
+} from "./IReviewsClient";
 
 export class ReviewsClient implements IReviewsClient {
   /**
@@ -48,6 +53,7 @@ export class ReviewsClient implements IReviewsClient {
       )
       .eq("product_id", productId)
       .eq("is_active", true)
+      .order("is_verified_purchase", { ascending: false })
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -318,28 +324,56 @@ export class ReviewsClient implements IReviewsClient {
   }
 
   /**
-   * Check if user can review order
+   * Check review eligibility for a product
    */
-  async canUserReviewOrder(buyerId: string, orderId: string): Promise<boolean> {
-    // Check if order is delivered and not already reviewed
-    const { data: order } = await supabase
+  async getReviewEligibility(
+    buyerId: string,
+    productId: string
+  ): Promise<ReviewEligibility> {
+    const { data: deliveredOrders } = await supabase
       .from(TABLES.ORDERS)
-      .select("order_status")
-      .eq("id", orderId)
+      .select("id")
       .eq("buyer_id", buyerId)
-      .single();
+      .eq("order_status", OrderStatus.DELIVERED)
+      .order("created_at", { ascending: false });
 
-    if (!order || order.order_status !== 4) return false; // Not delivered
+    const orderIds = (deliveredOrders ?? []).map((order) => order.id);
 
-    // Check if already reviewed
+    let orderId: string | undefined;
+    let verified = false;
+
+    if (orderIds.length > 0) {
+      const { data: items } = await supabase
+        .from(TABLES.ORDER_ITEMS)
+        .select("order_id")
+        .in("order_id", orderIds)
+        .eq("product_id", productId);
+
+      const deliveredWithProduct = new Set(
+        (items ?? []).map((item) => item.order_id)
+      );
+      orderId = orderIds.find((id) => deliveredWithProduct.has(id));
+      if (orderId) {
+        verified = true;
+      } else {
+        orderId = orderIds[0];
+      }
+    }
+
     const { data: existingReview } = await supabase
       .from(TABLES.REVIEWS)
       .select("id")
-      .eq("order_id", orderId)
       .eq("buyer_id", buyerId)
-      .single();
+      .eq("product_id", productId)
+      .eq("is_active", true)
+      .limit(1);
 
-    return !existingReview; // Can review if no existing review
+    return {
+      canReview: orderIds.length > 0,
+      hasReviewed: (existingReview ?? []).length > 0,
+      orderId,
+      verified,
+    };
   }
 }
 

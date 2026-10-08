@@ -21,7 +21,7 @@ import {
   SupportTicketCategory,
   SupportTicketPriority,
 } from "@/models/enums";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -67,6 +67,16 @@ export default function SupportChatScreen() {
   );
   const createTicket = useCreateSupportTicket();
   const { mutateAsync: sendSupportMessage } = useSendSupportMessage();
+
+  const { ticket_id } = useLocalSearchParams<{ ticket_id?: string }>();
+  const ticketParamHandled = useRef(false);
+
+  useEffect(() => {
+    if (ticketParamHandled.current || !ticket_id || !tickets) return;
+    ticketParamHandled.current = true;
+    const match = tickets.find((t) => t.id === ticket_id);
+    if (match) setSelectedTicket(match);
+  }, [ticket_id, tickets]);
 
   // Real-time support messages: merge incoming messages into the cache
   const handleNewSupportMessage = useCallback(

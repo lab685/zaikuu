@@ -7,6 +7,13 @@ export interface ReviewStats {
   rating_distribution: Record<number, number>;
 }
 
+export interface ReviewEligibility {
+  canReview: boolean;
+  hasReviewed: boolean;
+  orderId?: string;
+  verified: boolean;
+}
+
 export interface IReviewsClient {
   getReview: (reviewId: string) => Promise<Review | null>;
   getReviewsByProduct: (
@@ -37,5 +44,8 @@ export interface IReviewsClient {
   ) => Promise<ReviewStats>;
   updateProductRating: (productId: string) => Promise<void>;
   updateStoreRating: (storeId: string) => Promise<void>;
-  canUserReviewOrder: (buyerId: string, orderId: string) => Promise<boolean>;
+  getReviewEligibility: (
+    buyerId: string,
+    productId: string
+  ) => Promise<ReviewEligibility>;
 }
