@@ -15,6 +15,7 @@ import {
   NotificationStatus,
   NotificationType,
   NotificationTypeLabels,
+  UserType,
 } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -114,7 +115,11 @@ export default function NotificationDetailScreen() {
       case NotificationType.NEW_ORDER:
       case NotificationType.ORDER_UPDATE:
         if (data.order_id) {
-          router.push(`/order-tracking/${data.order_id}`);
+          if (user?.user_type === UserType.VENDOR) {
+            router.push(`/order/${data.order_id}`);
+          } else {
+            router.push(`/order-tracking/${data.order_id}`);
+          }
         }
         break;
 

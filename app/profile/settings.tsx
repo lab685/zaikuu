@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   Switch,
@@ -22,6 +23,8 @@ export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
   const { mutateAsync: logout } = useLogout();
+
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const [settings, setSettings] = useState({
     pushNotifications: true,
@@ -52,15 +55,21 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
+    if (isSigningOut) return;
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
         style: "destructive",
         onPress: async () => {
-          await logout();
-          router.replace("/auth/login");
+          setIsSigningOut(true);
+          try {
+            await logout();
+            router.replace("/auth/login");
+          } finally {
+            setIsSigningOut(false);
+          }
         },
       },
     ]);
@@ -263,6 +272,7 @@ export default function SettingsScreen() {
             <ThemedView className="rounded-2xl border border-red-200 dark:border-red-800">
               <TouchableOpacity
                 onPress={handleLogout}
+                disabled={isSigningOut}
                 className="p-4 border-b border-red-200 dark:border-red-800"
                 activeOpacity={0.7}
               >
@@ -279,12 +289,15 @@ export default function SettingsScreen() {
                       type="defaultSemiBold"
                       className="mb-1 text-red-500"
                     >
-                      Sign Out
+                      {isSigningOut ? "Signing Out..." : "Sign Out"}
                     </ThemedText>
                     <ThemedText className="text-sm opacity-70">
                       Sign out of your account
                     </ThemedText>
                   </View>
+                  {isSigningOut && (
+                    <ActivityIndicator size="small" color="#EF4444" />
+                  )}
                 </View>
               </TouchableOpacity>
 
