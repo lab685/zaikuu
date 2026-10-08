@@ -78,6 +78,8 @@ export interface NotificationPreferences {
   system_announcements: boolean;
   store_updates: boolean;
   payment_updates: boolean;
+  review_updates: boolean;
+  support_updates: boolean;
   sound_enabled: boolean;
   vibration_enabled: boolean;
   quiet_hours_enabled: boolean;
@@ -96,6 +98,8 @@ export interface UpdateNotificationPreferencesRequest {
   system_announcements?: boolean;
   store_updates?: boolean;
   payment_updates?: boolean;
+  review_updates?: boolean;
+  support_updates?: boolean;
   sound_enabled?: boolean;
   vibration_enabled?: boolean;
   quiet_hours_enabled?: boolean;

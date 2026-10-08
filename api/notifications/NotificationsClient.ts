@@ -263,6 +263,8 @@ export class NotificationsClient {
       system_announcements: true,
       store_updates: true,
       payment_updates: true,
+      review_updates: true,
+      support_updates: true,
       sound_enabled: true,
       vibration_enabled: true,
       quiet_hours_enabled: false,

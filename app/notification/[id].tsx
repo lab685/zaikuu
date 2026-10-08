@@ -116,7 +116,9 @@ export default function NotificationDetailScreen() {
     const effectiveType =
       data.kind === "status_update"
         ? NotificationType.ORDER_UPDATE
-        : notification.type;
+        : data.kind === "review"
+          ? NotificationType.REVIEW_RECEIVED
+          : notification.type;
 
     switch (effectiveType) {
       case NotificationType.NEW_ORDER:
@@ -142,6 +144,14 @@ export default function NotificationDetailScreen() {
 
       case NotificationType.STORE_UPDATE:
         if (data.store_id) {
+          router.push(`/vendor/${data.store_id}`);
+        }
+        break;
+
+      case NotificationType.REVIEW_RECEIVED:
+        if (data.product_id) {
+          router.push(`/product/${data.product_id}`);
+        } else if (data.store_id) {
           router.push(`/vendor/${data.store_id}`);
         }
         break;
@@ -233,6 +243,7 @@ export default function NotificationDetailScreen() {
     notification.data?.order_id ||
     notification.data?.chat_room_id ||
     notification.data?.store_id ||
+    notification.data?.product_id ||
     notification.data?.ticket_id;
 
   return (
