@@ -448,7 +448,7 @@ function StatsCard({
 }
 
 // Order Card Component
-function OrderCard({
+export function OrderCard({
   order,
   onStatusUpdate,
   onViewDetails,
@@ -497,23 +497,24 @@ function OrderCard({
         </View>
       </View>
 
-      {/* Action Buttons */}
-      <View className="flex-row gap-2">
-        <TouchableOpacity
-          onPress={() => onStatusUpdate(order, OrderStatus.CONFIRMED)}
-          className="flex-1 py-2 px-3 rounded-lg"
-          style={{ backgroundColor: "#10B981" }}
-        >
-          <Text className="text-white text-center font-medium">Accept</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => onStatusUpdate(order, OrderStatus.REJECTED)}
-          className="flex-1 py-2 px-3 rounded-lg"
-          style={{ backgroundColor: "#EF4444" }}
-        >
-          <Text className="text-white text-center font-medium">Reject</Text>
-        </TouchableOpacity>
-      </View>
+      {order.order_status === OrderStatus.INITIATED && (
+        <View className="flex-row gap-2">
+          <TouchableOpacity
+            onPress={() => onStatusUpdate(order, OrderStatus.CONFIRMED)}
+            className="flex-1 py-2 px-3 rounded-lg"
+            style={{ backgroundColor: "#10B981" }}
+          >
+            <Text className="text-white text-center font-medium">Accept</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => onStatusUpdate(order, OrderStatus.REJECTED)}
+            className="flex-1 py-2 px-3 rounded-lg"
+            style={{ backgroundColor: "#EF4444" }}
+          >
+            <Text className="text-white text-center font-medium">Reject</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </TouchableOpacity>
   );
 }

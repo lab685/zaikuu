@@ -51,12 +51,15 @@ const newPasswordSchema = z
 
 type NewPasswordFormValues = z.infer<typeof newPasswordSchema>;
 
+const formatCooldown = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
 // --- 6-Digit OTP Input Component ---
 interface OTPInputProps {
   code: string[];
   setCode: (code: string[]) => void;
   colors: any;
-  onComplete?: () => void;
+  onComplete?: (code: string[]) => void;
 }
 
 const OTPInput: React.FC<OTPInputProps> = ({
@@ -66,6 +69,7 @@ const OTPInput: React.FC<OTPInputProps> = ({
   onComplete,
 }) => {
   const inputRefs = useRef<(TextInput | null)[]>([]);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
 
   const handleChange = (text: string, index: number) => {
     // Handle paste of 6-digit code
@@ -79,7 +83,7 @@ const OTPInput: React.FC<OTPInputProps> = ({
       const nextFocus = Math.min(digits.length, 5);
       inputRefs.current[nextFocus]?.focus();
       if (digits.length === 6 && onComplete) {
-        onComplete();
+        onComplete(newCode);
       }
       return;
     }
@@ -94,7 +98,7 @@ const OTPInput: React.FC<OTPInputProps> = ({
     }
 
     if (newCode.every((d) => d !== "") && onComplete) {
-      onComplete();
+      onComplete(newCode);
     }
   };
 
@@ -110,28 +114,33 @@ const OTPInput: React.FC<OTPInputProps> = ({
   };
 
   return (
-    <View className="flex-row justify-between w-full my-4">
-      {code.map((digit, index) => (
-        <TextInput
-          key={index}
-          ref={(ref) => {
-            inputRefs.current[index] = ref;
-          }}
-          value={digit}
-          onChangeText={(text) => handleChange(text, index)}
-          onKeyPress={(e) => handleKeyPress(e, index)}
-          keyboardType="number-pad"
-          maxLength={index === 0 ? 6 : 1}
-          selectTextOnFocus
-          className="w-12 h-14 text-2xl font-bold text-center rounded-2xl"
-          style={{
-            backgroundColor: colors.card,
-            color: colors.text,
-            borderWidth: digit ? 2 : 1,
-            borderColor: digit ? colors.primary : "transparent",
-          }}
-        />
-      ))}
+    <View className="flex-row justify-center gap-2 my-4">
+      {code.map((digit, index) => {
+        const isActive = focusedIndex === index || !!digit;
+        return (
+          <TextInput
+            key={index}
+            ref={(ref) => {
+              inputRefs.current[index] = ref;
+            }}
+            value={digit}
+            onChangeText={(text) => handleChange(text, index)}
+            onKeyPress={(e) => handleKeyPress(e, index)}
+            onFocus={() => setFocusedIndex(index)}
+            onBlur={() => setFocusedIndex(-1)}
+            keyboardType="number-pad"
+            maxLength={index === 0 ? 6 : 1}
+            selectTextOnFocus
+            className="w-12 h-14 text-2xl font-bold text-center rounded-2xl"
+            style={{
+              backgroundColor: colors.card,
+              color: colors.text,
+              borderWidth: isActive ? 2 : 1,
+              borderColor: isActive ? colors.primary : colors.border,
+            }}
+          />
+        );
+      })}
     </View>
   );
 };
@@ -178,8 +187,9 @@ export default function VerifyCodeScreen() {
   });
 
   // Step 1: Verify 6-digit OTP
-  const handleVerifyOtp = async () => {
-    const enteredCode = code.join("");
+  const handleVerifyOtp = async (codeOverride?: string[]) => {
+    if (isVerifying) return;
+    const enteredCode = (codeOverride ?? code).join("");
     if (enteredCode.length !== 6) {
       showErrorToast(
         "Incomplete Code",
@@ -203,11 +213,12 @@ export default function VerifyCodeScreen() {
       );
       setStep(2);
     } catch (error) {
+      const message = error instanceof Error ? error.message : "";
       showErrorToast(
         "Verification Failed",
-        error instanceof Error
-          ? error.message
-          : "Invalid or expired verification code. Please try again."
+        /expired|invalid/i.test(message)
+          ? "The code is incorrect or has expired. Please check your email or request a new code."
+          : message || "Verification failed. Please try again."
       );
       setCode(["", "", "", "", "", ""]);
     }
@@ -305,27 +316,29 @@ export default function VerifyCodeScreen() {
 
                 {/* Resend Code */}
                 <View className="items-center mb-6">
-                  {cooldown > 0 ? (
+                  <TouchableOpacity
+                    onPress={handleResendCode}
+                    disabled={cooldown > 0 || isResending}
+                    className="py-1"
+                  >
                     <ThemedText
-                      className="text-sm"
-                      style={{ color: colors.onSurface + "99" }}
+                      style={{
+                        color:
+                          cooldown > 0
+                            ? colors.onSurface + "99"
+                            : colors.primary,
+                      }}
+                      className={
+                        cooldown > 0 ? "font-medium" : "font-medium underline"
+                      }
                     >
-                      Resend code in {cooldown}s
+                      {isResending
+                        ? "Sending..."
+                        : cooldown > 0
+                          ? `Resend Code (${formatCooldown(cooldown)})`
+                          : "Resend Code"}
                     </ThemedText>
-                  ) : (
-                    <TouchableOpacity
-                      onPress={handleResendCode}
-                      disabled={isResending}
-                      className="py-1"
-                    >
-                      <ThemedText
-                        style={{ color: colors.primary }}
-                        className="font-medium underline"
-                      >
-                        {isResending ? "Sending..." : "Resend Code"}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  )}
+                  </TouchableOpacity>
                 </View>
 
                 <AuthFooter
@@ -380,4 +393,3 @@ export default function VerifyCodeScreen() {
     </SafeAreaView>
   );
 }
-

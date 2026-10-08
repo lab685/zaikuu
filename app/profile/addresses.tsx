@@ -304,6 +304,10 @@ export default function AddressesScreen() {
                         placeholder="e.g., Home, Dorm, Work"
                         placeholderTextColor={colors.text + "60"}
                       />
+                      <ThemedText className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Short label for your reference, e.g. Home, Hostel,
+                        Friend&apos;s place
+                      </ThemedText>
                     </View>
 
                     <View>
