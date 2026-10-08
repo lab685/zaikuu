@@ -136,7 +136,7 @@ export default function NotificationDetailScreen() {
         } else if (data.chat_room_id) {
           router.push("/chat");
         } else if (data.ticket_id) {
-          router.push("/support/chat");
+          router.push(`/support/chat?ticket_id=${data.ticket_id}`);
         }
         break;
 

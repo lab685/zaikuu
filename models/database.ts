@@ -78,6 +78,7 @@ export interface Review extends BaseEntity {
   seller_response?: string;
   helpful_votes: number;
   is_active: boolean;
+  is_verified_purchase: boolean;
 }
 
 // Chat rooms table

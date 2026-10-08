@@ -102,6 +102,9 @@ export function useCreateReview() {
         queryKey: ["reviews", "buyer", variables.buyerId],
       });
       queryClient.invalidateQueries({
+        queryKey: ["reviews", "eligibility"],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["reviews", "stats"],
       });
     },
@@ -190,11 +193,11 @@ export function useVoteReviewHelpful() {
   });
 }
 
-// Check if user can review order
-export function useCanReviewOrder(buyerId: string, orderId: string) {
+// Check review eligibility for a product
+export function useReviewEligibility(buyerId?: string, productId?: string) {
   return useQuery({
-    queryKey: ["reviews", "can-review", buyerId, orderId],
-    queryFn: () => reviewsClient.canUserReviewOrder(buyerId, orderId),
-    enabled: !!buyerId && !!orderId,
+    queryKey: ["reviews", "eligibility", buyerId, productId],
+    queryFn: () => reviewsClient.getReviewEligibility(buyerId!, productId!),
+    enabled: !!buyerId && !!productId,
   });
 }

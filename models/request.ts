@@ -83,7 +83,7 @@ export interface CreateReviewRequest {
   order_id?: string; // Required for product reviews
   product_id?: string; // Present for product reviews (mutually exclusive with store_id)
   store_id?: string; // Present for store reviews (mutually exclusive with product_id)
-  seller_id: string; // Store owner user_id
+  seller_id?: string; // Store owner user_id
   rating: number; // 0-10
   review_text?: string;
 }

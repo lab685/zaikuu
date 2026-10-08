@@ -1,4 +1,6 @@
+import type { ReviewEligibility } from "@/api/reviews/IReviewsClient";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -9,7 +11,11 @@ import {
   useProductInCart,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { useProductReviews } from "@/hooks/useReviews";
+import {
+  useCreateReview,
+  useProductReviews,
+  useReviewEligibility,
+} from "@/hooks/useReviews";
 import { ProductCustomization, Review } from "@/models/productsModels";
 import { getProductCategoryLabel } from "@/utils/commonUtils";
 import {
@@ -62,6 +68,11 @@ export default function ProductDetailScreen() {
     useProductReviews(productId ?? "", 5);
   const recentReviews = (recentReviewsData ?? []) as ProductReview[];
 
+  const { data: reviewEligibility, refetch: refetchEligibility } =
+    useReviewEligibility(user?.user_id, productId);
+  const { mutateAsync: createReview, isPending: isSubmittingReview } =
+    useCreateReview();
+
   const { mutateAsync: addToCart, isPending: isAddingToCart } = useAddToCart();
 
   const [quantity, setQuantity] = useState(1);
@@ -69,6 +80,12 @@ export default function ProductDetailScreen() {
     string[]
   >([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewRating, setReviewRating] = useState<number | null>(null);
+  const [reviewText, setReviewText] = useState("");
+  const [reviewTarget, setReviewTarget] = useState<ReviewEligibility | null>(
+    null
+  );
 
   // In-cart state - replaces the add button with "View Cart" when present
   const { isInCart } = useProductInCart(user?.user_id, productId);
@@ -149,6 +166,54 @@ export default function ProductDetailScreen() {
   const handleViewVendor = () => {
     if (productData?.store_id) {
       router.push(`/vendor/${productData.store_id}`);
+    }
+  };
+
+  const handleWriteReview = async () => {
+    const { data } = await refetchEligibility();
+    if (!data?.canReview) {
+      showInfoToast(
+        "Not Eligible",
+        "You can review after your first delivered order"
+      );
+      return;
+    }
+    setReviewTarget(data);
+    setReviewRating(null);
+    setReviewText("");
+    setShowReviewModal(true);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!user?.user_id || !productId || !reviewTarget?.orderId) return;
+    if (reviewRating === null) {
+      showErrorToast("Rating Required", "Please select a rating from 0 to 10");
+      return;
+    }
+    try {
+      await createReview({
+        buyerId: user.user_id,
+        review: {
+          order_id: reviewTarget.orderId,
+          product_id: productId,
+          rating: reviewRating,
+          review_text: reviewText.trim() || undefined,
+        },
+      });
+      showSuccessToast("Success", "Review submitted successfully!");
+      setShowReviewModal(false);
+      setReviewRating(null);
+      setReviewText("");
+      setReviewTarget(null);
+    } catch (error: any) {
+      if (error?.message?.includes("duplicate key")) {
+        showErrorToast(
+          "Already Reviewed",
+          "You have already reviewed this product"
+        );
+      } else {
+        showErrorToast("Error", error?.message || "Failed to submit review");
+      }
     }
   };
 
@@ -565,9 +630,29 @@ export default function ProductDetailScreen() {
 
           {/* Recent Reviews */}
           <View className="mb-8">
-            <ThemedText type="subtitle" className="mb-4">
-              Recent Reviews
-            </ThemedText>
+            <View className="flex-row items-center justify-between mb-4">
+              <ThemedText type="subtitle">Recent Reviews</ThemedText>
+              {user?.user_id ? (
+                reviewEligibility?.hasReviewed ? (
+                  <ThemedText className="text-xs opacity-60">
+                    You reviewed this product
+                  </ThemedText>
+                ) : (
+                  <TouchableOpacity
+                    onPress={handleWriteReview}
+                    activeOpacity={0.8}
+                    className="px-3 py-1.5 rounded-full border border-primary-500"
+                  >
+                    <ThemedText
+                      className="text-sm font-medium"
+                      style={{ color: colors.primary }}
+                    >
+                      Write a Review
+                    </ThemedText>
+                  </TouchableOpacity>
+                )
+              ) : null}
+            </View>
             {isLoadingReviews ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : recentReviews.length === 0 ? (
@@ -587,9 +672,23 @@ export default function ProductDetailScreen() {
                     className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 mb-3"
                   >
                     <View className="flex-row justify-between items-start mb-2">
-                      <ThemedText type="defaultSemiBold">
-                        {buyerName}
-                      </ThemedText>
+                      <View className="flex-row items-center flex-1 mr-2">
+                        <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                          {buyerName}
+                        </ThemedText>
+                        {review.is_verified_purchase ? (
+                          <View className="flex-row items-center bg-green-100 dark:bg-green-900/40 px-2 py-0.5 rounded-full ml-2">
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={12}
+                              color="#22C55E"
+                            />
+                            <ThemedText className="text-xs font-medium ml-1 text-green-600 dark:text-green-400">
+                              Verified Purchase
+                            </ThemedText>
+                          </View>
+                        ) : null}
+                      </View>
                       <View className="flex-row items-center">
                         <Ionicons name="star" size={14} color="#FFC107" />
                         <ThemedText className="ml-1 text-sm font-medium">
@@ -612,6 +711,25 @@ export default function ProductDetailScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <ReviewModal
+        visible={showReviewModal}
+        onClose={() => setShowReviewModal(false)}
+        onSubmit={handleSubmitReview}
+        rating={reviewRating}
+        setRating={setReviewRating}
+        reviewText={reviewText}
+        setReviewText={setReviewText}
+        isSubmitting={isSubmittingReview}
+        isEditing={false}
+        product={
+          productData
+            ? { id: productData.id, name: productData.name }
+            : undefined
+        }
+        orderId={reviewTarget?.orderId}
+        verified={reviewTarget?.verified}
+      />
 
       {/* Bottom Action Buttons */}
       <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
