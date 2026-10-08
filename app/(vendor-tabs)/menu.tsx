@@ -706,10 +706,10 @@ export default function VendorMenu() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setShowAddModal(true)}
-                className="bg-orange-500 px-4 py-2 rounded-lg flex-row items-center"
+                accessibilityLabel="Add Product"
+                className="bg-orange-500 px-3 py-2 rounded-lg"
               >
                 <Ionicons name="add" size={20} color="white" />
-                <Text className="text-white font-medium ml-1">Add Product</Text>
               </TouchableOpacity>
             </View>
           </View>

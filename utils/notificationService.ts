@@ -11,6 +11,7 @@ import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
 import {
   AppState,
   AppStateStatus,
@@ -44,6 +45,8 @@ export class NotificationService {
   private deviceRevokedHandler: (() => void | Promise<void>) | null = null;
   private revocationHandled = false;
   private sessionRegistered = false;
+  private notificationSubscriptions: Notifications.EventSubscription[] = [];
+  private handledResponseIdentifiers = new Set<string>();
 
   static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -105,6 +108,11 @@ export class NotificationService {
     // Set up notification listeners
     this.setupNotificationListeners();
 
+    const lastResponse = Notifications.getLastNotificationResponse();
+    if (lastResponse) {
+      this.handleNotificationTap(lastResponse);
+    }
+
     // Set up app state tracking
     this.setupAppStateTracking();
 
@@ -123,6 +131,11 @@ export class NotificationService {
       this.appStateSubscription.remove();
       this.appStateSubscription = null;
     }
+
+    this.notificationSubscriptions.forEach((subscription) =>
+      subscription.remove()
+    );
+    this.notificationSubscriptions = [];
 
     // Remove revocation listener
     if (this.revocationChannel) {
@@ -326,17 +339,21 @@ export class NotificationService {
 
   private setupNotificationListeners(): void {
     // Handle notification received while app is in foreground
-    Notifications.addNotificationReceivedListener((notification) => {
-      this.handleForegroundNotification(notification);
-    });
+    this.notificationSubscriptions.push(
+      Notifications.addNotificationReceivedListener((notification) => {
+        this.handleForegroundNotification(notification);
+      })
+    );
 
     // Handle notification tapped
-    Notifications.addNotificationResponseReceivedListener((response) => {
-      console.log(
-        "[NotificationService] 👆 Notification tapped listener triggered"
-      );
-      this.handleNotificationTap(response);
-    });
+    this.notificationSubscriptions.push(
+      Notifications.addNotificationResponseReceivedListener((response) => {
+        console.log(
+          "[NotificationService] 👆 Notification tapped listener triggered"
+        );
+        this.handleNotificationTap(response);
+      })
+    );
 
     console.log("[NotificationService] Expo notification listeners registered");
   }
@@ -389,17 +406,27 @@ export class NotificationService {
   private handleNotificationTap(
     response: Notifications.NotificationResponse
   ): void {
+    const identifier = response?.notification?.request?.identifier;
+    if (identifier && this.handledResponseIdentifiers.has(identifier)) {
+      Notifications.clearLastNotificationResponse();
+      return;
+    }
+    if (identifier) {
+      this.handledResponseIdentifiers.add(identifier);
+    }
+    Notifications.clearLastNotificationResponse();
     const data = response.notification.request.content.data;
     this.handleNotificationAction(data as Record<string, any>);
   }
 
   private handleNotificationAction(data: Record<string, any>): void {
     if (!data) return;
-    // The 'data' object contains routing information for handling the notification.
-    // Note: If this notification was generated from a push notification, 'data' comes from the remote payload.
-    // For in-app notifications, 'data' may have a different shape and should be validated accordingly.
 
-    // Handle different notification types
+    if (data.notification_id) {
+      router.push(`/notification/${data.notification_id}`);
+      return;
+    }
+
     switch (data.type) {
       case NotificationType.NEW_ORDER:
       case NotificationType.ORDER_UPDATE:

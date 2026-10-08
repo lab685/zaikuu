@@ -4,7 +4,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProductFormData as VendorProductFormData } from "@/models/vendorModels";
 import { Ionicons } from "@expo/vector-icons";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -71,6 +71,14 @@ export function ProductForm({
 
   const updateFormData = (field: keyof ProductFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const limitToastAtRef = useRef(0);
+  const notifyLimit = (title: string, message: string) => {
+    const now = Date.now();
+    if (now - limitToastAtRef.current < 3000) return;
+    limitToastAtRef.current = now;
+    showErrorToast(title, message);
   };
 
   const handleImageSelected = (uri: string, type: string, name: string) => {
@@ -254,7 +262,10 @@ export function ProductForm({
                 <TextInput
                   value={formData.price}
                   onChangeText={(text) => {
-                    if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) return;
+                    if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) {
+                      notifyLimit("Price Limit", "Max price is ₹999,999.99");
+                      return;
+                    }
                     updateFormData("price", text);
                   }}
                   placeholder="0.00"
@@ -270,8 +281,13 @@ export function ProductForm({
                 <TextInput
                   value={formData.discount_percentage}
                   onChangeText={(text) => {
-                    if (!/^\d{0,3}(\.\d{0,2})?$/.test(text)) return;
-                    if (parseFloat(text) > 100) return;
+                    if (
+                      !/^\d{0,3}(\.\d{0,2})?$/.test(text) ||
+                      parseFloat(text) > 100
+                    ) {
+                      notifyLimit("Discount Limit", "Discount must be 0-100");
+                      return;
+                    }
                     updateFormData("discount_percentage", text);
                   }}
                   placeholder="0"
@@ -448,6 +464,10 @@ export function ProductForm({
                   <TextInput
                     value={customization.price}
                     onChangeText={(text) => {
+                      if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) {
+                        notifyLimit("Price Limit", "Max price is ₹999,999.99");
+                        return;
+                      }
                       const next = [...formData.customizations];
                       next[index] = { ...next[index], price: text };
                       updateFormData("customizations", next);

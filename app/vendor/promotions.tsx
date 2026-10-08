@@ -17,7 +17,7 @@ import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -52,6 +52,7 @@ export default function PromotionsScreen() {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingDeal, setEditingDeal] = useState<any>(null);
+  const priceToastAtRef = useRef(0);
   const [formData, setFormData] = useState<DealFormData>({
     product_id: "",
     deal_title: "",
@@ -505,9 +506,20 @@ export default function PromotionsScreen() {
                   </ThemedText>
                   <TextInput
                     value={formData.special_price}
-                    onChangeText={(text) =>
-                      setFormData({ ...formData, special_price: text })
-                    }
+                    onChangeText={(text) => {
+                      if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) {
+                        const now = Date.now();
+                        if (now - priceToastAtRef.current > 3000) {
+                          priceToastAtRef.current = now;
+                          showErrorToast(
+                            "Price Limit",
+                            "Max price is ₹999,999.99"
+                          );
+                        }
+                        return;
+                      }
+                      setFormData({ ...formData, special_price: text });
+                    }}
                     placeholder="Enter discounted price"
                     keyboardType="numeric"
                     className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
