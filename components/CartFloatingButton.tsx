@@ -26,7 +26,7 @@ export default function CartFloatingButton() {
   return (
     <TouchableOpacity
       onPress={handlePress}
-      className="absolute bottom-20 right-4 z-50"
+      className="absolute bottom-44 right-4 z-50"
       activeOpacity={0.8}
     >
       <View

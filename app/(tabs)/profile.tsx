@@ -46,7 +46,7 @@ export default function ProfileScreen() {
 
           <AppInfo />
 
-          <TouchableOpacity
+          {/* <TouchableOpacity
             onPress={() => router.push("/test-notifications")}
             className="bg-red-500 px-8 py-3 rounded-2xl"
             activeOpacity={0.8}
@@ -54,7 +54,7 @@ export default function ProfileScreen() {
             <ThemedText className="text-white font-semibold">
               Test Notifications
             </ThemedText>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <View className="h-6" />
         </ScrollView>

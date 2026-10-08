@@ -7,6 +7,7 @@ export interface PaymentMethod {
   name: string;
   details: string;
   icon: string;
+  comingSoon?: true;
 }
 
 export interface PaymentDetails {

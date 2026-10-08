@@ -170,6 +170,7 @@ export function OrderDetailModal({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>

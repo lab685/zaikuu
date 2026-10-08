@@ -263,9 +263,11 @@ export function ProductForm({
                 </ThemedText>
                 <TextInput
                   value={formData.discount_percentage}
-                  onChangeText={(text) =>
-                    updateFormData("discount_percentage", text)
-                  }
+                  onChangeText={(text) => {
+                    if (!/^\d{0,3}(\.\d{0,2})?$/.test(text)) return;
+                    if (parseFloat(text) > 100) return;
+                    updateFormData("discount_percentage", text);
+                  }}
                   placeholder="0"
                   keyboardType="numeric"
                   className="bg-gray-100 dark:bg-gray-700 px-3 py-3 rounded-lg text-gray-900 dark:text-white"

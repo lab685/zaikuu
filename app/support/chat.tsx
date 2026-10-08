@@ -206,6 +206,7 @@ export default function SupportChatScreen() {
         visible={showNewTicketModal}
         animationType="slide"
         presentationStyle="pageSheet"
+        statusBarTranslucent
       >
         <ThemedView
           className="flex-1"

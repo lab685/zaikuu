@@ -51,6 +51,7 @@ const paymentMethods: PaymentMethod[] = [
     name: "UPI Payment",
     details: "Pay using UPI apps like GPay, PhonePe, Paytm",
     icon: "phone-portrait-outline",
+    comingSoon: true,
   },
   {
     id: "card",
@@ -58,6 +59,7 @@ const paymentMethods: PaymentMethod[] = [
     name: "Credit/Debit Card",
     details: "Visa, Mastercard, RuPay",
     icon: "card-outline",
+    comingSoon: true,
   },
   {
     id: "wallet",
@@ -65,6 +67,7 @@ const paymentMethods: PaymentMethod[] = [
     name: "Digital Wallet",
     details: "Paytm, PhonePe, Amazon Pay",
     icon: "wallet-outline",
+    comingSoon: true,
   },
 ];
 

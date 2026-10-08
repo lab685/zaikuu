@@ -113,12 +113,16 @@ export default function CartScreen() {
   const unavailableItems = cartItems.filter((item) => !item.is_available);
 
   const subtotal = availableItems.reduce(
-    (sum, item) => sum + (item?.discounted_price ?? 0),
+    (sum, item) =>
+      sum +
+      Number(
+        item?.item_total ??
+          (item?.discounted_price ?? 0) * (item?.quantity ?? 1)
+      ),
     0
   );
-  // const subtotal = cartData?.subtotal || 0;
-  const deliveryFee = subtotal > 0 ? 20 : 0;
-  const tax = subtotal * 0.05; // 5% tax
+  const deliveryFee = subtotal > 0 && subtotal < 500 ? 50 : 0;
+  const tax = subtotal * 0.05;
   const total = subtotal + deliveryFee + tax;
 
   const handleCheckout = () => {

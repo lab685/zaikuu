@@ -1,6 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   useCreateDeal,
   useDealStats,
@@ -32,6 +34,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function PromotionsScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
   const { data } = useCurrentUser();
   const user = data?.user;
   const { data: store } = useStoreByUser(user?.user_id || "");
@@ -399,8 +403,13 @@ export default function PromotionsScreen() {
         visible={showCreateModal}
         animationType="slide"
         presentationStyle="pageSheet"
+        statusBarTranslucent
       >
-        <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+        <SafeAreaView
+          className="flex-1"
+          edges={["top", "bottom"]}
+          style={{ backgroundColor: colors.background }}
+        >
           <KeyboardAvoidingView
             className="flex-1"
             behavior={Platform.OS === "ios" ? "padding" : "height"}
