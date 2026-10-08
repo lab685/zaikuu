@@ -97,9 +97,9 @@ Deno.serve(async (req) => {
       title: notificationRecord.title || "New Notification",
       body: notificationRecord.body,
       data: {
+        ...(notificationRecord.data || {}),
         type: notificationRecord.type,
         notification_id: notificationRecord.id,
-        ...(notificationRecord.data || {}),
       },
       priority: "high",
       channelId: getChannelId(notificationRecord.type),

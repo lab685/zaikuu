@@ -2,8 +2,6 @@
 // Request models for API endpoints - used when creating or updating data
 
 import {
-  MessageType,
-  NotificationType,
   OrderStatus,
   ProductCategoryEnum,
   StoreCategory,
@@ -14,10 +12,7 @@ import {
 } from "./enums";
 
 // Re-export requests from authoritative feature models for deduplication
-export type {
-  CreateStoreRequest,
-  UpdateStoreRequest,
-} from "./storesModels";
+export type { CreateStoreRequest, UpdateStoreRequest } from "./storesModels";
 
 export type {
   CreateProductRequest,
@@ -29,9 +24,7 @@ export type {
   UpdateSpecialDealRequest,
 } from "./dealsModels";
 
-export type {
-  CreateOrderRequest,
-} from "./ordersModels";
+export type { CreateOrderRequest } from "./ordersModels";
 
 export type {
   CreateNotificationRequest,

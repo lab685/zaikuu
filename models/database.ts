@@ -4,12 +4,7 @@
 import {
   CartStatus,
   MessageType,
-  NotificationStatus,
-  NotificationType,
-  OrderStatus,
-  ProductCategoryEnum,
   SenderType,
-  StoreCategory,
   SupportTicketCategory,
   SupportTicketPriority,
   SupportTicketStatus,
@@ -64,7 +59,10 @@ export type { Store } from "./storesModels";
 export type { Product } from "./productsModels";
 export type { SpecialDeal } from "./dealsModels";
 export type { Order, OrderItem, OrderStatusHistory } from "./ordersModels";
-export type { Notification, PushNotificationToken } from "./notificationsModels";
+export type {
+  Notification,
+  PushNotificationToken,
+} from "./notificationsModels";
 
 // Reviews table
 export interface Review extends BaseEntity {
@@ -132,6 +130,8 @@ export interface NotificationPreference extends BaseEntity {
   system_announcements: boolean;
   store_updates: boolean;
   payment_updates: boolean;
+  review_updates: boolean;
+  support_updates: boolean;
   sound_enabled: boolean;
   vibration_enabled: boolean;
   quiet_hours_enabled: boolean;

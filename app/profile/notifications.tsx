@@ -218,6 +218,21 @@ export default function NotificationsScreen() {
             )}
 
             {renderSettingItem(
+              "Review Updates",
+              "When your products or store get reviewed",
+              "review_updates",
+              !preferences?.push_notifications ||
+                user.user_type !== UserType.VENDOR
+            )}
+
+            {renderSettingItem(
+              "Support Updates",
+              "Replies to your support tickets",
+              "support_updates",
+              !preferences?.push_notifications
+            )}
+
+            {renderSettingItem(
               "Chat Messages",
               "Notifications for new chat messages",
               "chat_messages",
@@ -335,6 +350,8 @@ export default function NotificationsScreen() {
                         system_announcements: true,
                         store_updates: false,
                         payment_updates: true,
+                        review_updates: true,
+                        support_updates: true,
                         sound_enabled: false,
                         vibration_enabled: true,
                         quiet_hours_enabled: false,
@@ -375,6 +392,8 @@ export default function NotificationsScreen() {
                         system_announcements: false,
                         store_updates: false,
                         payment_updates: false,
+                        review_updates: false,
+                        support_updates: false,
                         sound_enabled: false,
                         vibration_enabled: false,
                         quiet_hours_enabled: false,
