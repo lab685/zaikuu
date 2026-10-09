@@ -3,13 +3,32 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useProducts } from "@/hooks";
 import { Product } from "@/models/productsModels";
-import { useState } from "react";
-import { Modal, Pressable, ScrollView, TextInput, TouchableOpacity, View } from "react-native";
+import { useMemo, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  View,
+  Image,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useColorScheme } from "@/hooks/useColorScheme";
 
 const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 export function ProductSelectorModalComponent({
@@ -43,7 +62,13 @@ export function ProductSelectorModalComponent({
       >
         <View
           onStartShouldSetResponder={() => true}
-          style={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, backgroundColor: colors.surface, maxHeight: "85%" }}
+          style={{
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            padding: 16,
+            backgroundColor: colors.surface,
+            maxHeight: "85%",
+          }}
         >
           <View className="flex-row justify-between items-center mb-3">
             <ThemedText type="subtitle">Select Product</ThemedText>
@@ -65,7 +90,7 @@ export function ProductSelectorModalComponent({
 
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="auto"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={{ paddingBottom: 20, paddingTop: 10 }}
           >
             {filtered.length === 0 ? (
@@ -103,21 +128,25 @@ export function ProductSelectorModalComponent({
                     </View>
                   )}
                   <View className="flex-1 pr-2">
-                    <ThemedText className="font-medium">{product.name}</ThemedText>
+                    <ThemedText className="font-medium">
+                      {product.name}
+                    </ThemedText>
                     {/* Striked price (original price) + discount percentage on two lines, then actual price */}
                     <View className="flex-col text-sm opacity-60">
                       <ThemedText style={{ color: colors.text }}>
                         ₹{product.price}
                       </ThemedText>
-                      {product.discount_percentage && product.discount_percentage > 0 && (
-                        <ThemedText
-                          style={{ color: colors.success, marginTop: 1 }}
-                        >
-                          {product.discount_percentage}% off
-                        </ThemedText>
-                      )}
+                      {product.discount_percentage &&
+                        product.discount_percentage > 0 && (
+                          <ThemedText
+                            style={{ color: colors.success, marginTop: 1 }}
+                          >
+                            {product.discount_percentage}% off
+                          </ThemedText>
+                        )}
                     </View>
-                    {product.discounted_price && product.discounted_price > 0 ? (
+                    {product.discounted_price &&
+                    product.discounted_price > 0 ? (
                       <ThemedText style={{ color: colors.text }}>
                         ₹{product.discounted_price}
                       </ThemedText>
@@ -127,7 +156,11 @@ export function ProductSelectorModalComponent({
                       </ThemedText>
                     )}
                     {selectedId === product.id && (
-                      <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color={colors.primary}
+                      />
                     )}
                   </View>
                 </TouchableOpacity>

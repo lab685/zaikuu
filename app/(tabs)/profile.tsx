@@ -57,25 +57,15 @@ export default function ProfileScreen() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <ProfileHeader />
 
-          <UserStatusCard
-            isAuthenticated={isAuthenticated}
-            user={user}
-            userStats={userStats}
-            onLogout={handleLogout}
-          />
+<UserStatusCard
+              isAuthenticated={isAuthenticated}
+              user={user}
+              userStats={userStats}
+              onLogout={handleLogout}
+              isSigningOut={isSigningOut}
+            />
 
-          <TouchableOpacity
-            onPress={handleLogout}
-            disabled={isSigningOut}
-            className="bg-red-500 px-8 py-3 rounded-2xl"
-            activeOpacity={0.8}
-          >
-            <ThemedText className="text-white font-semibold">
-              {isSigningOut ? "Signing Out..." : "Sign Out"}
-            </ThemedText>
-          </TouchableOpacity>
-
-          <MenuOptionsList isAuthenticated={isAuthenticated} />
+            <MenuOptionsList isAuthenticated={isAuthenticated} />
 
           <AppInfo />
 

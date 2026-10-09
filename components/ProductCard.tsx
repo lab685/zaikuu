@@ -22,7 +22,6 @@ import { FavoriteButton } from "./FavoriteButton";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 
-const FALLBACK_IMAGE = "https://picsum.photos/300/200?random=1";
 const AUTO_SLIDE_INTERVAL_MS = 3000;
 
 interface ProductCardProps {
@@ -57,10 +56,7 @@ export function ProductCard({
   const removeFromCart = useRemoveCartItem();
   const updateCartItem = useUpdateCartItem();
 
-  const images =
-    product.product_images && product.product_images.length > 0
-      ? product.product_images
-      : [FALLBACK_IMAGE];
+  const images = product.product_images && product.product_images.length > 0 ? product.product_images : [];
 
   // Image carousel with auto-slide
   const [cardWidth, setCardWidth] = useState(0);
