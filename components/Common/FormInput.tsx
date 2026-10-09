@@ -47,7 +47,7 @@ export default function FormInput({
         {label}
       </ThemedText>
       <View
-        className={`rounded-2xl px-4 py-4 flex-row items-center border ${
+        className={`rounded-2xl px-4 py-1 flex-row items-center border ${
           error ? "border-red-500" : "border-gray-300 dark:border-gray-600"
         }`}
         style={{
