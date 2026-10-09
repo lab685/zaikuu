@@ -20,17 +20,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { setColorScheme: setNativeWindColorScheme } =
     useNativeWindColorScheme();
   const [colorScheme, setColorScheme] = useState<ColorScheme>(
-    systemColorScheme || "light"
+    systemColorScheme === "dark" ? "dark" : "light"
   );
 
   useEffect(() => {
     setNativeWindColorScheme(colorScheme);
   }, [colorScheme, setNativeWindColorScheme]);
-
-  useEffect(() => {
-    // Load saved theme on app start
-    loadSavedTheme();
-  }, []);
 
   const loadSavedTheme = async () => {
     try {
@@ -42,6 +37,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       console.error("Error loading saved theme:", error);
     }
   };
+
+  useEffect(() => {
+    // Load saved theme on app start
+    loadSavedTheme();
+  }, []);
 
   const toggleTheme = async () => {
     const newTheme = colorScheme === "light" ? "dark" : "light";
@@ -73,8 +73,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function useOptionalTheme() {
+  return useContext(ThemeContext);
+}
+
 export function useTheme() {
-  const context = useContext(ThemeContext);
+  const context = useOptionalTheme();
   if (context === undefined) {
     throw new Error("useTheme must be used within a ThemeProvider");
   }
