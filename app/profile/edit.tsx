@@ -148,10 +148,11 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior="padding">
+        <KeyboardAvoidingView className="flex-1" behavior="height">
           <ScrollView
             className="flex-1"
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
           >
             {/* Profile Image Section */}

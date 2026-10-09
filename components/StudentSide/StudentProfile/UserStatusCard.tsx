@@ -16,6 +16,7 @@ interface UserStatusCardProps {
   user?: User | null;
   userStats?: UserStatsData;
   onLogout: () => void;
+  isSigningOut?: boolean;
 }
 
 export function UserStatusCard({
@@ -23,6 +24,7 @@ export function UserStatusCard({
   user,
   userStats,
   onLogout,
+  isSigningOut,
 }: UserStatusCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -104,7 +106,7 @@ export function UserStatusCard({
                 activeOpacity={0.8}
               >
                 <ThemedText className="text-white font-semibold">
-                  Sign Out
+                  {isSigningOut ? "Signing Out..." : "Sign Out"}
                 </ThemedText>
               </TouchableOpacity>
             </>

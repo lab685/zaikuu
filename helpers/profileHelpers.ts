@@ -49,7 +49,7 @@ export const getMenuOptions = (isAuthenticated: boolean): MenuOption[] => [
     title: "Order History",
     subtitle: "View your past orders",
     icon: "history",
-    action: () => router.push("/(tabs)/orders"),
+    action: () => router.push("/(tabs)/orders?tab=history"),
     requiresAuth: true,
   },
   {

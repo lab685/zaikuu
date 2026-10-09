@@ -8,6 +8,8 @@ import { Image } from "expo-image";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 
+const PLACEHOLDER_IMAGE = "https://picsum.photos/200/200?random=1";
+
 interface CartItemProps {
   item: CartItemResponse;
   onUpdateQuantity: (itemId: string, newQuantity: number) => void;
@@ -28,7 +30,9 @@ export default function CartItem({
     <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-4 border border-gray-200 dark:border-gray-700">
       <View className="flex-row">
         <Image
-          source={{ uri: item.product?.product_images[0] }}
+          source={{
+            uri: item.product?.product_images?.[0] ?? PLACEHOLDER_IMAGE,
+          }}
           style={{ width: 80, height: 80 }}
           className="rounded-xl"
           contentFit="cover"

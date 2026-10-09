@@ -320,20 +320,17 @@ export class NotificationService {
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#FF231F7C",
-      sound: "default",
     });
 
     await Notifications.setNotificationChannelAsync("chat", {
       name: "Chat Messages",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 250],
-      sound: "default",
     });
 
     await Notifications.setNotificationChannelAsync("system", {
       name: "System Notifications",
       importance: Notifications.AndroidImportance.DEFAULT,
-      sound: "default",
     });
   }
 

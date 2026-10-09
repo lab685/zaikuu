@@ -64,14 +64,16 @@ export default function ProfileScreen() {
             onLogout={handleLogout}
           />
 
-          {isSigningOut && (
-            <View className="-mt-4 mb-6 flex-row items-center justify-center gap-2">
-              <ActivityIndicator size="small" />
-              <ThemedText className="text-sm opacity-70">
-                Signing out...
-              </ThemedText>
-            </View>
-          )}
+          <TouchableOpacity
+            onPress={handleLogout}
+            disabled={isSigningOut}
+            className="bg-red-500 px-8 py-3 rounded-2xl"
+            activeOpacity={0.8}
+          >
+            <ThemedText className="text-white font-semibold">
+              {isSigningOut ? "Signing Out..." : "Sign Out"}
+            </ThemedText>
+          </TouchableOpacity>
 
           <MenuOptionsList isAuthenticated={isAuthenticated} />
 
