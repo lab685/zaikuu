@@ -1,3 +1,8 @@
+-- Clamp pre-existing outliers so the CHECK constraint can be added.
+UPDATE public.products
+SET price = 999999.99
+WHERE price > 999999.99;
+
 DO $$
 BEGIN
   IF NOT EXISTS (

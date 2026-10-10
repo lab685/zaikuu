@@ -11,9 +11,7 @@ import { UserType } from "@/models/enums";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
-import React from "react";
 import { useForm } from "react-hook-form";
-import { Text, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
@@ -27,25 +25,6 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const { mutateAsync: signIn, isPending: isLoading } = useLogin();
-  const [diag, setDiag] = React.useState("");
-  const mk = React.useCallback(
-    (n: string) =>
-      (e: {
-        nativeEvent: {
-          layout: { x: number; y: number; width: number; height: number };
-        };
-      }) => {
-        const l = e.nativeEvent?.layout;
-        if (!l) return;
-        setDiag(
-          (p) =>
-            `${p}${n}=${Math.round(l.width)}x${Math.round(l.height)}@${Math.round(l.x)},${Math.round(l.y)} | `
-        );
-      },
-    []
-  );
-
-  console.warn("LOGIN_DIAG render", { isLoading });
 
   // React Hook Form
   const {
@@ -92,48 +71,9 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]} onLayout={mk("SAV")}>
-      <View
-        style={{
-          position: "absolute",
-          top: 300,
-          left: 10,
-          right: 10,
-          height: 200,
-          backgroundColor: "magenta",
-          zIndex: 999,
-        }}
-      >
-        <Text style={{ color: "white", fontSize: 14 }}>MARKABS {diag}</Text>
-      </View>
-      <KeyboardAvoidingView
-        behavior="padding"
-        className="flex-1"
-        onLayout={mk("KAV")}
-      >
+    <SafeAreaView className="flex-1" edges={["top"]}>
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         <AuthBackground>
-          <View
-            style={{ height: 60, backgroundColor: "orange" }}
-            onLayout={mk("FLOWVIEW")}
-          >
-            <Text
-              style={{ color: "white", fontSize: 16 }}
-              onLayout={mk("FLOWTXT")}
-            >
-              FLOWTEXT
-            </Text>
-          </View>
-          <View
-            style={{
-              position: "absolute",
-              top: 500,
-              left: 0,
-              right: 0,
-              height: 60,
-              backgroundColor: "yellow",
-              zIndex: 999,
-            }}
-          />
           <AuthHeader
             title="Welcome Back!"
             subtitle="Sign in to continue to Zaikuu"
