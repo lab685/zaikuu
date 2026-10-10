@@ -26,7 +26,6 @@ export interface IProductsClient {
   ) => Promise<Product>;
   deleteProduct: (productId: string) => Promise<void>;
   getProductsByStore: (storeId: string) => Promise<Product[]>;
-  uploadProductImages: (productId: string, files: File[]) => Promise<string[]>;
   deleteProductImage: (productId: string, imageUrl: string) => Promise<void>;
   getCategories: () => Promise<ProductCategory[]>;
   getTrendingProducts: (limit?: number) => Promise<TrendingProduct[]>;

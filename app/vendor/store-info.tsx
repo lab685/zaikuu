@@ -140,7 +140,7 @@ export default function StoreInfoScreen() {
     type: string,
     name: string
   ) => {
-    if (images.length >= 2) {
+    if (images.length >= 3) {
       showErrorToast("Image Limit Reached", "You can add only upto 3 images.");
       return;
     }

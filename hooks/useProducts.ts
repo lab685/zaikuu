@@ -117,20 +117,6 @@ export function useProductsByStore(storeId: string) {
   });
 }
 
-export function useUploadProductImages() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ productId, files }: { productId: string; files: File[] }) =>
-      productsClient.uploadProductImages(productId, files),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["products", variables.productId],
-      });
-    },
-  });
-}
-
 export function useDeleteProductImage() {
   const queryClient = useQueryClient();
 

@@ -297,51 +297,6 @@ export class ProductsClient {
   }
 
   /**
-   * Upload product images
-   */
-  async uploadProductImages(
-    productId: string,
-    files: File[]
-  ): Promise<string[]> {
-    const uploadPromises = files.map(async (file, index) => {
-      const fileExt = file.type?.split("/")[1] || "jpg";
-      const fileName = `${productId}/image_${Date.now()}_${index}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(fileName, file);
-
-      if (uploadError) {
-        throw new Error(uploadError.message);
-      }
-
-      const { data } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(fileName);
-
-      return data.publicUrl;
-    });
-
-    const imageUrls = await Promise.all(uploadPromises);
-
-    // Update product with new images
-    const { data: product } = await supabase
-      .from("products")
-      .select("product_images")
-      .eq("id", productId)
-      .single();
-
-    const updatedImages = [...(product?.product_images || []), ...imageUrls];
-
-    await supabase
-      .from("products")
-      .update({ product_images: updatedImages })
-      .eq("id", productId);
-
-    return imageUrls;
-  }
-
-  /**
    * Delete product image
    */
   async deleteProductImage(productId: string, imageUrl: string): Promise<void> {

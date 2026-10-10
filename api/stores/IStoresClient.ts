@@ -17,7 +17,6 @@ export interface IStoresClient {
     userId?: string,
     storeId?: string
   ) => Promise<Store | null>;
-  uploadStoreImages: (storeId: string, files: File[]) => Promise<string[]>;
   deleteStoreImage: (storeId: string, imageUrl: string) => Promise<void>;
   getStoreStats: (storeId: string) => Promise<StoreStats>;
   searchStoresByLocation: (

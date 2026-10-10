@@ -99,21 +99,6 @@ export function useStoreByUser(userId: string | undefined | null) {
   });
 }
 
-export function useUploadStoreImages() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ storeId, files }: { storeId: string; files: File[] }) =>
-      storesClient.uploadStoreImages(storeId, files),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["stores", variables.storeId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["stores", "user"] });
-    },
-  });
-}
-
 export function useDeleteStoreImage() {
   const queryClient = useQueryClient();
 
