@@ -92,7 +92,13 @@ export default function EditProfileScreen() {
 
       showSuccessToast("Profile picture updated successfully");
     } catch (error) {
-      showErrorToast("Failed to update profile picture");
+      console.error("Profile image upload failed:", error);
+      showErrorToast(
+        "Upload Failed",
+        error instanceof Error && error.message
+          ? error.message
+          : "Failed to update profile picture"
+      );
     }
   };
 
