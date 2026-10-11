@@ -10,7 +10,7 @@
 
 export type DbEnv = "local" | "prod";
 
-export const ACTIVE_DB_ENV: DbEnv = "local";
+export const ACTIVE_DB_ENV: DbEnv = "prod";
 
 interface DatabaseConfig {
   url: string;

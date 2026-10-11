@@ -23,19 +23,26 @@ import { OrderItemWithProduct, OrderWithDetails } from "@/models/ordersModels";
 import { usePerformanceTracking } from "@/utils/performanceMonitor";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 function OrdersScreen() {
   const { data } = useCurrentUser();
   const user = data?.user;
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const { measureOperation } = usePerformanceTracking("OrdersScreen");
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
-  const [activeTab, setActiveTab] = useState<"active" | "history">("active");
+  const [activeTab, setActiveTab] = useState<"active" | "history">(
+    tab === "history" ? "history" : "active"
+  );
+
+  useEffect(() => {
+    if (tab === "history") setActiveTab("history");
+  }, [tab]);
   const [pickerOrder, setPickerOrder] = useState<OrderWithDetails | null>(null);
   const [reviewItem, setReviewItem] = useState<OrderItemWithProduct | null>(
     null

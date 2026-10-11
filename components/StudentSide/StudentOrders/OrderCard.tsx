@@ -83,7 +83,7 @@ export function OrderCard({
         <View className="mb-3">
           {order.items?.slice(0, 2).map((item) => (
             <View key={item.id} className="flex-row items-center mb-1">
-              {item.product?.product_images?.[0] && (
+              {item.product?.product_images?.[0] ? (
                 <OptimizedImage
                   source={{ uri: item.product.product_images[0] }}
                   style={{ width: 30, height: 30, borderRadius: 8 }}
@@ -95,6 +95,19 @@ export function OrderCard({
                     format: "jpeg",
                   }}
                 />
+              ) : (
+                <View
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 8,
+                    backgroundColor: colors.border,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="image-outline" size={14} color={colors.textSecondary} />
+                </View>
               )}
               <ThemedText className="text-sm opacity-80 flex-1 ml-3">
                 {item.product?.name || "Product"} x{item.quantity}

@@ -2,19 +2,14 @@ import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
-import { useCurrentUser, useUploadStoreImages } from "@/hooks";
+import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import {
-  useDeleteProfileImage,
-  useUpdateProfile,
-  useUploadProfileImage,
-} from "@/hooks/useUsers";
+import { useUpdateProfile } from "@/hooks/useUsers";
 import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { UserType } from "@/models/enums";
 import { getUserTypeLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -51,10 +46,6 @@ export default function EditProfileScreen() {
 
   const { mutateAsync: updateProfile, isPending: isUpdatingProfile } =
     useUpdateProfile();
-  const { mutateAsync: uploadImage, isPending: isUploadingImage } =
-    useUploadProfileImage();
-  const { mutateAsync: deleteImage, isPending: isDeletingImage } =
-    useDeleteProfileImage();
 
   const handleSave = async () => {
     if (!user) return;
@@ -75,7 +66,7 @@ export default function EditProfileScreen() {
 
       showSuccessToast("Success", "Profile updated successfully!");
       router.back();
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to update profile");
     }
   };
@@ -92,7 +83,13 @@ export default function EditProfileScreen() {
 
       showSuccessToast("Profile picture updated successfully");
     } catch (error) {
-      showErrorToast("Failed to update profile picture");
+      console.error("Profile image upload failed:", error);
+      showErrorToast(
+        "Upload Failed",
+        error instanceof Error && error.message
+          ? error.message
+          : "Failed to update profile picture"
+      );
     }
   };
 
@@ -109,11 +106,9 @@ export default function EditProfileScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              // await deleteImage(user.user_id);
               setAvatarUrl(null);
-              // await handleSave()
               showSuccessToast("Success", "Profile image deleted!");
-            } catch (error) {
+            } catch {
               showErrorToast("Error", "Failed to delete image");
             }
           },
@@ -148,10 +143,11 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior="padding">
+        <KeyboardAvoidingView className="flex-1" behavior="height">
           <ScrollView
             className="flex-1"
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
           >
             {/* Profile Image Section */}
@@ -179,20 +175,15 @@ export default function EditProfileScreen() {
                 <TouchableOpacity
                   onPress={() => setShowImagePicker(true)}
                   className="absolute -bottom-2 -right-2 bg-blue-500 w-8 h-8 rounded-full items-center justify-center"
-                  disabled={isUploadingImage}
                 >
                   <Ionicons name="camera" size={16} color="white" />
                 </TouchableOpacity>
               </View>
 
               {user.profile_image && (
-                <TouchableOpacity
-                  onPress={handleDeleteImage}
-                  className="mt-2"
-                  disabled={isDeletingImage}
-                >
+                <TouchableOpacity onPress={handleDeleteImage} className="mt-2">
                   <ThemedText className="text-red-500 text-sm">
-                    {isDeletingImage ? "Deleting..." : "Remove Photo"}
+                    Remove Photo
                   </ThemedText>
                 </TouchableOpacity>
               )}

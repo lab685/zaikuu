@@ -14,7 +14,7 @@ import { compressAndUploadImage } from "@/utils/imageHandler";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -47,27 +47,24 @@ export default function StoreInfoScreen() {
     category: StoreCategory.RESTAURANT,
     address: "",
     social_links: [],
-    store_images: [],
   });
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(true);
+  const [hydratedStore, setHydratedStore] = useState<typeof store>(undefined);
 
-  useEffect(() => {
-    if (store) {
-      setFormData({
-        name: store.name,
-        description: store.description || "",
-        category: store.category,
-        address: store.address,
-        social_links: store.social_links || [],
-        store_images: store.store_images || [],
-      });
-
-      setImages(store.store_images || []);
-    } else {
-      setIsEditing(true);
-    }
-  }, [store]);
+  // Hydrate form/images when the store loads (or changes), during render
+  // instead of an effect to avoid cascading renders.
+  if (store && store !== hydratedStore) {
+    setHydratedStore(store);
+    setFormData({
+      name: store.name,
+      description: store.description || "",
+      category: store.category,
+      address: store.address,
+      social_links: store.social_links || [],
+    });
+    setImages(store.store_images || []);
+  }
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
@@ -82,20 +79,18 @@ export default function StoreInfoScreen() {
 
     try {
       if (store) {
-        // Upload new images with compression
-        const uploadPromises = images.map(async (uri) => {
-          const image_uri = await compressAndUploadImage(
-            user,
-            "store-images",
-            uri,
-            store.id
-          );
-          return {
-            image_url: image_uri,
-          };
-        });
-        const newImages = await Promise.all(uploadPromises);
-        const imageUris = newImages.map((image) => image.image_url);
+        // Only upload newly picked local URIs; keep existing remote URLs as-is
+        const imageUris = await Promise.all(
+          images.map(async (uri) => {
+            if (uri.startsWith("http")) return uri;
+            return await compressAndUploadImage(
+              user,
+              "store-images",
+              uri,
+              store.id
+            );
+          })
+        );
 
         console.log("updating store data: ", imageUris);
         await updateStoreMutation({
@@ -130,7 +125,13 @@ export default function StoreInfoScreen() {
       }
       setIsEditing(false);
     } catch (error) {
-      showErrorToast("Error", "Failed to save store information");
+      console.error("Store save failed:", error);
+      showErrorToast(
+        "Error",
+        error instanceof Error && error.message
+          ? error.message
+          : "Failed to save store information"
+      );
     }
   };
 
@@ -139,7 +140,7 @@ export default function StoreInfoScreen() {
     type: string,
     name: string
   ) => {
-    if (images.length >= 2) {
+    if (images.length >= 3) {
       showErrorToast("Image Limit Reached", "You can add only upto 3 images.");
       return;
     }
@@ -201,7 +202,13 @@ export default function StoreInfoScreen() {
             });
             showSuccessToast("Success", "Image deleted successfully");
           } catch (error) {
-            showErrorToast("Error", "Failed to delete image");
+            console.error("Delete image failed:", error);
+            showErrorToast(
+              "Error",
+              error instanceof Error && error.message
+                ? error.message
+                : "Failed to delete image"
+            );
           }
         },
       },

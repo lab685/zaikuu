@@ -290,7 +290,6 @@ export class ChatClient {
 
     // Compress local picks before upload (http(s) URIs are assumed pre-sized)
     let uploadUri = file.uri;
-    let uploadName = file.name;
     let uploadType = file.type;
     if (/^(file:|content:)/.test(file.uri)) {
       const compressed = await ImageManipulator.manipulateAsync(
@@ -299,20 +298,18 @@ export class ChatClient {
         { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
       );
       uploadUri = compressed.uri;
-      uploadName = `chat-${Date.now()}.jpg`;
       uploadType = "image/jpeg";
     }
 
-    const formData = new FormData();
-    formData.append("file", {
-      uri: uploadUri,
-      name: uploadName,
-      type: uploadType,
-    } as any);
+    const fileResponse = await fetch(uploadUri);
+    if (!fileResponse.ok) {
+      throw new Error("Failed to read chat image");
+    }
+    const arrayBuffer = await fileResponse.arrayBuffer();
 
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
-      .upload(fileName, formData, {
+      .upload(fileName, arrayBuffer, {
         contentType: uploadType || "image/jpeg",
       });
 

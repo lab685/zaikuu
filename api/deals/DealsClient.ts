@@ -113,7 +113,6 @@ export class DealsClient {
         store_id: storeId,
         ...request,
         original_price: product.price,
-        discount_percentage: discountPercentage,
         is_active: true,
       })
       .select()
@@ -135,23 +134,8 @@ export class DealsClient {
   ): Promise<SpecialDeal> {
     let updateData = { ...request };
 
-    // Recalculate discount if special_price is updated
-    if (request.special_price) {
-      const { data: deal } = await supabase
-        .from("special_deals")
-        .select("original_price")
-        .eq("id", dealId)
-        .single();
-
-      if (deal) {
-        const discountPercentage = Math.round(
-          ((deal.original_price - request.special_price) /
-            deal.original_price) *
-            100
-        );
-        updateData = { ...updateData, discount_percentage: discountPercentage };
-      }
-    }
+    // Recalculate special_price if needed - discount_percentage is a generated column
+    // handled by the database from original_price and special_price
 
     const { data, error } = await supabase
       .from("special_deals")

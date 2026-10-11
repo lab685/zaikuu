@@ -30,13 +30,11 @@ export const compressAndUploadImage = async (
     const filename = `${folderName || user.user_id}/${Date.now()}.jpg`;
     console.log("Generated filename:", filename);
 
-    // Create a FormData object
-    const formData = new FormData();
-    formData.append("file", {
-      uri: compressedImage.uri,
-      type: "image/jpeg",
-      name: filename,
-    } as any);
+    const fileResponse = await fetch(compressedImage.uri);
+    if (!fileResponse.ok) {
+      throw new Error("Failed to read compressed image");
+    }
+    const arrayBuffer = await fileResponse.arrayBuffer();
 
     // Upload to Supabase Storage with retry logic
     // let uploadError = null;
@@ -48,7 +46,7 @@ export const compressAndUploadImage = async (
       console.log(`Attempting upload (attempt 1)...`);
       const { data, error } = await supabase.storage
         .from(bucket)
-        .upload(filename, formData, {
+        .upload(filename, arrayBuffer, {
           contentType: "image/jpeg",
           upsert: true,
         });

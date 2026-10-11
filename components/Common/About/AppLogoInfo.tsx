@@ -3,18 +3,28 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Image, View } from "react-native";
+
+function formatOtaInfo(): string {
+  if (Updates.isEmbeddedLaunch || !Updates.updateId) {
+    return "Embedded build (no OTA)";
+  }
+  const parts = [
+    `OTA: ${Updates.updateId.slice(0, 8)}`,
+    Updates.channel ?? "?",
+  ];
+  if (Updates.createdAt) {
+    parts.push(Updates.createdAt.toISOString().slice(0, 16).replace("T", " "));
+  }
+  return parts.join(" · ");
+}
 
 export function AppLogoInfo() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
-  const [updateId, setUpdateId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setUpdateId(Updates.updateId ?? null);
-  }, []);
+  const otaInfo = formatOtaInfo();
 
   return (
     <View className="px-4 py-8 items-center">
@@ -38,9 +48,7 @@ export function AppLogoInfo() {
       <ThemedText className="text-sm opacity-60">
         Version {Constants.expoConfig?.version ?? "unknown"}
       </ThemedText>
-      <ThemedText className="text-xs opacity-50 mt-1">
-        {updateId ? `OTA: ${updateId.slice(0, 8)}...` : "No OTA update applied"}
-      </ThemedText>
+      <ThemedText className="text-xs opacity-50 mt-1">{otaInfo}</ThemedText>
     </View>
   );
 }

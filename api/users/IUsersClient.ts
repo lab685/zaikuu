@@ -22,7 +22,6 @@ export interface IUsersClient {
     userId: string,
     updates: UpdateProfileRequest
   ) => Promise<Profile>;
-  uploadProfileImage: (userId: string, file: File) => Promise<string>;
   deleteProfileImage: (userId: string) => Promise<void>;
   getDeliveryAddresses: (userId: string) => Promise<DeliveryAddress[]>;
   createDeliveryAddress: (

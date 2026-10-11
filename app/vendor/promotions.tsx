@@ -16,8 +16,9 @@ import { useStoreByUser } from "@/hooks/useStores";
 import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import { ProductSelectorModalComponent } from "@/components/ProductSelectorModal";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -28,9 +29,273 @@ import {
   Switch,
   TextInput,
   TouchableOpacity,
+  View,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+function DatePickerField({
+  label,
+  value,
+  onOpen,
+}: {
+  label: string;
+  value: string;
+  onOpen: () => void;
+}) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+  const display = value
+    ? `${value.slice(8, 10)} ${MONTHS[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}${value.length > 10 ? ` ${value.slice(11, 16)}` : ""}`
+    : "";
+  return (
+    <View className="flex-1">
+      <ThemedText className="text-sm font-medium mb-2">{label}</ThemedText>
+      <Pressable
+        onPress={onOpen}
+        className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 bg-white dark:bg-gray-800"
+      >
+        <ThemedText style={{ color: display ? colors.text : colors.textSecondary }}>
+          {display || "Select date & time"}
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+}
+
+function DatePickerModal({
+  visible,
+  initialDate,
+  onConfirm,
+  onClose,
+  title,
+}: {
+  visible: boolean;
+  initialDate: string;
+  onConfirm: (date: string) => void;
+  onClose: () => void;
+  title: string;
+}) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+
+  // State for date and time selection
+  const [year, setYear] = useState(() => (initialDate ? parseInt(initialDate.slice(0, 4)) : new Date().getFullYear()));
+  const [month, setMonth] = useState(() => (initialDate ? parseInt(initialDate.slice(5, 7)) - 1 : new Date().getMonth()));
+  const [day, setDay] = useState(() => (initialDate ? parseInt(initialDate.slice(8, 10)) : new Date().getDate()));
+  const [hour, setHour] = useState(() => new Date().getHours());
+  const [minute, setMinute] = useState(() => new Date().getMinutes());
+
+  const today = new Date();
+  const todayY = today.getFullYear();
+  const todayM = today.getMonth();
+  const todayD = today.getDate();
+  const todayH = today.getHours();
+  const todayMins = today.getMinutes();
+
+  // Past date check
+  const isPastDate = (y: number, m: number, d: number) =>
+    y < todayY || (y === todayY && m < todayM) || (y === todayY && m === todayM && d < todayD);
+
+  // Past time check (when same day is selected)
+  const isPastTime = (h: number, m: number) =>
+    h < todayH || (h === todayH && m < todayMins);
+
+  // Years array (7 years back and forward)
+  const years = useMemo(() => {
+    const curr = new Date().getFullYear();
+    return Array.from({ length: 7 }, (_, i) => curr - 1 + i);
+  }, []);
+
+  // Days in month
+  const daysInMonth = useMemo(
+    () => new Date(year, month + 1, 0).getDate(),
+    [year, month]
+  );
+
+  // Days array
+  const days = useMemo(
+    () => Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    [daysInMonth]
+  );
+
+  // Hours: 12-hour format, filter past hours if today is selected
+  const hours = useMemo(() => {
+    const hours12 = Array.from({ length: 12 }, (_, i) => i); // 0-11
+    if (month === todayM && year === todayY) {
+      return hours12.filter(h => !isPastTime(h, minute));
+    }
+    return hours12;
+  }, [month, year, minute]);
+
+  // Minutes 0-59
+  const minutes = useMemo(() => Array.from({ length: 60 }, (_, i) => i), []);
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent>
+      <Pressable
+        style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" }}
+        onPress={onClose}
+      >
+        <View
+          onStartShouldSetResponder={() => true}
+          style={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, backgroundColor: colors.surface }}
+        >
+          <View className="flex-row justify-between items-center mb-4">
+            <ThemedText type="subtitle">{title}</ThemedText>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View className="flex-row gap-3 mb-4" style={{ height: 180 }}>
+            <View className="flex-1">
+              <ThemedText className="text-xs opacity-60 mb-1">Year</ThemedText>
+              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
+                {years.map((y) => (
+                  <TouchableOpacity
+                    key={y}
+                    onPress={() => setYear(y)}
+                    className="py-2 items-center"
+                    style={{
+                      backgroundColor: y === year ? colors.primary : "transparent",
+                    }}
+                  >
+                    <ThemedText
+                      style={{ color: y === year ? "#fff" : colors.text }}
+                    >
+                      {y}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+            <View className="flex-1">
+              <ThemedText className="text-xs opacity-60 mb-1">Month</ThemedText>
+              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
+                {MONTHS.map((m, i) => (
+                  <TouchableOpacity
+                    key={m}
+                    onPress={() => setMonth(i)}
+                    className="py-2 items-center"
+                    style={{
+                      backgroundColor: i === month ? colors.primary : "transparent",
+                    }}
+                  >
+                    <ThemedText
+                      style={{ color: i === month ? "#fff" : colors.text }}
+                    >
+                      {m}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+            <View className="flex-1">
+              <ThemedText className="text-xs opacity-60 mb-1">Day</ThemedText>
+              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
+                {days.map((d) => {
+                  const past = isPastDate(year, month, d);
+                  return (
+                    <TouchableOpacity
+                      key={d}
+                      onPress={() => !past && setDay(d)}
+                      disabled={past}
+                      className="py-2 items-center"
+                      style={{
+                        backgroundColor: d === day && !past ? colors.primary : "transparent",
+                        opacity: past ? 0.3 : 1,
+                      }}
+                    >
+                      <ThemedText
+                        style={{
+                          color: d === day && !past ? "#fff" : colors.text,
+                        }}
+                      >
+                        {d}
+                      </ThemedText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+
+          <View className="flex-row gap-3 mb-4" style={{ height: 120 }}>
+            <View className="flex-1">
+              <ThemedText className="text-xs opacity-60 mb-1">Hour</ThemedText>
+              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
+                {hours.map((h) => {
+                  const displayH = h === 0 ? 12 : h; // 12-hour format: 0→12, 1→1, etc.
+                  return (
+                    <TouchableOpacity
+                      key={h}
+                      onPress={() => setHour(h)}
+                      className="py-1.5 items-center"
+                      style={{
+                        backgroundColor: h === hour ? colors.primary : "transparent",
+                      }}
+                    >
+                      <ThemedText
+                        className="text-sm"
+                        style={{ color: h === hour ? "#fff" : colors.text }}
+                      >
+                        {String(displayH).padStart(2, "0")}
+                      </ThemedText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+            <View className="flex-1">
+              <ThemedText className="text-xs opacity-60 mb-1">Minute</ThemedText>
+              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
+                {minutes.map((m) => (
+                  <TouchableOpacity
+                    key={m}
+                    onPress={() => setMinute(m)}
+                    className="py-1.5 items-center"
+                    style={{
+                      backgroundColor: m === minute ? colors.primary : "transparent",
+                    }}
+                  >
+                    <ThemedText
+                      className="text-sm"
+                      style={{ color: m === minute ? "#fff" : colors.text }}
+                    >
+                      {String(m).padStart(2, "0")}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={() => {
+              const mm = String(month + 1).padStart(2, "0");
+              const dd = String(day).padStart(2, "0");
+              const hh = String(hour % 12 || 12).padStart(2, "0"); // 12-hour format
+              const mi = String(minute).padStart(2, "0");
+              // Format: YYYY-MM-DDThh:mm (ISO string) or custom format
+              onConfirm(`${year}-${mm}-${dd}T${hh}:${mi}:00`);
+              onClose();
+            }}
+            className="py-3 rounded-lg items-center"
+            style={{ backgroundColor: colors.primary }}
+          >
+            <ThemedText className="text-white font-semibold">Confirm Date</ThemedText>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
 
 export default function PromotionsScreen() {
   const colorScheme = useColorScheme();
@@ -60,6 +325,16 @@ export default function PromotionsScreen() {
     start_date: "",
     end_date: "",
   });
+
+  const [datePickerField, setDatePickerField] = useState<
+    "start_date" | "end_date" | null
+  >(null);
+  const [showProductSelector, setShowProductSelector] = useState(false);
+
+  const selectedProduct = useMemo(
+    () => products?.find((p) => p.id === formData.product_id),
+    [products, formData.product_id]
+  );
 
   const resetForm = () => {
     setFormData({
@@ -108,7 +383,7 @@ export default function PromotionsScreen() {
       showSuccessToast("Success", "Deal created successfully");
       setShowCreateModal(false);
       resetForm();
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to create deal");
     }
   };
@@ -130,7 +405,7 @@ export default function PromotionsScreen() {
       showSuccessToast("Success", "Deal updated successfully");
       setShowCreateModal(false);
       resetForm();
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to update deal");
     }
   };
@@ -148,7 +423,7 @@ export default function PromotionsScreen() {
               storeId: store!.id,
             });
             showSuccessToast("Success", "Deal deleted successfully");
-          } catch (error) {
+          } catch {
             showErrorToast("Error", "Failed to delete deal");
           }
         },
@@ -166,7 +441,7 @@ export default function PromotionsScreen() {
         "Success",
         `Deal ${!currentStatus ? "activated" : "deactivated"} successfully`
       );
-    } catch (error) {
+    } catch {
       showErrorToast("Error", "Failed to update deal status");
     }
   };
@@ -206,17 +481,21 @@ export default function PromotionsScreen() {
         <Ionicons
           name="storefront-outline"
           size={64}
-          className="text-gray-400 dark:text-gray-500 mb-4"
+          color={colors.textSecondary}
+          style={{ opacity: 0.4 }}
+          className="mb-4"
         />
         <ThemedText className="text-lg font-semibold mb-2 text-center">
           Store Setup Required
         </ThemedText>
         <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
+        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           Please complete your store setup first before creating promotions.
         </ThemedText>
         <TouchableOpacity
           onPress={() => router.push("/vendor/store-info")}
-          className="bg-orange-500 px-6 py-3 rounded-lg"
+          className="px-6 py-3 rounded-lg"
+          style={{ backgroundColor: colors.primary }}
           activeOpacity={0.8}
         >
           <ThemedText className="text-white font-semibold text-center">
@@ -230,80 +509,115 @@ export default function PromotionsScreen() {
   return (
     <ThemedView className="flex-1">
       <ScrollView className="flex-1 p-4">
+        <View className="mb-4 rounded-lg border border-yellow-400 bg-yellow-100 px-4 py-3 dark:bg-yellow-900/30">
+          <ThemedText className="text-center font-semibold text-yellow-800 dark:text-yellow-200">
+            This feature is currently in development
+          </ThemedText>
+        </View>
+
         {/* Stats Cards */}
         {dealStats && (
-          <ThemedView className="flex-row gap-x-3 mb-6">
-            <ThemedView className="flex-1 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-              <ThemedText className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+          <View className="flex-row gap-x-3 mb-6">
+            <View
+              className="flex-1 p-4 rounded-lg"
+              style={{ backgroundColor: colors.primary + "15" }}
+            >
+              <ThemedText
+                className="text-2xl font-bold"
+                style={{ color: colors.primary }}
+              >
                 {dealStats.active_deals}
               </ThemedText>
-              <ThemedText className="text-blue-800 dark:text-blue-200 text-sm">
+              <ThemedText className="text-sm opacity-70">
                 Active Deals
               </ThemedText>
-            </ThemedView>
-            <ThemedView className="flex-1 bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-              <ThemedText className="text-2xl font-bold text-green-600 dark:text-green-400">
+            </View>
+            <View
+              className="flex-1 p-4 rounded-lg"
+              style={{ backgroundColor: colors.success + "15" }}
+            >
+              <ThemedText
+                className="text-2xl font-bold"
+                style={{ color: colors.success }}
+              >
                 {formatPrice(dealStats.total_savings_offered)}
               </ThemedText>
-              <ThemedText className="text-green-800 dark:text-green-200 text-sm">
+              <ThemedText className="text-sm opacity-70">
                 Total Savings
               </ThemedText>
-            </ThemedView>
-          </ThemedView>
+            </View>
+          </View>
         )}
 
         {/* Header */}
-        <ThemedView className="flex-row justify-between items-center mb-6">
-          <ThemedView>
+        <View className="flex-row justify-between items-center mb-6">
+          <View>
             <ThemedText className="text-xl font-bold">
               Promotions & Deals
             </ThemedText>
             <ThemedText className="text-gray-600 dark:text-gray-400">
               Create special offers for students
             </ThemedText>
-          </ThemedView>
+          </View>
           <Pressable
             onPress={() => setShowCreateModal(true)}
-            className="bg-blue-500 px-4 py-2 rounded-lg flex-row items-center"
+            className="px-4 py-2 rounded-lg flex-row items-center"
+            style={{ backgroundColor: colors.primary }}
           >
             <Ionicons name="add" size={20} color="white" />
             <ThemedText className="text-white font-semibold ml-1">
               New Deal
             </ThemedText>
           </Pressable>
-        </ThemedView>
+        </View>
 
         {/* Deals List */}
         {dealsLoading ? (
-          <ThemedView className="flex-1 justify-center items-center">
+          <View className="flex-1 justify-center items-center">
             <ActivityIndicator size="large" />
             <ThemedText className="mt-4">Loading deals...</ThemedText>
-          </ThemedView>
+          </View>
         ) : deals && deals.length > 0 ? (
-          <ThemedView className="gap-y-4">
+          <View className="gap-y-4">
             {deals.map((deal) => (
-              <ThemedView
+              <View
                 key={deal.id}
-                className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4"
+                className="rounded-lg p-4 border border-gray-200 dark:border-gray-700"
+                style={{ backgroundColor: colors.surface }}
               >
-                <ThemedView className="flex-row items-start gap-x-3">
-                  {deal.product.product_images?.[0] && (
+                <View className="flex-row items-start gap-x-3">
+                  {deal.product.product_images?.[0] ? (
                     <Image
                       source={{ uri: deal.product.product_images[0] }}
-                      className="w-16 h-16 rounded-lg"
+                      style={{ width: 64, height: 64, borderRadius: 8 }}
                       resizeMode="cover"
                     />
+                  ) : (
+                    <View
+                      className="items-center justify-center rounded-lg"
+                      style={{
+                        width: 64,
+                        height: 64,
+                        backgroundColor: colors.border,
+                      }}
+                    >
+                      <Ionicons
+                        name="image-outline"
+                        size={24}
+                        color={colors.textSecondary}
+                      />
+                    </View>
                   )}
-                  <ThemedView className="flex-1">
-                    <ThemedView className="flex-row justify-between items-start mb-2">
-                      <ThemedView className="flex-1">
+                  <View className="flex-1">
+                    <View className="flex-row justify-between items-start mb-2">
+                      <View className="flex-1">
                         <ThemedText className="font-semibold text-lg">
                           {deal.deal_title}
                         </ThemedText>
                         <ThemedText className="text-gray-600 dark:text-gray-400 text-sm">
                           {deal.product.name}
                         </ThemedText>
-                      </ThemedView>
+                      </View>
                       <Switch
                         value={deal.is_active}
                         onValueChange={() =>
@@ -311,23 +625,32 @@ export default function PromotionsScreen() {
                         }
                         disabled={toggleDealMutation.isPending}
                       />
-                    </ThemedView>
+                    </View>
 
-                    <ThemedView className="flex-row items-center gap-x-4 mb-2">
-                      <ThemedView className="flex-row items-center">
-                        <ThemedText className="text-lg font-bold text-green-600 dark:text-green-400">
+                    <View className="flex-row items-center gap-x-4 mb-2">
+                      <View className="flex-row items-center">
+                        <ThemedText
+                          className="text-lg font-bold"
+                          style={{ color: colors.success }}
+                        >
                           {formatPrice(deal.special_price)}
                         </ThemedText>
                         <ThemedText className="text-gray-500 line-through ml-2">
                           {formatPrice(deal.original_price)}
                         </ThemedText>
-                      </ThemedView>
-                      <ThemedView className="bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded">
-                        <ThemedText className="text-red-600 dark:text-red-400 text-xs font-semibold">
+                      </View>
+                      <View
+                        className="px-2 py-1 rounded"
+                        style={{ backgroundColor: colors.error + "20" }}
+                      >
+                        <ThemedText
+                          className="text-xs font-semibold"
+                          style={{ color: colors.error }}
+                        >
                           {deal.discount_percentage}% OFF
                         </ThemedText>
-                      </ThemedView>
-                    </ThemedView>
+                      </View>
+                    </View>
 
                     {deal.deal_description && (
                       <ThemedText className="text-gray-600 dark:text-gray-400 text-sm mb-2">
@@ -340,45 +663,50 @@ export default function PromotionsScreen() {
                       {formatDate(deal.end_date)}
                     </ThemedText>
 
-                    <ThemedView className="flex-row gap-x-2">
+                    <View className="flex-row gap-x-2">
                       <Pressable
                         onPress={() => openEditModal(deal)}
-                        className="bg-blue-100 dark:bg-blue-900/30 px-3 py-1 rounded-lg flex-row items-center"
+                        className="px-3 py-1 rounded-lg flex-row items-center"
+                        style={{ backgroundColor: colors.primary + "15" }}
                       >
                         <Ionicons
                           name="pencil"
                           size={14}
-                          className="text-blue-600 dark:text-blue-400"
+                          color={colors.primary}
                         />
-                        <ThemedText className="text-blue-600 dark:text-blue-400 text-sm ml-1">
+                        <ThemedText
+                          className="text-sm ml-1"
+                          style={{ color: colors.primary }}
+                        >
                           Edit
                         </ThemedText>
                       </Pressable>
                       <Pressable
                         onPress={() => handleDeleteDeal(deal.id)}
-                        className="bg-red-100 dark:bg-red-900/30 px-3 py-1 rounded-lg flex-row items-center"
+                        className="px-3 py-1 rounded-lg flex-row items-center"
+                        style={{ backgroundColor: colors.error + "15" }}
                       >
-                        <Ionicons
-                          name="trash"
-                          size={14}
-                          className="text-red-600 dark:text-red-400"
-                        />
-                        <ThemedText className="text-red-600 dark:text-red-400 text-sm ml-1">
+                        <Ionicons name="trash" size={14} color={colors.error} />
+                        <ThemedText
+                          className="text-sm ml-1"
+                          style={{ color: colors.error }}
+                        >
                           Delete
                         </ThemedText>
                       </Pressable>
-                    </ThemedView>
-                  </ThemedView>
-                </ThemedView>
-              </ThemedView>
+                    </View>
+                  </View>
+                </View>
+              </View>
             ))}
-          </ThemedView>
+          </View>
         ) : (
-          <ThemedView className="flex-1 justify-center items-center py-12">
+          <View className="flex-1 justify-center items-center py-12">
             <Ionicons
               name="pricetag-outline"
               size={64}
-              className="text-gray-400 dark:text-gray-500 mb-4"
+              color={colors.textSecondary}
+              style={{ opacity: 0.4 }}
             />
             <ThemedText className="text-lg font-semibold mb-2">
               No Deals Created Yet
@@ -388,13 +716,14 @@ export default function PromotionsScreen() {
             </ThemedText>
             <Pressable
               onPress={() => setShowCreateModal(true)}
-              className="bg-blue-500 px-6 py-3 rounded-lg"
+              className="px-6 py-3 rounded-lg"
+              style={{ backgroundColor: colors.primary }}
             >
               <ThemedText className="text-white font-semibold">
                 Create Your First Deal
               </ThemedText>
             </Pressable>
-          </ThemedView>
+          </View>
         )}
       </ScrollView>
 
@@ -411,8 +740,8 @@ export default function PromotionsScreen() {
           style={{ backgroundColor: colors.background }}
         >
           <KeyboardAvoidingView className="flex-1" behavior="padding">
-            <ThemedView className="flex-1 p-4">
-              <ThemedView className="flex-row justify-between items-center mb-6">
+            <View className="flex-1 p-4">
+              <View className="flex-row justify-between items-center mb-6">
                 <ThemedText className="text-xl font-bold">
                   {editingDeal ? "Edit Deal" : "Create New Deal"}
                 </ThemedText>
@@ -422,49 +751,71 @@ export default function PromotionsScreen() {
                     resetForm();
                   }}
                 >
-                  <Ionicons name="close" size={24} />
+                  <Ionicons name="close" size={24} color={colors.text} />
                 </Pressable>
-              </ThemedView>
+              </View>
 
               <ScrollView className="flex-1">
                 {/* Product Selection */}
-                <ThemedView className="mb-4">
+                <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
                     Select Product *
                   </ThemedText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {products?.map((product) => (
-                      <Pressable
-                        key={product.id}
-                        onPress={() =>
-                          setFormData({ ...formData, product_id: product.id })
-                        }
-                        className={`mr-3 p-3 rounded-lg border-2 ${
-                          formData.product_id === product.id
-                            ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                            : "border-gray-300 dark:border-gray-600"
-                        }`}
-                      >
-                        {product.product_images?.[0] && (
+                  <Pressable
+                    onPress={() => setShowProductSelector(true)}
+                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 bg-white dark:bg-gray-800 flex-row items-center"
+                  >
+                    {selectedProduct ? (
+                      <>
+                        {selectedProduct.product_images?.[0] ? (
                           <Image
-                            source={{ uri: product.product_images[0] }}
-                            className="w-16 h-16 rounded-lg mb-2"
+                            source={{ uri: selectedProduct.product_images[0] }}
+                            style={{ width: 40, height: 40, borderRadius: 8 }}
                             resizeMode="cover"
                           />
+                        ) : (
+                          <View
+                            className="items-center justify-center rounded-lg mr-3"
+                            style={{
+                              width: 40,
+                              height: 40,
+                              backgroundColor: colors.border,
+                            }}
+                          >
+                            <Ionicons
+                              name="image-outline"
+                              size={18}
+                              color={colors.textSecondary}
+                            />
+                          </View>
                         )}
-                        <ThemedText className="text-sm font-medium text-center">
-                          {product.name}
-                        </ThemedText>
-                        <ThemedText className="text-xs text-gray-500 text-center">
-                          {formatPrice(product.price)}
-                        </ThemedText>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                </ThemedView>
+                        <View className="flex-1 ml-3">
+                          <ThemedText className="font-medium">
+                            {selectedProduct.name}
+                          </ThemedText>
+                          <ThemedText className="text-sm opacity-60">
+                            ₹{selectedProduct.price}
+                          </ThemedText>
+                        </View>
+                      </>
+                    ) : (
+                      <ThemedText
+                        className="flex-1"
+                        style={{ color: colors.textSecondary }}
+                      >
+                        Tap to select a product
+                      </ThemedText>
+                    )}
+                    <Ionicons
+                      name="chevron-forward"
+                      size={20}
+                      color={colors.textSecondary}
+                    />
+                  </Pressable>
+                </View>
 
                 {/* Deal Title */}
-                <ThemedView className="mb-4">
+                <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
                     Deal Title *
                   </ThemedText>
@@ -476,10 +827,10 @@ export default function PromotionsScreen() {
                     placeholder="e.g., Student Special - 20% Off"
                     className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
                   />
-                </ThemedView>
+                </View>
 
                 {/* Deal Description */}
-                <ThemedView className="mb-4">
+                <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
                     Description
                   </ThemedText>
@@ -493,10 +844,10 @@ export default function PromotionsScreen() {
                     numberOfLines={3}
                     className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
                   />
-                </ThemedView>
+                </View>
 
                 {/* Special Price */}
-                <ThemedView className="mb-4">
+                <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
                     Special Price *
                   </ThemedText>
@@ -520,58 +871,44 @@ export default function PromotionsScreen() {
                     keyboardType="numeric"
                     className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
                   />
-                </ThemedView>
+                </View>
 
                 {/* Date Range */}
-                <ThemedView className="flex-row gap-x-3 mb-6">
-                  <ThemedView className="flex-1">
-                    <ThemedText className="text-sm font-medium mb-2">
-                      Start Date
-                    </ThemedText>
-                    <TextInput
-                      value={formData.start_date}
-                      onChangeText={(text) =>
-                        setFormData({ ...formData, start_date: text })
-                      }
-                      placeholder="YYYY-MM-DD"
-                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-                    />
-                  </ThemedView>
-                  <ThemedView className="flex-1">
-                    <ThemedText className="text-sm font-medium mb-2">
-                      End Date
-                    </ThemedText>
-                    <TextInput
-                      value={formData.end_date}
-                      onChangeText={(text) =>
-                        setFormData({ ...formData, end_date: text })
-                      }
-                      placeholder="YYYY-MM-DD"
-                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-                    />
-                  </ThemedView>
-                </ThemedView>
+                <View className="flex-row gap-x-3 mb-6">
+                  <DatePickerField
+                    label="Start Date"
+                    value={formData.start_date}
+                    onOpen={() => setDatePickerField("start_date")}
+                  />
+                  <DatePickerField
+                    label="End Date"
+                    value={formData.end_date}
+                    onOpen={() => setDatePickerField("end_date")}
+                  />
+                </View>
               </ScrollView>
 
               {/* Action Buttons */}
-              <ThemedView className="flex-row gap-x-3 mt-4">
+              <View className="flex-row gap-x-3 mt-4">
                 <Pressable
                   onPress={() => {
                     setShowCreateModal(false);
                     resetForm();
                   }}
-                  className="flex-1 bg-gray-500 py-3 rounded-lg"
+                  className="flex-1 py-3 rounded-lg"
+                  style={{ backgroundColor: colors.border }}
                 >
-                  <ThemedText className="text-white font-semibold text-center">
+                  <ThemedText className="font-semibold text-center">
                     Cancel
                   </ThemedText>
                 </Pressable>
                 <Pressable
                   onPress={editingDeal ? handleUpdateDeal : handleCreateDeal}
-                  className="flex-1 bg-blue-500 py-3 rounded-lg"
+                  className="flex-1 py-3 rounded-lg"
                   disabled={
                     createDealMutation.isPending || updateDealMutation.isPending
                   }
+                  style={{ backgroundColor: colors.primary }}
                 >
                   {createDealMutation.isPending ||
                   updateDealMutation.isPending ? (
@@ -582,11 +919,42 @@ export default function PromotionsScreen() {
                     </ThemedText>
                   )}
                 </Pressable>
-              </ThemedView>
-            </ThemedView>
+              </View>
+            </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
+
+      <DatePickerModal
+        visible={datePickerField !== null}
+        initialDate={
+          datePickerField === "start_date"
+            ? formData.start_date
+            : formData.end_date
+        }
+        onConfirm={(date) => {
+          if (datePickerField) {
+            setFormData({ ...formData, [datePickerField]: date });
+          }
+          setDatePickerField(null);
+        }}
+        onClose={() => setDatePickerField(null)}
+        title={
+          datePickerField === "start_date"
+            ? "Select Start Date"
+            : "Select End Date"
+        }
+      />
+
+      <ProductSelectorModalComponent
+        visible={showProductSelector}
+        products={products ?? []}
+        selectedId={formData.product_id}
+        onSelect={(product) =>
+          setFormData({ ...formData, product_id: product.id })
+        }
+        onClose={() => setShowProductSelector(false)}
+      />
     </ThemedView>
   );
 }

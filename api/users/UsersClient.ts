@@ -72,26 +72,6 @@ export class UsersClient implements IUsersClient {
   }
 
   /**
-   * Upload profile image
-   */
-  async uploadProfileImage(userId: string, file: File): Promise<string> {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${userId}/profile.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(STORAGE_BUCKETS.USER_PROFILES)
-      .upload(fileName, file, { upsert: true });
-
-    if (uploadError) throw uploadError;
-
-    const { data } = supabase.storage
-      .from(STORAGE_BUCKETS.USER_PROFILES)
-      .getPublicUrl(fileName);
-
-    return data.publicUrl;
-  }
-
-  /**
    * Delete profile image
    */
   async deleteProfileImage(userId: string): Promise<void> {

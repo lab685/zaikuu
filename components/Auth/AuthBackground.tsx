@@ -19,7 +19,7 @@ export default function AuthBackground({ children }: AuthBackgroundProps) {
           ? [colors.background, "#2C2C2C", colors.card]
           : [colors.primary, colors.secondary, colors.accent]
       }
-      className="flex-1"
+      style={{ flex: 1 }}
     >
       <ThemedView className="flex-1 bg-transparent">{children}</ThemedView>
     </LinearGradient>

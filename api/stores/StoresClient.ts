@@ -233,48 +233,6 @@ export class StoresClient {
   }
 
   /**
-   * Upload store images
-   */
-  async uploadStoreImages(storeId: string, files: File[]): Promise<string[]> {
-    const uploadPromises = files.map(async (file, index) => {
-      const fileExt = file.type?.split("/")[1] || "jpg";
-      const fileName = `${storeId}/image_${Date.now()}_${index}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("store-images")
-        .upload(fileName, file);
-
-      if (uploadError) {
-        throw new Error(uploadError.message);
-      }
-
-      const { data } = supabase.storage
-        .from("store-images")
-        .getPublicUrl(fileName);
-
-      return data.publicUrl;
-    });
-
-    const imageUrls = await Promise.all(uploadPromises);
-
-    // Update store with new images
-    const { data: store } = await supabase
-      .from("stores")
-      .select("store_images")
-      .eq("id", storeId)
-      .single();
-
-    const updatedImages = [...(store?.store_images || []), ...imageUrls];
-
-    await supabase
-      .from("stores")
-      .update({ store_images: updatedImages })
-      .eq("id", storeId);
-
-    return imageUrls;
-  }
-
-  /**
    * Delete store image
    */
   async deleteStoreImage(storeId: string, imageUrl: string): Promise<void> {

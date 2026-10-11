@@ -127,7 +127,7 @@ export default function RegisterScreen() {
             subtitle="Create your account to get started"
           />
 
-          <LoginForm>
+          <LoginForm title="Sign Up">
             <FormInput
               control={control}
               name="name"

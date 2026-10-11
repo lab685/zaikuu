@@ -58,19 +58,6 @@ export function useUpdateProfile() {
   });
 }
 
-export function useUploadProfileImage() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ userId, file }: { userId: string; file: File }) =>
-      usersClient.uploadProfileImage(userId, file),
-    onSuccess: (imageUrl, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["users", variables.userId] });
-      queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
-    },
-  });
-}
-
 export function useDeliveryAddresses(userId: string | undefined | null) {
   return useQuery({
     queryKey: ["users", userId, "addresses"],

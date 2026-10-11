@@ -12,7 +12,7 @@ import { OptimizedImage } from "@/utils/imageOptimizer";
 import { showSuccessToast } from "@/utils/toastUtils";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -31,16 +31,24 @@ export default function VendorProfile() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
   const handleLogout = async () => {
+    if (isSigningOut) return;
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
         style: "destructive",
         onPress: async () => {
-          await logout();
-          showSuccessToast("Success", "Logged out successfully!");
-          router.replace("/auth/login");
+          setIsSigningOut(true);
+          try {
+            await logout();
+            showSuccessToast("Success", "Logged out successfully!");
+            router.replace("/auth/login");
+          } finally {
+            setIsSigningOut(false);
+          }
         },
       },
     ]);
@@ -276,11 +284,12 @@ export default function VendorProfile() {
 
                 <TouchableOpacity
                   onPress={handleLogout}
+                  disabled={isSigningOut}
                   className="bg-red-500 px-8 py-3 rounded-2xl"
                   activeOpacity={0.8}
                 >
                   <ThemedText className="text-white font-semibold">
-                    Sign Out
+                    {isSigningOut ? "Signing Out..." : "Sign Out"}
                   </ThemedText>
                 </TouchableOpacity>
               </View>

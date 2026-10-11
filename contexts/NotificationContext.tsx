@@ -88,7 +88,7 @@ export function NotificationProvider({
       <View
         style={{
           position: "absolute",
-          top: 0,
+          top: 80,
           left: 0,
           right: 0,
           zIndex: 1000,

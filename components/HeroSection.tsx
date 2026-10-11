@@ -23,7 +23,7 @@ export function HeroSection({ onExplorePress }: HeroSectionProps) {
           colors={["#FF6B35", "#FF8A65", "#FFB74D"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          className="p-6"
+          style={{ padding: 24 }}
         >
           <View
             className="flex-row items-center justify-between"

@@ -292,10 +292,7 @@ export default function ProductDetailScreen() {
 
   const totalPrice = ((finalPrice ?? 0) + customizationTotal) * quantity;
 
-  const productImages =
-    productData.product_images && productData.product_images.length > 0
-      ? productData.product_images
-      : ["https://picsum.photos/600/400?random=1"];
+  const productImages = productData.product_images && productData.product_images.length > 0 ? productData.product_images : [];
 
   const hasRating =
     typeof productData.average_rating === "number" &&

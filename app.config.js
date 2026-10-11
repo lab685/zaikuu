@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
     ...config,
     name: "ZaiKuu",
     slug: "zaikuu",
-    version: "1.0.2",
+    version: "1.0.3",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "com.zaikuu.app",
@@ -39,14 +39,13 @@ module.exports = ({ config }) => {
     // ---- EAS UPDATE CONFIGURATION END ----
     ios: {
       supportsTablet: true,
-      bundleIdentifier: "com.deepanshu_pargain.zaikuu",
+      bundleIdentifier: "com.deepanshu-pargain.zaikuu",
     },
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
         backgroundColor: "#f9f6f1",
       },
-      edgeToEdgeEnabled: true,
       package: "com.deepanshu_pargain.zaikuu",
       googleServicesFile,
     },
@@ -60,6 +59,8 @@ module.exports = ({ config }) => {
       "expo-web-browser",
       "expo-font",
       "expo-notifications",
+      "expo-image",
+      "expo-status-bar",
       [
         "expo-splash-screen",
         {

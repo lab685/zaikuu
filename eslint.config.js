@@ -16,6 +16,20 @@ module.exports = defineConfig([
           trailingComma: "es5",
         },
       ],
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/static-components": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/purity": "warn",
+    },
+  },
+  {
+    files: ["app.config.js"],
+    languageOptions: {
+      globals: {
+        __dirname: "readonly",
+        __filename: "readonly",
+      },
     },
   },
 ]);
