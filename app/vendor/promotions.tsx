@@ -23,7 +23,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -32,6 +31,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const MONTHS = [
@@ -488,6 +488,7 @@ export default function PromotionsScreen() {
         <ThemedText className="text-lg font-semibold mb-2 text-center">
           Store Setup Required
         </ThemedText>
+        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
         <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           Please complete your store setup first before creating promotions.
         </ThemedText>
