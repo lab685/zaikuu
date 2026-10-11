@@ -489,7 +489,6 @@ export default function PromotionsScreen() {
           Store Setup Required
         </ThemedText>
         <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
-        <ThemedText className="text-gray-600 dark:text-gray-400 text-center mb-6">
           Please complete your store setup first before creating promotions.
         </ThemedText>
         <TouchableOpacity

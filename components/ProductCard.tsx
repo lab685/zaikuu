@@ -10,6 +10,7 @@ import { Product, ProductWithStore } from "@/models/productsModels";
 import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -144,35 +145,43 @@ export function ProductCard({
             className="relative"
             onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
           >
-            <FlatList
-              ref={carouselRef}
-              data={images}
-              keyExtractor={(_, i) => `${product.id}-image-${i}`}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              scrollEnabled={images.length > 1}
-              onMomentumScrollEnd={(e) => {
-                if (cardWidth > 0) {
-                  setActiveImageIndex(
-                    Math.round(e.nativeEvent.contentOffset.x / cardWidth)
-                  );
-                }
-              }}
-              renderItem={({ item }) => (
-                <OptimizedImage
-                  source={{ uri: item }}
-                  style={{ width: cardWidth || "100%", height: 140 }}
-                  contentFit="cover"
-                  optimization={{
-                    width: 400,
-                    height: 300,
-                    quality: 0.8,
-                    format: "jpeg",
-                  }}
-                />
-              )}
-            />
+            {images.length === 0 ? (
+              <Image
+                source={require("@/assets/images/placeholder.png")}
+                style={{ width: cardWidth || "100%", height: 140 }}
+                contentFit="cover"
+              />
+            ) : (
+              <FlatList
+                ref={carouselRef}
+                data={images}
+                keyExtractor={(_, i) => `${product.id}-image-${i}`}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                scrollEnabled={images.length > 1}
+                onMomentumScrollEnd={(e) => {
+                  if (cardWidth > 0) {
+                    setActiveImageIndex(
+                      Math.round(e.nativeEvent.contentOffset.x / cardWidth)
+                    );
+                  }
+                }}
+                renderItem={({ item }) => (
+                  <OptimizedImage
+                    source={{ uri: item }}
+                    style={{ width: cardWidth || "100%", height: 140 }}
+                    contentFit="cover"
+                    optimization={{
+                      width: 400,
+                      height: 300,
+                      quality: 0.8,
+                      format: "jpeg",
+                    }}
+                  />
+                )}
+              />
+            )}
 
             {/* Carousel Dots */}
             {images.length > 1 && (

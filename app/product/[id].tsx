@@ -315,14 +315,22 @@ export default function ProductDetailScreen() {
               setCurrentImageIndex(Math.min(index, productImages.length - 1));
             }}
           >
-            {productImages.map((image, index) => (
+            {productImages.length === 0 ? (
               <Image
-                key={`${productData.id}-image-${index}`}
-                source={{ uri: image }}
+                source={require("@/assets/images/placeholder.png")}
                 style={{ width, height: height * 0.4 }}
                 contentFit="cover"
               />
-            ))}
+            ) : (
+              productImages.map((image, index) => (
+                <Image
+                  key={`${productData.id}-image-${index}`}
+                  source={{ uri: image }}
+                  style={{ width, height: height * 0.4 }}
+                  contentFit="cover"
+                />
+              ))
+            )}
           </ScrollView>
 
           {/* Back Button */}
