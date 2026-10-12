@@ -16,7 +16,7 @@ import {
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HelpScreen() {

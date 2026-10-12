@@ -16,7 +16,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 
 export default function OperatingHoursScreen() {
   const { data } = useCurrentUser();

@@ -21,7 +21,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const screenWidth = Dimensions.get("window").width;
@@ -167,7 +167,9 @@ export default function HomeScreen() {
             {/* Products Section */}
             <ThemedView className="px-4">
               <ThemedText type="title" className="mb-4">
-                {selectedCategory === null ? "All Products" : selectedCategory}
+                {selectedCategory === null
+                  ? "All Products"
+                  : getProductCategoryLabel(selectedCategory)}
               </ThemedText>
 
               {isLoading ? (

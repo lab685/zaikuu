@@ -17,7 +17,7 @@ import {
   Image,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ImagePickerSheet } from "./ImagePickerSheet";
 import { ProductCategoryEnum } from "@/models/enums";
