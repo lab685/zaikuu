@@ -247,7 +247,7 @@ export default function NotificationDetailScreen() {
     notification.data?.ticket_id;
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View

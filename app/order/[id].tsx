@@ -161,7 +161,7 @@ export default function OrderDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.tint} />
           <ThemedText className="mt-4">Loading order details...</ThemedText>
@@ -172,7 +172,7 @@ export default function OrderDetailScreen() {
 
   if (!order) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center p-4">
           <Ionicons
             name="document-text-outline"
@@ -201,7 +201,7 @@ export default function OrderDetailScreen() {
   const availableActions = getAvailableActions(order.order_status);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View

@@ -75,7 +75,7 @@ export default function EarningsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View

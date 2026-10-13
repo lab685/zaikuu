@@ -261,7 +261,7 @@ export default function OrderTrackingScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.primary} />
           <ThemedText className="mt-4 opacity-70">
@@ -274,7 +274,7 @@ export default function OrderTrackingScreen() {
 
   if (error || !orderDetails) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mb-4">
@@ -308,7 +308,7 @@ export default function OrderTrackingScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">

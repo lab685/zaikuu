@@ -13,7 +13,7 @@ export default function CartSignInPrompt() {
   const colors = Colors[colorScheme ?? "light"];
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1 justify-center items-center px-4">
         <Ionicons name="cart-outline" size={64} color={colors.text} />
         <ThemedText type="title" className="mt-4 mb-2 text-center">

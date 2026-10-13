@@ -227,7 +227,7 @@ export default function VendorProductDetail() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" />
         </ThemedView>
@@ -237,7 +237,7 @@ export default function VendorProductDetail() {
 
   if (!product) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center p-4">
           <Ionicons name="alert-circle-outline" size={64} color="#666" />
           <ThemedText className="text-xl font-semibold mt-4 mb-2">
@@ -277,7 +277,7 @@ export default function VendorProductDetail() {
     Boolean(product.customizations?.length);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">

@@ -24,6 +24,8 @@ import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 
 const AUTO_SLIDE_INTERVAL_MS = 3000;
+// Same max as the product detail page (no stock field in schema)
+const MAX_QUANTITY = 95;
 
 interface ProductCardProps {
   product: Product | ProductWithStore;
@@ -94,7 +96,8 @@ export function ProductCard({
   };
 
   const handleIncreaseQuantity = async () => {
-    if (!cartItemId || addToCartDisabled) return;
+    if (!cartItemId || addToCartDisabled || cartQuantity >= MAX_QUANTITY)
+      return;
 
     try {
       await updateCartItem.mutateAsync({
@@ -256,6 +259,7 @@ export function ProductCard({
             <View className="flex-row items-center justify-between">
               <ThemedText
                 type="defaultSemiBold"
+                className="flex-1"
                 style={{ color: colors.primary }}
                 numberOfLines={1}
               >
@@ -272,7 +276,7 @@ export function ProductCard({
                   >
                     <TouchableOpacity
                       onPress={handleDecreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
                       disabled={cartBusy}
                     >
@@ -284,14 +288,14 @@ export function ProductCard({
                       ) : (
                         <Ionicons
                           name="remove"
-                          size={16}
+                          size={14}
                           color={colors.primary}
                         />
                       )}
                     </TouchableOpacity>
 
                     <Text
-                      className="min-w-[18px] text-center text-sm font-semibold"
+                      className="min-w-[16px] text-center text-sm font-semibold"
                       style={{ color: colors.primary }}
                     >
                       {cartQuantity}
@@ -299,11 +303,11 @@ export function ProductCard({
 
                     <TouchableOpacity
                       onPress={handleIncreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
-                      disabled={cartBusy}
+                      disabled={cartBusy || cartQuantity >= MAX_QUANTITY}
                     >
-                      <Ionicons name="add" size={16} color={colors.primary} />
+                      <Ionicons name="add" size={14} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
                 ) : (

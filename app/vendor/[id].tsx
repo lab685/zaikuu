@@ -352,7 +352,7 @@ export default function VendorDetailScreen() {
   // Loading state
   if (isLoadingStore || isLoadingProducts) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="absolute top-4 left-4 z-10">
             <TouchableOpacity
@@ -376,7 +376,7 @@ export default function VendorDetailScreen() {
   // Error state
   if (storeError || productsError || !store) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="absolute top-4 left-4 z-10">
             <TouchableOpacity
@@ -412,7 +412,7 @@ export default function VendorDetailScreen() {
   const isOpen = store.is_open || false;
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <ScrollView ref={scrollViewRef} showsVerticalScrollIndicator={false}>
           {/* Header with Images */}

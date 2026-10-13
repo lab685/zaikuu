@@ -71,7 +71,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <AuthBackground>
           <AuthHeader
