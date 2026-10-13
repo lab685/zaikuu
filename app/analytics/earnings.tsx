@@ -367,9 +367,14 @@ function formatChartDay(date: string, showMonth: boolean): string {
 
 // Sales Tab Component
 function SalesTab({ sales, colors }: { sales: any; colors: any }) {
-  // Labels need the month once the chart spans more than a single week,
-  // otherwise repeating day-of-month numbers are ambiguous.
-  const showMonth = sales.daily_sales.length > 7;
+  // Bare day numbers stop being unique once the window runs past a week, so
+  // month/quarter/year labels need the month. Keyed off the period, NOT
+  // daily_sales.length: that array only holds days that actually had orders
+  // (groupSalesByDay never backfills), so a sparse quarter still has <= 7 bars
+  // and would never show the month.
+  // shortcut: if a "custom" range picker is ever offered on this screen,
+  // derive this from the first/last bar dates instead of the period string.
+  const showMonth = sales.period !== "today" && sales.period !== "week";
   // Guard against a zero/empty max so bar heights never become NaN.
   const maxRevenue = Math.max(
     ...sales.daily_sales.map((d: any) => d.revenue),
