@@ -26,6 +26,8 @@ export interface OrderItem {
   quantity: number;
   unit_price: number;
   item_total: number;
+  // Per-item customizations chosen by the student (e.g. "Large, Extra Cheese")
+  special_instructions?: string | null;
   created_at: string;
 }
 

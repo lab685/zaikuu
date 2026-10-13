@@ -306,6 +306,11 @@ export default function OrderDetailScreen() {
                   <ThemedText className="text-gray-600 dark:text-gray-400">
                     Qty: {item.quantity} × ₹{item.unit_price.toFixed(2)}
                   </ThemedText>
+                  {!!item.special_instructions && (
+                    <ThemedText className="text-gray-500 dark:text-gray-500 text-xs mt-0.5">
+                      {item.special_instructions}
+                    </ThemedText>
+                  )}
                 </View>
                 <ThemedText className="font-semibold">
                   ₹{item.item_total.toFixed(2)}
