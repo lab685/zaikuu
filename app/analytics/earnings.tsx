@@ -339,11 +339,30 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
   );
 }
 
+// Static abbreviations rather than toLocaleDateString: Hermes on Android
+// resolves date formatting inconsistently, and this app only needs English.
+const MONTH_ABBR = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 // Renders a chart bar label as day-of-month, adding the month once the
 // range is long enough that bare day numbers would repeat and confuse.
 function formatChartDay(date: string, showMonth: boolean): string {
   const d = new Date(date);
-  return showMonth ? `${d.getDate()}/${d.getMonth() + 1}` : String(d.getDate());
+  return showMonth
+    ? `${d.getDate()} ${MONTH_ABBR[d.getMonth()]}`
+    : String(d.getDate());
 }
 
 // Sales Tab Component
