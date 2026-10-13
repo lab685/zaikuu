@@ -368,8 +368,11 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         className="p-4 rounded-lg mb-4"
         style={{ backgroundColor: colors.surface }}
       >
-        <ThemedText className="font-semibold mb-3">
+        <ThemedText className="font-semibold mb-1">
           Daily Sales Trend
+        </ThemedText>
+        <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Bar height = daily revenue · label below = date
         </ThemedText>
         {sales.daily_sales.length === 0 ? (
           <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
@@ -621,7 +624,11 @@ function PerformanceTab({
 
         <MetricCard
           title="Average Preparation Time"
-          value={`${performance.average_preparation_time} min`}
+          value={
+            performance.average_preparation_time == null
+              ? "—"
+              : `${performance.average_preparation_time} min`
+          }
           icon="time"
           color="#F59E0B"
           colors={colors}
@@ -629,7 +636,11 @@ function PerformanceTab({
 
         <MetricCard
           title="Customer Satisfaction"
-          value={`${performance.customer_satisfaction.toFixed(1)}/5.0`}
+          value={
+            performance.customer_satisfaction == null
+              ? "—"
+              : `${performance.customer_satisfaction.toFixed(1)}/5.0`
+          }
           icon="star"
           color="#EAB308"
           colors={colors}
@@ -640,14 +651,6 @@ function PerformanceTab({
           value={`${performance.repeat_customer_rate.toFixed(1)}%`}
           icon="people"
           color="#8B5CF6"
-          colors={colors}
-        />
-
-        <MetricCard
-          title="Order Accuracy"
-          value={`${performance.order_accuracy.toFixed(1)}%`}
-          icon="shield-checkmark"
-          color="#06B6D4"
           colors={colors}
         />
       </View>

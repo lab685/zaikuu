@@ -204,10 +204,9 @@ export interface ProductAnalytics {
 
 export interface PerformanceMetrics {
   completion_rate: number;
-  average_preparation_time: number;
-  customer_satisfaction: number;
+  average_preparation_time: number | null;
+  customer_satisfaction: number | null;
   repeat_customer_rate: number;
-  order_accuracy: number;
 }
 
 // UNUSED: Not currently referenced in the project
