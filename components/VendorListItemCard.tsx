@@ -29,7 +29,13 @@ export function VendorListItemCard({
       className="mb-4"
       activeOpacity={0.8}
     >
-      <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
+      {/* opacity-80 when closed: slight, but enough to read as "not
+          available" at a glance. Tune here if it wants to be stronger. */}
+      <ThemedView
+        className={`bg-white dark:bg-gray-800 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 ${
+          store.is_open ? "opacity-100" : "opacity-80"
+        }`}
+      >
         {/* Vendor Image */}
         <View className="relative">
           <Image

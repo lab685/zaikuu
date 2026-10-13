@@ -20,7 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function EditProfileScreen() {
@@ -128,7 +128,7 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">

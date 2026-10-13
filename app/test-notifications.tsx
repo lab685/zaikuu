@@ -203,7 +203,7 @@ export default function TestNotificationsScreen() {
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: colors.background }}
-      edges={["top"]}
+      edges={["top", "bottom"]}
     >
       {/* Header */}
       <View

@@ -78,7 +78,7 @@ export default function VendorCategoriesScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
@@ -97,7 +97,7 @@ export default function VendorCategoriesScreen() {
 
   if (error) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
@@ -125,7 +125,7 @@ export default function VendorCategoriesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">

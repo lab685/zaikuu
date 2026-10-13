@@ -37,7 +37,7 @@ import {
   View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { queryClient } from "@/utils/queryClient";
 import { showSuccessToast } from "@/utils/toastUtils";
 import Toast from "react-native-toast-message";

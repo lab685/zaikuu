@@ -21,9 +21,8 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FlatGrid } from "react-native-super-grid";
 
 const screenWidth = Dimensions.get("window").width;
 // 2 columns on normal phones: screen width minus horizontal padding (32)
@@ -168,7 +167,9 @@ export default function HomeScreen() {
             {/* Products Section */}
             <ThemedView className="px-4">
               <ThemedText type="title" className="mb-4">
-                {selectedCategory === null ? "All Products" : selectedCategory}
+                {selectedCategory === null
+                  ? "All Products"
+                  : getProductCategoryLabel(selectedCategory)}
               </ThemedText>
 
               {isLoading ? (
@@ -185,13 +186,9 @@ export default function HomeScreen() {
                   </ThemedText>
                 </ThemedView>
               ) : (
-                <View>
-                  <FlatGrid
-                    itemDimension={gridItemDimension}
-                    data={filteredProducts}
-                    style={{ flex: 1 }}
-                    spacing={16}
-                    renderItem={({ item, index }) => (
+                <View className="flex-row flex-wrap" style={{ gap: 16 }}>
+                  {filteredProducts.map((item, index) => (
+                    <View key={item.id} style={{ width: gridItemDimension }}>
                       <ProductCard
                         product={item}
                         onPress={handleProductPress}
@@ -199,9 +196,8 @@ export default function HomeScreen() {
                         addToCartDisabled={isAddingToCart}
                         index={index}
                       />
-                    )}
-                    scrollEnabled={false}
-                  />
+                    </View>
+                  ))}
                 </View>
               )}
             </ThemedView>

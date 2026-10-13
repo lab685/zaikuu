@@ -31,12 +31,16 @@ import {
   ActivityIndicator,
   Dimensions,
   ScrollView,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width, height } = Dimensions.get("window");
+
+// No stock field in schema; 95 is the established max quantity
+const MAX_QUANTITY = 95;
 
 // Reviews embed the buyer's profile via profiles!reviews_buyer_id_fkey
 interface ProductReview extends Review {
@@ -76,6 +80,8 @@ export default function ProductDetailScreen() {
   const { mutateAsync: addToCart, isPending: isAddingToCart } = useAddToCart();
 
   const [quantity, setQuantity] = useState(1);
+  // String state lets the input hold empty/partial values while typing
+  const [quantityInput, setQuantityInput] = useState("1");
   const [selectedCustomizations, setSelectedCustomizations] = useState<
     string[]
   >([]);
@@ -89,6 +95,24 @@ export default function ProductDetailScreen() {
 
   // In-cart state - replaces the add button with "View Cart" when present
   const { isInCart } = useProductInCart(user?.user_id, productId);
+
+  const commitQuantity = (value: number) => {
+    const clamped = Math.min(MAX_QUANTITY, Math.max(1, value));
+    setQuantity(clamped);
+    setQuantityInput(String(clamped));
+  };
+
+  const handleQuantityChange = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, "");
+    setQuantityInput(digits);
+    if (digits) {
+      setQuantity(Math.min(MAX_QUANTITY, parseInt(digits, 10)));
+    }
+  };
+
+  const handleQuantityBlur = () => {
+    commitQuantity(parseInt(quantityInput, 10) || 1);
+  };
 
   const handleAddToCart = async () => {
     if (!user?.user_id) {
@@ -232,7 +256,7 @@ export default function ProductDetailScreen() {
 
   if (isLoadingProduct) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.primary} />
           <ThemedText className="mt-3 opacity-60">
@@ -245,7 +269,7 @@ export default function ProductDetailScreen() {
 
   if (isErrorProduct || !productData) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center px-8">
           <Ionicons
             name="alert-circle-outline"
@@ -315,14 +339,22 @@ export default function ProductDetailScreen() {
               setCurrentImageIndex(Math.min(index, productImages.length - 1));
             }}
           >
-            {productImages.map((image, index) => (
+            {productImages.length === 0 ? (
               <Image
-                key={`${productData.id}-image-${index}`}
-                source={{ uri: image }}
+                source={require("@/assets/images/placeholder.png")}
                 style={{ width, height: height * 0.4 }}
                 contentFit="cover"
               />
-            ))}
+            ) : (
+              productImages.map((image, index) => (
+                <Image
+                  key={`${productData.id}-image-${index}`}
+                  source={{ uri: image }}
+                  style={{ width, height: height * 0.4 }}
+                  contentFit="cover"
+                />
+              ))
+            )}
           </ScrollView>
 
           {/* Back Button */}
@@ -448,18 +480,26 @@ export default function ProductDetailScreen() {
             <View className="flex-row items-center">
               <View className="flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-2xl">
                 <TouchableOpacity
-                  onPress={() => setQuantity(Math.max(1, quantity - 1))}
+                  onPress={() => commitQuantity(quantity - 1)}
                   className="p-3"
                 >
                   <Ionicons name="remove" size={20} color={colors.primary} />
                 </TouchableOpacity>
 
-                <ThemedText className="px-6 font-medium text-lg">
-                  {quantity}
-                </ThemedText>
+                <TextInput
+                  value={quantityInput}
+                  onChangeText={handleQuantityChange}
+                  onBlur={handleQuantityBlur}
+                  onSubmitEditing={handleQuantityBlur}
+                  keyboardType="numeric"
+                  returnKeyType="done"
+                  maxLength={3}
+                  className="w-16 py-0 text-center font-medium text-lg"
+                  style={{ color: colors.text }}
+                />
 
                 <TouchableOpacity
-                  onPress={() => setQuantity(Math.min(95, quantity + 1))}
+                  onPress={() => commitQuantity(quantity + 1)}
                   className="p-3"
                 >
                   <Ionicons name="add" size={20} color={colors.primary} />

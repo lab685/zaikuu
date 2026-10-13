@@ -161,7 +161,7 @@ export default function OrderDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.tint} />
           <ThemedText className="mt-4">Loading order details...</ThemedText>
@@ -172,7 +172,7 @@ export default function OrderDetailScreen() {
 
   if (!order) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center p-4">
           <Ionicons
             name="document-text-outline"
@@ -201,7 +201,7 @@ export default function OrderDetailScreen() {
   const availableActions = getAvailableActions(order.order_status);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View
@@ -306,6 +306,35 @@ export default function OrderDetailScreen() {
                   <ThemedText className="text-gray-600 dark:text-gray-400">
                     Qty: {item.quantity} × ₹{item.unit_price.toFixed(2)}
                   </ThemedText>
+                  {!!item.special_instructions && (
+                    <View className="mt-1.5">
+                      <ThemedText className="text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                        Customizations
+                      </ThemedText>
+                      <View className="flex-row flex-wrap gap-1 mt-1">
+                        {item.special_instructions
+                          .split(",")
+                          .map((option) => option.trim())
+                          .filter(Boolean)
+                          .map((option) => (
+                            <View
+                              key={option}
+                              className="px-2 py-0.5 rounded-full"
+                              style={{
+                                backgroundColor: `${colors.primary}20`,
+                              }}
+                            >
+                              <ThemedText
+                                className="text-xs"
+                                style={{ color: colors.primary }}
+                              >
+                                {option}
+                              </ThemedText>
+                            </View>
+                          ))}
+                      </View>
+                    </View>
+                  )}
                 </View>
                 <ThemedText className="font-semibold">
                   ₹{item.item_total.toFixed(2)}

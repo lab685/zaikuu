@@ -18,7 +18,7 @@ import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 // TODO: option to add phone no. as well (if someone wants to send or someone else (he/she should be able to add a no. as well.))
 // const mockAddresses: DeliveryAddress[] = [
@@ -145,7 +145,7 @@ export default function CheckoutScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <ScreenHeader title="Checkout" />
 

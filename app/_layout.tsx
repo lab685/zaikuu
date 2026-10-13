@@ -121,7 +121,7 @@ function RootLayoutContent() {
             <Stack.Screen name="+not-found" />
           </Stack>
           <Toast config={toastConfig} />
-          <StatusBar style="auto" />
+          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
         </NavigationThemeProvider>
       </CartProvider>
     </NotificationProvider>

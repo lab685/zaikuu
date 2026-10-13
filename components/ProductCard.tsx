@@ -10,6 +10,7 @@ import { Product, ProductWithStore } from "@/models/productsModels";
 import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -23,6 +24,8 @@ import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 
 const AUTO_SLIDE_INTERVAL_MS = 3000;
+// Same max as the product detail page (no stock field in schema)
+const MAX_QUANTITY = 95;
 
 interface ProductCardProps {
   product: Product | ProductWithStore;
@@ -93,7 +96,8 @@ export function ProductCard({
   };
 
   const handleIncreaseQuantity = async () => {
-    if (!cartItemId || addToCartDisabled) return;
+    if (!cartItemId || addToCartDisabled || cartQuantity >= MAX_QUANTITY)
+      return;
 
     try {
       await updateCartItem.mutateAsync({
@@ -144,35 +148,43 @@ export function ProductCard({
             className="relative"
             onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
           >
-            <FlatList
-              ref={carouselRef}
-              data={images}
-              keyExtractor={(_, i) => `${product.id}-image-${i}`}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              scrollEnabled={images.length > 1}
-              onMomentumScrollEnd={(e) => {
-                if (cardWidth > 0) {
-                  setActiveImageIndex(
-                    Math.round(e.nativeEvent.contentOffset.x / cardWidth)
-                  );
-                }
-              }}
-              renderItem={({ item }) => (
-                <OptimizedImage
-                  source={{ uri: item }}
-                  style={{ width: cardWidth || "100%", height: 140 }}
-                  contentFit="cover"
-                  optimization={{
-                    width: 400,
-                    height: 300,
-                    quality: 0.8,
-                    format: "jpeg",
-                  }}
-                />
-              )}
-            />
+            {images.length === 0 ? (
+              <Image
+                source={require("@/assets/images/placeholder.png")}
+                style={{ width: cardWidth || "100%", height: 140 }}
+                contentFit="cover"
+              />
+            ) : (
+              <FlatList
+                ref={carouselRef}
+                data={images}
+                keyExtractor={(_, i) => `${product.id}-image-${i}`}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                scrollEnabled={images.length > 1}
+                onMomentumScrollEnd={(e) => {
+                  if (cardWidth > 0) {
+                    setActiveImageIndex(
+                      Math.round(e.nativeEvent.contentOffset.x / cardWidth)
+                    );
+                  }
+                }}
+                renderItem={({ item }) => (
+                  <OptimizedImage
+                    source={{ uri: item }}
+                    style={{ width: cardWidth || "100%", height: 140 }}
+                    contentFit="cover"
+                    optimization={{
+                      width: 400,
+                      height: 300,
+                      quality: 0.8,
+                      format: "jpeg",
+                    }}
+                  />
+                )}
+              />
+            )}
 
             {/* Carousel Dots */}
             {images.length > 1 && (
@@ -247,6 +259,7 @@ export function ProductCard({
             <View className="flex-row items-center justify-between">
               <ThemedText
                 type="defaultSemiBold"
+                className="flex-1"
                 style={{ color: colors.primary }}
                 numberOfLines={1}
               >
@@ -263,7 +276,7 @@ export function ProductCard({
                   >
                     <TouchableOpacity
                       onPress={handleDecreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
                       disabled={cartBusy}
                     >
@@ -275,14 +288,14 @@ export function ProductCard({
                       ) : (
                         <Ionicons
                           name="remove"
-                          size={16}
+                          size={14}
                           color={colors.primary}
                         />
                       )}
                     </TouchableOpacity>
 
                     <Text
-                      className="min-w-[18px] text-center text-sm font-semibold"
+                      className="min-w-[16px] text-center text-sm font-semibold"
                       style={{ color: colors.primary }}
                     >
                       {cartQuantity}
@@ -290,11 +303,11 @@ export function ProductCard({
 
                     <TouchableOpacity
                       onPress={handleIncreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
-                      disabled={cartBusy}
+                      disabled={cartBusy || cartQuantity >= MAX_QUANTITY}
                     >
-                      <Ionicons name="add" size={16} color={colors.primary} />
+                      <Ionicons name="add" size={14} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
                 ) : (

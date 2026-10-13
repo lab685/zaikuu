@@ -19,7 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type SortOption = "distance" | "rating" | "name";
@@ -126,7 +126,7 @@ export default function VendorsScreen() {
   // Loading state
   if (isLoading && !storesData) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
@@ -148,7 +148,7 @@ export default function VendorsScreen() {
   // Error state
   if (error) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
@@ -179,7 +179,7 @@ export default function VendorsScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <KeyboardAvoidingView className="flex-1" behavior="padding">
           {/* Header */}

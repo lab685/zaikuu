@@ -17,7 +17,7 @@ export default function OrderConfirmationScreen() {
   const orderTotal = parseFloat((total as string) || "0");
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
