@@ -9,7 +9,6 @@ import {
   usePerformanceMetrics,
   useProductAnalytics,
   useSalesAnalytics,
-  useVendorAnalytics,
 } from "@/hooks/useOrders";
 import { TimePeriod } from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,27 +35,25 @@ export default function EarningsScreen() {
     "earnings" | "sales" | "products" | "performance"
   >("earnings");
 
-  // Fetch comprehensive analytics data
-  const { data: analytics, isLoading } = useVendorAnalytics(
+  // Fetch analytics per tab. Each hook resolves its own period-scoped date
+  // range so the selected period drives all four consistently.
+  const { data: earnings, isLoading: earningsLoading } = useEarningsBreakdown(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: earnings } = useEarningsBreakdown(
+  const { data: sales, isLoading: salesLoading } = useSalesAnalytics(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: sales } = useSalesAnalytics(
+  const { data: products, isLoading: productsLoading } = useProductAnalytics(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: products } = useProductAnalytics(
-    user?.user_id || "",
-    selectedPeriod
-  );
-  const { data: performance } = usePerformanceMetrics(
-    user?.user_id || "",
-    selectedPeriod
-  );
+  const { data: performance, isLoading: performanceLoading } =
+    usePerformanceMetrics(user?.user_id || "", selectedPeriod);
+
+  const isLoading =
+    earningsLoading || salesLoading || productsLoading || performanceLoading;
 
   const generateReport = useGenerateReport();
 
@@ -342,8 +339,24 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
   );
 }
 
+// Renders a chart bar label as day-of-month, adding the month once the
+// range is long enough that bare day numbers would repeat and confuse.
+function formatChartDay(date: string, showMonth: boolean): string {
+  const d = new Date(date);
+  return showMonth ? `${d.getDate()}/${d.getMonth() + 1}` : String(d.getDate());
+}
+
 // Sales Tab Component
 function SalesTab({ sales, colors }: { sales: any; colors: any }) {
+  // Labels need the month once the chart spans more than a single week,
+  // otherwise repeating day-of-month numbers are ambiguous.
+  const showMonth = sales.daily_sales.length > 7;
+  // Guard against a zero/empty max so bar heights never become NaN.
+  const maxRevenue = Math.max(
+    ...sales.daily_sales.map((d: any) => d.revenue),
+    1
+  );
+
   return (
     <View className="p-4">
       <ThemedText className="text-lg font-semibold mb-4">
@@ -358,40 +371,39 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">
           Daily Sales Trend
         </ThemedText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row items-end gap-2 h-32">
-            {sales.daily_sales.slice(-7).map((day: any, index: number) => (
-              <View key={day.date} className="items-center">
-                <View
-                  className="bg-blue-500 rounded-t"
-                  style={{
-                    height: Math.max(
-                      (day.revenue /
-                        Math.max(
-                          ...sales.daily_sales.map((d: any) => d.revenue)
-                        )) *
-                        100,
-                      5
-                    ),
-                    width: 30,
-                  }}
-                />
-                <Text
-                  className="text-xs mt-1"
-                  style={{ color: colors.textSecondary }}
-                >
-                  {new Date(day.date).getDate()}
-                </Text>
-                <Text
-                  className="text-xs font-bold"
-                  style={{ color: colors.text }}
-                >
-                  ₹{day.revenue.toFixed(0)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        {sales.daily_sales.length === 0 ? (
+          <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+            No sales in this period
+          </ThemedText>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View className="flex-row items-end gap-2 h-32">
+              {sales.daily_sales.map((day: any) => (
+                <View key={day.date} className="items-center">
+                  <View
+                    className="bg-blue-500 rounded-t"
+                    style={{
+                      height: Math.max((day.revenue / maxRevenue) * 100, 5),
+                      width: 30,
+                    }}
+                  />
+                  <Text
+                    className="text-xs mt-1"
+                    style={{ color: colors.textSecondary }}
+                  >
+                    {formatChartDay(day.date, showMonth)}
+                  </Text>
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: colors.text }}
+                  >
+                    ₹{day.revenue.toFixed(0)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        )}
       </View>
 
       {/* Peak Hours */}
@@ -402,6 +414,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">Peak Hours</ThemedText>
         <View className="gap-y-2">
           {sales.peak_hours
+            .slice()
             .sort((a: any, b: any) => b.orders - a.orders)
             .slice(0, 5)
             .map((hour: any) => (
@@ -433,6 +446,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         </ThemedText>
         <View className="gap-y-2">
           {sales.peak_days
+            .slice()
             .sort((a: any, b: any) => b.revenue - a.revenue)
             .slice(0, 3)
             .map((day: any) => (
