@@ -96,7 +96,7 @@ export default function ExploreScreen() {
         deliveryTime: "15-20 mins", // TODO: Calculate based on distance
         estimatedDelivery: "15-20 mins",
         minimumOrder: 50, // TODO: Add minimum_order to store model
-        isOpen: store.is_active, // TODO: Check against opening hours
+        isOpen: store.is_open,
       }));
 
     return { vendorCategories: categories, popularVendors: popular };
