@@ -16,6 +16,9 @@ import { useStoreByUser } from "@/hooks/useStores";
 import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { ProductSelectorModalComponent } from "@/components/ProductSelectorModal";
 import { router } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
@@ -87,324 +90,6 @@ function DatePickerField({
   );
 }
 
-function DatePickerModal({
-  visible,
-  initialDate,
-  onConfirm,
-  onClose,
-  title,
-}: {
-  visible: boolean;
-  initialDate: string;
-  onConfirm: (date: string) => void;
-  onClose: () => void;
-  title: string;
-}) {
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
-
-  // State for date and time selection (hour stored as 0-23, shown as 12h + AM/PM)
-  const [year, setYear] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(0, 4)) : new Date().getFullYear()
-  );
-  const [month, setMonth] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(5, 7)) - 1 : new Date().getMonth()
-  );
-  const [day, setDay] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(8, 10)) : new Date().getDate()
-  );
-  const [hour24, setHour24] = useState(() =>
-    initialDate && initialDate.length > 10
-      ? parseInt(initialDate.slice(11, 13))
-      : new Date().getHours()
-  );
-  const [minute, setMinute] = useState(() =>
-    initialDate && initialDate.length > 10
-      ? parseInt(initialDate.slice(14, 16))
-      : new Date().getMinutes()
-  );
-
-  const today = new Date();
-  const todayY = today.getFullYear();
-  const todayM = today.getMonth();
-  const todayD = today.getDate();
-
-  // Past date check
-  const isPastDate = (y: number, m: number, d: number) =>
-    y < todayY ||
-    (y === todayY && m < todayM) ||
-    (y === todayY && m === todayM && d < todayD);
-
-  // Years array (current year and neighbors; past years disabled)
-  const years = useMemo(() => {
-    const curr = new Date().getFullYear();
-    return Array.from({ length: 7 }, (_, i) => curr - 1 + i);
-  }, []);
-
-  const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
-
-  // Changing year/month clamps the day so it stays a valid calendar day
-  const changeYear = (y: number) => {
-    setYear(y);
-    setDay((d) => Math.min(d, daysInMonth(y, month)));
-  };
-  const changeMonth = (m: number) => {
-    setMonth(m);
-    setDay((d) => Math.min(d, daysInMonth(year, m)));
-  };
-
-  // Days array
-  const days = useMemo(
-    () => Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1),
-    [year, month]
-  );
-
-  const hours12 = useMemo(
-    () => Array.from({ length: 12 }, (_, i) => i + 1),
-    []
-  );
-  const minutes = useMemo(() => Array.from({ length: 60 }, (_, i) => i), []);
-  const meridiem = hour24 >= 12 ? "PM" : "AM";
-
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
-        {/* Backdrop is a sibling behind the sheet so sheet ScrollViews keep their gestures */}
-        <Pressable
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-          }}
-          onPress={onClose}
-        />
-        <View
-          style={{
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            padding: 20,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <View className="flex-row justify-between items-center mb-4">
-            <ThemedText type="subtitle">{title}</ThemedText>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          <View className="flex-row gap-3 mb-4" style={{ height: 180 }}>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Year</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {years.map((y) => {
-                  const past = y < todayY;
-                  return (
-                    <TouchableOpacity
-                      key={y}
-                      onPress={() => !past && changeYear(y)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          y === year && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: y === year && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {y}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Month</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {MONTHS.map((m, i) => {
-                  const past = year === todayY && i < todayM;
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      onPress={() => !past && changeMonth(i)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          i === month && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: i === month && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {m}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Day</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {days.map((d) => {
-                  const past = isPastDate(year, month, d);
-                  return (
-                    <TouchableOpacity
-                      key={d}
-                      onPress={() => !past && setDay(d)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          d === day && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: d === day && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {d}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-
-          <View className="flex-row gap-3 mb-4" style={{ height: 120 }}>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Hour</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {hours12.map((h12) => {
-                  const active = (hour24 % 12 || 12) === h12;
-                  return (
-                    <TouchableOpacity
-                      key={h12}
-                      onPress={() =>
-                        setHour24((h12 % 12) + (hour24 >= 12 ? 12 : 0))
-                      }
-                      className="py-1.5 items-center"
-                      style={{
-                        backgroundColor: active
-                          ? colors.primary
-                          : "transparent",
-                      }}
-                    >
-                      <ThemedText
-                        className="text-sm"
-                        style={{ color: active ? "#fff" : colors.text }}
-                      >
-                        {String(h12).padStart(2, "0")}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">AM/PM</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {(["AM", "PM"] as const).map((mp) => (
-                  <TouchableOpacity
-                    key={mp}
-                    onPress={() =>
-                      setHour24((hour24 % 12) + (mp === "PM" ? 12 : 0))
-                    }
-                    className="py-1.5 items-center"
-                    style={{
-                      backgroundColor:
-                        meridiem === mp ? colors.primary : "transparent",
-                    }}
-                  >
-                    <ThemedText
-                      className="text-sm"
-                      style={{ color: meridiem === mp ? "#fff" : colors.text }}
-                    >
-                      {mp}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">
-                Minute
-              </ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {minutes.map((m) => (
-                  <TouchableOpacity
-                    key={m}
-                    onPress={() => setMinute(m)}
-                    className="py-1.5 items-center"
-                    style={{
-                      backgroundColor:
-                        m === minute ? colors.primary : "transparent",
-                    }}
-                  >
-                    <ThemedText
-                      className="text-sm"
-                      style={{ color: m === minute ? "#fff" : colors.text }}
-                    >
-                      {String(m).padStart(2, "0")}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              if (
-                new Date(year, month, day, hour24, minute).getTime() <
-                Date.now()
-              ) {
-                showErrorToast(
-                  "Invalid Date",
-                  "Please select a date and time in the future"
-                );
-                return;
-              }
-              const mm = String(month + 1).padStart(2, "0");
-              const dd = String(day).padStart(2, "0");
-              const hh = String(hour24).padStart(2, "0");
-              const mi = String(minute).padStart(2, "0");
-              onConfirm(`${year}-${mm}-${dd}T${hh}:${mi}:00`);
-              onClose();
-            }}
-            className="py-3 rounded-lg items-center"
-            style={{ backgroundColor: colors.primary }}
-          >
-            <ThemedText className="text-white font-semibold">
-              Confirm Date
-            </ThemedText>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 export default function PromotionsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -437,7 +122,62 @@ export default function PromotionsScreen() {
   const [datePickerField, setDatePickerField] = useState<
     "start_date" | "end_date" | null
   >(null);
+  const [pickerMode, setPickerMode] = useState<"date" | "time" | null>(null);
+  const [pickedDate, setPickedDate] = useState(new Date());
   const [showProductSelector, setShowProductSelector] = useState(false);
+
+  const handleOpenDatePicker = (field: "start_date" | "end_date") => {
+    const value = formData[field];
+    setPickedDate(
+      value && value.length >= 16
+        ? new Date(`${value.slice(0, 10)}T${value.slice(11, 16)}`)
+        : new Date()
+    );
+    setDatePickerField(field);
+    setPickerMode("date");
+  };
+
+  const handlePickerChange = (event: DateTimePickerEvent, selected?: Date) => {
+    if (event.type === "dismissed" || !selected) {
+      setPickerMode(null);
+      return;
+    }
+    if (pickerMode === "date") {
+      setPickedDate(
+        (prev) =>
+          new Date(
+            selected.getFullYear(),
+            selected.getMonth(),
+            selected.getDate(),
+            prev.getHours(),
+            prev.getMinutes()
+          )
+      );
+      setPickerMode("time");
+      return;
+    }
+    const combined = new Date(
+      pickedDate.getFullYear(),
+      pickedDate.getMonth(),
+      pickedDate.getDate(),
+      selected.getHours(),
+      selected.getMinutes()
+    );
+    setPickerMode(null);
+    if (combined.getTime() < Date.now()) {
+      showErrorToast(
+        "Invalid Date",
+        "Please select a date and time in the future"
+      );
+      return;
+    }
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const iso = `${combined.getFullYear()}-${pad(combined.getMonth() + 1)}-${pad(combined.getDate())}T${pad(combined.getHours())}:${pad(combined.getMinutes())}:00`;
+    if (datePickerField) {
+      setFormData({ ...formData, [datePickerField]: iso });
+    }
+    setDatePickerField(null);
+  };
 
   const selectedProduct = useMemo(
     () => products?.find((p) => p.id === formData.product_id),
@@ -985,12 +725,12 @@ export default function PromotionsScreen() {
                   <DatePickerField
                     label="Start Date"
                     value={formData.start_date}
-                    onOpen={() => setDatePickerField("start_date")}
+                    onOpen={() => handleOpenDatePicker("start_date")}
                   />
                   <DatePickerField
                     label="End Date"
                     value={formData.end_date}
-                    onOpen={() => setDatePickerField("end_date")}
+                    onOpen={() => handleOpenDatePicker("end_date")}
                   />
                 </View>
               </ScrollView>
@@ -1032,25 +772,13 @@ export default function PromotionsScreen() {
         </SafeAreaView>
       </Modal>
 
-      {datePickerField !== null && (
-        <DatePickerModal
-          key={datePickerField}
-          visible
-          initialDate={
-            datePickerField === "start_date"
-              ? formData.start_date
-              : formData.end_date
-          }
-          onConfirm={(date) => {
-            setFormData({ ...formData, [datePickerField]: date });
-            setDatePickerField(null);
-          }}
-          onClose={() => setDatePickerField(null)}
-          title={
-            datePickerField === "start_date"
-              ? "Select Start Date"
-              : "Select End Date"
-          }
+      {pickerMode && datePickerField && (
+        <DateTimePicker
+          value={pickedDate}
+          mode={pickerMode}
+          minimumDate={pickerMode === "date" ? new Date() : undefined}
+          is24Hour={false}
+          onChange={handlePickerChange}
         />
       )}
 

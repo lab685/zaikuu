@@ -71,6 +71,7 @@ module.exports = ({ config }) => {
         },
       ],
       require("./plugins/withCropTheme"),
+      "@react-native-community/datetimepicker",
     ],
     experiments: {
       typedRoutes: true,
