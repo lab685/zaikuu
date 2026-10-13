@@ -49,8 +49,14 @@ export default function EarningsScreen() {
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: products } = useProductAnalytics(user?.user_id || "");
-  const { data: performance } = usePerformanceMetrics(user?.user_id || "");
+  const { data: products } = useProductAnalytics(
+    user?.user_id || "",
+    selectedPeriod
+  );
+  const { data: performance } = usePerformanceMetrics(
+    user?.user_id || "",
+    selectedPeriod
+  );
 
   const generateReport = useGenerateReport();
 
