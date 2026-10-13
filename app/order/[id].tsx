@@ -307,9 +307,33 @@ export default function OrderDetailScreen() {
                     Qty: {item.quantity} × ₹{item.unit_price.toFixed(2)}
                   </ThemedText>
                   {!!item.special_instructions && (
-                    <ThemedText className="text-gray-500 dark:text-gray-500 text-xs mt-0.5">
-                      {item.special_instructions}
-                    </ThemedText>
+                    <View className="mt-1.5">
+                      <ThemedText className="text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                        Customizations
+                      </ThemedText>
+                      <View className="flex-row flex-wrap gap-1 mt-1">
+                        {item.special_instructions
+                          .split(",")
+                          .map((option) => option.trim())
+                          .filter(Boolean)
+                          .map((option) => (
+                            <View
+                              key={option}
+                              className="px-2 py-0.5 rounded-full"
+                              style={{
+                                backgroundColor: `${colors.primary}20`,
+                              }}
+                            >
+                              <ThemedText
+                                className="text-xs"
+                                style={{ color: colors.primary }}
+                              >
+                                {option}
+                              </ThemedText>
+                            </View>
+                          ))}
+                      </View>
+                    </View>
                   )}
                 </View>
                 <ThemedText className="font-semibold">
