@@ -71,6 +71,15 @@ module.exports = ({ config }) => {
         },
       ],
       require("./plugins/withCropTheme"),
+      [
+        "expo-build-properties",
+        {
+          android: {
+            // R8 minification/obfuscation for release builds (Play Store DEX optimization requirement)
+            enableMinifyInReleaseBuilds: true,
+          },
+        },
+      ],
     ],
     experiments: {
       typedRoutes: true,
