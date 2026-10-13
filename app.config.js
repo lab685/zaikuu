@@ -19,7 +19,7 @@ module.exports = ({ config }) => {
     name: "ZaiKuu",
     slug: "zaikuu",
     version: "1.0.3",
-    orientation: "portrait",
+    // No orientation lock: Play flags resizability/orientation restrictions for large-screen devices (Android 16 ignores them anyway)
     icon: "./assets/images/icon.png",
     scheme: "com.zaikuu.app",
     userInterfaceStyle: "automatic",
