@@ -3,6 +3,11 @@ import { SearchBar } from "@/components/SearchBar";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorCategoryTile } from "@/components/VendorCategoryTile";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import {
+  CategoryTileSkeleton,
+  VendorCardSkeleton,
+} from "@/components/ui/Skeleton/LayoutSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -18,7 +23,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   ScrollView,
   TouchableOpacity,
@@ -157,12 +161,78 @@ export default function ExploreScreen() {
 
             {/* Loading State */}
             {isLoading && (
-              <View className="py-20">
-                <ActivityIndicator size="large" color={colors.primary} />
-                <ThemedText className="text-center mt-4 opacity-70">
-                  Loading vendors...
-                </ThemedText>
-              </View>
+              <>
+                {/* Stats banner skeleton */}
+                <View className="px-4 mb-6">
+                  <ThemedView className="bg-primary-50 dark:bg-primary-900/20 rounded-2xl p-4">
+                    <View className="flex-row justify-between items-center">
+                      {[0, 1, 2].map((i) => (
+                        <View key={i} className="items-center flex-1 gap-2">
+                          <Shimmer width={40} height={24} />
+                          <Shimmer width={60} height={12} />
+                        </View>
+                      ))}
+                    </View>
+                  </ThemedView>
+                </View>
+
+                {/* Category tile grid skeleton */}
+                <View className="px-4 mb-6">
+                  <View className="flex-row justify-between items-center mb-4">
+                    <Shimmer width={140} height={18} />
+                    <Shimmer width={60} height={14} />
+                  </View>
+                  <View className="flex-row flex-wrap" style={{ gap: 12 }}>
+                    {Array.from({ length: categoryColumns * 2 }, (_, index) => (
+                      <View
+                        key={index}
+                        style={{ width: `${100 / categoryColumns}%` }}
+                        className="px-0"
+                      >
+                        <CategoryTileSkeleton />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Popular vendors rail skeleton */}
+                <View className="mb-6">
+                  <View className="flex-row justify-between items-center px-4 mb-4">
+                    <Shimmer width={150} height={18} />
+                    <Shimmer width={60} height={14} />
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: 16 }}
+                  >
+                    {[0, 1, 2, 3].map((i) => (
+                      <VendorCardSkeleton key={i} compact />
+                    ))}
+                  </ScrollView>
+                </View>
+
+                {/* Quick actions skeleton */}
+                <View className="px-4 mb-6">
+                  <Shimmer
+                    width={120}
+                    height={18}
+                    style={{ marginBottom: 16 }}
+                  />
+                  <View className="flex-row justify-between">
+                    <ThemedView className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 mr-2 gap-2">
+                      <Shimmer width={24} height={24} circle />
+                      <Shimmer width="60%" height={14} />
+                      <Shimmer width="80%" height={12} />
+                    </ThemedView>
+                    <ThemedView className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-2xl p-4 ml-2 gap-2">
+                      <Shimmer width={24} height={24} circle />
+                      <Shimmer width="60%" height={14} />
+                      <Shimmer width="80%" height={12} />
+                    </ThemedView>
+                  </View>
+                </View>
+              </>
             )}
 
             {/* Error State */}

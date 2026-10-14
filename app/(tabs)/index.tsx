@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { SearchFilter } from "@/components/SearchFilter";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ProductGridSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser, useProducts, useQuickAddToCart } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -14,13 +15,7 @@ import { getProductCategoryLabel } from "@/utils/commonUtils";
 import { showInfoToast, showSuccessToast } from "@/utils/toastUtils";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Dimensions,
-  RefreshControl,
-  ScrollView,
-  View,
-} from "react-native";
+import { Dimensions, RefreshControl, ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -173,12 +168,10 @@ export default function HomeScreen() {
               </ThemedText>
 
               {isLoading ? (
-                <ThemedView className="py-16 items-center">
-                  <ActivityIndicator size="large" color={colors.primary} />
-                  <ThemedText className="mt-3 opacity-60">
-                    Loading products...
-                  </ThemedText>
-                </ThemedView>
+                <View className="flex-col gap-2">
+                  <ProductGridSkeleton />
+                  <ProductGridSkeleton />
+                </View>
               ) : filteredProducts.length === 0 ? (
                 <ThemedView className="py-12 items-center">
                   <ThemedText className="text-center opacity-60">
