@@ -2,8 +2,8 @@ import { View } from "react-native";
 
 import { Shimmer } from "./Shimmer";
 
-// Deterministic chart bar heights. Replaces the previous Math.random()
-// per-render flicker: these are frozen at module load so every render
+// Deterministic chart bar heights. Replaces the previous per-render
+// random height flicker: these are frozen at module load so every render
 // of ChartSkeleton is identical. shortcut: hand-tuned proportions, fine-tune
 // if the real chart's scale changes.
 const CHART_BAR_HEIGHTS: readonly number[] = Object.freeze([
@@ -56,11 +56,13 @@ export function VendorCardSkeleton({ compact = false }: { compact?: boolean }) {
 export function CategoryTileSkeleton() {
   return (
     <View className="flex-1">
-      <View
-        className="rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700"
-        style={{ width: "100%", aspectRatio: 1 }}
-      >
-        <Shimmer width="100%" height="100%" borderRadius={0} />
+      <View className="rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
+        <Shimmer
+          width="100%"
+          height="auto"
+          borderRadius={0}
+          style={{ aspectRatio: 1 }}
+        />
         <View className="absolute bottom-3 left-3 gap-1">
           <Shimmer width={80} height={12} borderRadius={4} />
           <Shimmer width={50} height={10} borderRadius={4} />
