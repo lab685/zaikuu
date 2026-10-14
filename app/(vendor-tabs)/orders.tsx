@@ -1,5 +1,9 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import {
+  ListSkeleton,
+  VendorOrderCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
@@ -295,9 +299,12 @@ export default function VendorOrders() {
           {/* Content */}
           <View className="flex-1">
             {ordersLoading ? (
-              <ThemedView className="flex-1 justify-center items-center">
-                <ThemedText>Loading orders...</ThemedText>
-              </ThemedView>
+              <View className="flex-1 p-4">
+                <ListSkeleton
+                  itemCount={5}
+                  renderItem={() => <VendorOrderCardSkeleton />}
+                />
+              </View>
             ) : filteredOrders.length > 0 ? (
               <FlatList
                 data={filteredOrders}

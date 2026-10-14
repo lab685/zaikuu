@@ -2,6 +2,11 @@ import { ChatNotificationBadge } from "@/components/ChatNotificationBadge";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import {
+  ListSkeleton,
+  VendorOrderCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
 import {
@@ -30,7 +35,6 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -284,9 +288,7 @@ function VendorDashboard() {
             </ThemedText>
 
             {statsLoading ? (
-              <View className="flex-row justify-center py-8">
-                <ActivityIndicator size="large" color={colors.tint} />
-              </View>
+              <StatCardsSkeleton />
             ) : (
               <View className="flex-row flex-wrap gap-3">
                 <StatsCard
@@ -337,9 +339,10 @@ function VendorDashboard() {
             </View>
 
             {ordersLoading ? (
-              <View className="flex-row justify-center py-8">
-                <ActivityIndicator size="large" color={colors.tint} />
-              </View>
+              <ListSkeleton
+                itemCount={3}
+                renderItem={() => <VendorOrderCardSkeleton />}
+              />
             ) : pendingOrders.length === 0 ? (
               <View
                 className="p-6 rounded-lg items-center"
