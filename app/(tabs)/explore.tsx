@@ -182,9 +182,15 @@ export default function ExploreScreen() {
                     <Shimmer width={140} height={18} />
                     <Shimmer width={60} height={14} />
                   </View>
-                  <View className="flex-row flex-wrap" style={{ gap: 12 }}>
-                    {Array.from({ length: categoryColumns * 2 }, (_, index) => (
-                      <CategoryTileSkeleton key={index} />
+                  <View style={{ gap: 12 }}>
+                    {Array.from({ length: 2 }, (_, row) => (
+                      <View key={row} className="flex-row" style={{ gap: 12 }}>
+                        {Array.from({ length: categoryColumns }, (_, col) => (
+                          <View key={col} className="flex-1">
+                            <CategoryTileSkeleton />
+                          </View>
+                        ))}
+                      </View>
                     ))}
                   </View>
                 </View>
