@@ -1,5 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import { StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import { ListSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -577,8 +580,27 @@ export default function PromotionsScreen() {
 
   if (store === undefined) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
+      <ThemedView className="flex-1">
+        <ScrollView className="flex-1 p-4">
+          <StatCardsSkeleton count={2} />
+          <View className="mt-6">
+            <ListSkeleton
+              itemCount={3}
+              renderItem={() => (
+                <View className="rounded-lg p-4 border border-gray-200 dark:border-gray-700 mb-4">
+                  <View className="flex-row items-start gap-x-3">
+                    <Shimmer width={64} height={64} borderRadius={8} />
+                    <View className="flex-1 gap-2">
+                      <Shimmer width="70%" height={16} />
+                      <Shimmer width="40%" height={14} />
+                      <Shimmer width="90%" height={12} />
+                    </View>
+                  </View>
+                </View>
+              )}
+            />
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -680,10 +702,21 @@ export default function PromotionsScreen() {
 
         {/* Deals List */}
         {dealsLoading ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" />
-            <ThemedText className="mt-4">Loading deals...</ThemedText>
-          </View>
+          <ListSkeleton
+            itemCount={3}
+            renderItem={() => (
+              <View className="rounded-lg p-4 border border-gray-200 dark:border-gray-700 mb-4">
+                <View className="flex-row items-start gap-x-3">
+                  <Shimmer width={64} height={64} borderRadius={8} />
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="70%" height={16} />
+                    <Shimmer width="40%" height={14} />
+                    <Shimmer width="90%" height={12} />
+                  </View>
+                </View>
+              </View>
+            )}
+          />
         ) : deals && deals.length > 0 ? (
           <View className="gap-y-4">
             {deals.map((deal) => (

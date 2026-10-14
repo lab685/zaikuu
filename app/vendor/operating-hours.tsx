@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { FormFieldStackSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { useCurrentUser } from "@/hooks";
 import { useStoreByUser, useUpdateStore } from "@/hooks/useStores";
 import { DayOfWeek } from "@/models/enums";
@@ -164,9 +165,8 @@ export default function OperatingHoursScreen() {
 
   if (isLoading || store === undefined) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-        <ThemedText className="mt-4">Loading operating hours...</ThemedText>
+      <ThemedView className="flex-1 p-4">
+        <FormFieldStackSkeleton count={7} />
       </ThemedView>
     );
   }

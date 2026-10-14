@@ -3,6 +3,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorListItemCard } from "@/components/VendorListItemCard";
 import { Colors } from "@/constants/Colors";
+import { VendorCardSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -12,13 +13,7 @@ import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -134,11 +129,10 @@ export default function VendorsScreen() {
             </TouchableOpacity>
             <ThemedText type="title">All Vendors</ThemedText>
           </View>
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <ThemedText className="mt-4 opacity-70">
-              Loading vendors...
-            </ThemedText>
+          <View className="flex-1 p-4 gap-4">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <VendorCardSkeleton key={i} />
+            ))}
           </View>
         </ThemedView>
       </SafeAreaView>

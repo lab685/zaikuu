@@ -1,6 +1,7 @@
 import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { FormFieldStackSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { useCurrentUser } from "@/hooks";
 import {
   useCreateStore,
@@ -236,9 +237,8 @@ export default function StoreInfoScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" />
-          <ThemedText className="mt-4">Loading store information...</ThemedText>
+        <ThemedView className="flex-1 p-4">
+          <FormFieldStackSkeleton count={6} />
         </ThemedView>
       </SafeAreaView>
     );

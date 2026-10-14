@@ -2,6 +2,10 @@ import { ProductForm } from "@/components/ProductForm";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
+  FormFieldStackSkeleton,
+  HeroSkeleton,
+} from "@/components/ui/Skeleton/LayoutSkeletons";
+import {
   useDeleteProduct,
   useProduct,
   useToggleProductAvailability,
@@ -16,7 +20,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -228,8 +231,11 @@ export default function VendorProductDetail() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" />
+        <ThemedView className="flex-1">
+          <HeroSkeleton />
+          <View className="p-4">
+            <FormFieldStackSkeleton count={6} />
+          </View>
         </ThemedView>
       </SafeAreaView>
     );
