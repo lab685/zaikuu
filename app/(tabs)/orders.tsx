@@ -152,7 +152,7 @@ function OrdersScreen() {
 
   // Loading state
   if (isLoading) {
-    return <OrdersLoadingState />;
+    return <OrdersLoadingState activeTab={activeTab} />;
   }
 
   // Error state

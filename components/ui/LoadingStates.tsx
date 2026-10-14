@@ -6,35 +6,8 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { ThemedText } from "../ThemedText";
-
-/**
- * Generic loading spinner
- */
-export interface LoadingSpinnerProps {
-  size?: "small" | "large";
-  color?: string;
-  text?: string;
-}
-
-export function LoadingSpinner({
-  size = "large",
-  color,
-  text,
-}: LoadingSpinnerProps) {
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
-
-  return (
-    <View className="flex-1 justify-center items-center p-4">
-      <ActivityIndicator size={size} color={color || colors.primary} />
-      {text && (
-        <ThemedText className="mt-2 text-center opacity-60">{text}</ThemedText>
-      )}
-    </View>
-  );
-}
 
 /**
  * Error state component
