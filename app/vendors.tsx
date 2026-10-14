@@ -129,6 +129,96 @@ export default function VendorsScreen() {
             </TouchableOpacity>
             <ThemedText type="title">All Vendors</ThemedText>
           </View>
+          {/* Search Bar */}
+          <View className="px-4 pt-4">
+            <SearchBar
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search vendors..."
+              debounceMs={300}
+            />
+          </View>
+
+          {/* Filters */}
+          <View className="px-4 pb-4 pt-4">
+            <FlatList
+              data={categories}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => setSelectedCategory(item)}
+                  className={`px-4 py-2 rounded-full border ${
+                    selectedCategory === item
+                      ? "bg-primary-500 border-primary-500"
+                      : "border-gray-300 dark:border-gray-600"
+                  }`}
+                >
+                  <ThemedText
+                    className={`text-sm font-medium ${
+                      selectedCategory === item ? "text-white" : "opacity-70"
+                    }`}
+                  >
+                    {item}
+                  </ThemedText>
+                </TouchableOpacity>
+              )}
+              keyExtractor={(item) => item}
+            />
+
+            <View className="flex-row items-center justify-between mt-4">
+              <ThemedText className="opacity-70">Loading vendors...</ThemedText>
+
+              <View>
+                <TouchableOpacity
+                  onPress={() => setSortMenuOpen(!sortMenuOpen)}
+                  className="flex-row items-center bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-lg"
+                >
+                  <ThemedText className="text-sm opacity-70 mr-1">
+                    Sort:
+                  </ThemedText>
+                  <ThemedText className="text-sm font-medium capitalize">
+                    {sortBy}
+                  </ThemedText>
+                  <Ionicons
+                    name={sortMenuOpen ? "chevron-up" : "chevron-down"}
+                    size={16}
+                    color={colors.text}
+                  />
+                </TouchableOpacity>
+
+                {sortMenuOpen && (
+                  <ThemedView className="absolute right-0 top-9 z-10 rounded-lg border border-gray-200 dark:border-gray-700 shadow-md min-w-[140px]">
+                    {SORT_OPTIONS.map((option) => (
+                      <TouchableOpacity
+                        key={option}
+                        onPress={() => handleSelectSort(option)}
+                        className={`px-4 py-3 flex-row items-center justify-between ${
+                          option === sortBy
+                            ? "bg-primary-50 dark:bg-primary-900/20"
+                            : ""
+                        }`}
+                      >
+                        <ThemedText className="text-sm capitalize">
+                          {option}
+                        </ThemedText>
+                        {option === sortBy && (
+                          <Ionicons
+                            name="checkmark"
+                            size={16}
+                            color={colors.primary}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    ))}
+                  </ThemedView>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Vendors List Skeleton */}
           <View className="flex-1 p-4 gap-4">
             {[0, 1, 2, 3, 4].map((i) => (
               <VendorCardSkeleton key={i} />

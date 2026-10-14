@@ -582,6 +582,34 @@ export default function PromotionsScreen() {
     return (
       <ThemedView className="flex-1">
         <ScrollView className="flex-1 p-4">
+          <View className="mb-4 rounded-lg border border-yellow-400 bg-yellow-100 px-4 py-3 dark:bg-yellow-900/30">
+            <ThemedText className="text-center font-semibold text-yellow-800 dark:text-yellow-200">
+              This feature is currently in development
+            </ThemedText>
+          </View>
+
+          {/* Header */}
+          <View className="flex-row justify-between items-center mb-6">
+            <View>
+              <ThemedText className="text-xl font-bold">
+                Promotions & Deals
+              </ThemedText>
+              <ThemedText className="text-gray-600 dark:text-gray-400">
+                Create special offers for students
+              </ThemedText>
+            </View>
+            <Pressable
+              onPress={() => setShowCreateModal(true)}
+              className="px-4 py-2 rounded-lg flex-row items-center"
+              style={{ backgroundColor: colors.primary }}
+            >
+              <Ionicons name="add" size={20} color="white" />
+              <ThemedText className="text-white font-semibold ml-1">
+                New Deal
+              </ThemedText>
+            </Pressable>
+          </View>
+
           <StatCardsSkeleton count={2} />
           <View className="mt-6">
             <ListSkeleton
