@@ -5,6 +5,7 @@ import EmptyState from "@/components/EmptyState";
 import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ChatBubblesSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import UserAvatar from "@/components/UserAvatar";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
@@ -285,11 +286,10 @@ export default function ChatScreen() {
     }
   };
 
-  if (roomLoading || messagesLoading) {
+  if (roomLoading) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" color={colors.tint} />
-        <ThemedText className="mt-4">Loading chat...</ThemedText>
+      <ThemedView className="flex-1 justify-center items-center px-4">
+        <ChatBubblesSkeleton />
       </ThemedView>
     );
   }
@@ -378,9 +378,14 @@ export default function ChatScreen() {
             </View>
 
             {/* Messages */}
-            <FlatList
-              ref={flatListRef}
-              data={messages || []}
+            {messagesLoading ? (
+              <View className="flex-1 justify-center px-4">
+                <ChatBubblesSkeleton />
+              </View>
+            ) : (
+              <FlatList
+                ref={flatListRef}
+                data={messages || []}
               keyExtractor={(item) => item.id}
               renderItem={({ item, index }) => (
                 <MessageBubble
@@ -427,6 +432,7 @@ export default function ChatScreen() {
                 />
               }
             />
+            )}
 
             {/* Attachment preview */}
             {attachedImage && (

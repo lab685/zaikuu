@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
@@ -11,7 +12,6 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   RefreshControl,
@@ -262,11 +262,41 @@ export default function OrderTrackingScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-4 opacity-70">
-            Loading order details...
-          </ThemedText>
+        <ThemedView className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {/* Status Card */}
+            <View className="px-4 py-6">
+              <ThemedView className="rounded-2xl p-6 mb-6">
+                <Shimmer width="40%" height={20} style={{ marginBottom: 16 }} />
+                <Shimmer width="100%" height={8} borderRadius={4} style={{ marginBottom: 16 }} />
+                {[0, 1, 2, 3].map((i) => (
+                  <View key={i} className="flex-row items-center py-2 gap-3">
+                    <Shimmer width={32} height={32} circle />
+                    <View className="flex-1 gap-1">
+                      <Shimmer width="50%" height={14} />
+                      <Shimmer width="70%" height={12} />
+                    </View>
+                  </View>
+                ))}
+              </ThemedView>
+            </View>
+            {/* Store Card with item rows */}
+            <View className="px-4">
+              <ThemedView className="rounded-2xl p-4">
+                <Shimmer width="50%" height={16} style={{ marginBottom: 12 }} />
+                {[0, 1, 2].map((i) => (
+                  <View key={i} className="flex-row items-center py-2 gap-3">
+                    <Shimmer width={40} height={40} borderRadius={8} />
+                    <View className="flex-1 gap-1">
+                      <Shimmer width="60%" height={14} />
+                      <Shimmer width="40%" height={12} />
+                    </View>
+                    <Shimmer width={48} height={14} />
+                  </View>
+                ))}
+              </ThemedView>
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );

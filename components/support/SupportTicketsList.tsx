@@ -2,14 +2,18 @@ import EmptyState from "@/components/EmptyState";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import SupportTicketItem from "@/components/support/SupportTicketItem";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { AdminSupportTicket } from "@/models/database";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, Text, TouchableOpacity, View } from "react-native";
 
 export const SUPPORT_ACCENT = "#6366F1";
+
+// Deterministic row count so the placeholder never re-lays out between renders.
+const SUPPORT_TICKET_SKELETONS = [0, 1, 2] as const;
 
 interface SupportTicketsListProps {
   tickets: AdminSupportTicket[];
@@ -68,9 +72,26 @@ const SupportTicketsList: React.FC<SupportTicketsListProps> = ({
 
       {/* Tickets List */}
       {loading ? (
-        <View className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.tint} />
-          <ThemedText className="mt-4">Loading tickets...</ThemedText>
+        <View className="flex-1">
+          {SUPPORT_TICKET_SKELETONS.map((index) => (
+            <View
+              key={index}
+              className="p-4 border-b"
+              style={{ borderColor: colors.border }}
+            >
+              <View className="flex-row items-start justify-between mb-2">
+                <View className="flex-1 gap-2">
+                  <Shimmer width="70%" height={16} />
+                  <Shimmer width="40%" height={12} />
+                </View>
+                <View className="items-end gap-1">
+                  <Shimmer width={56} height={22} borderRadius={11} />
+                  <Shimmer width={52} height={22} borderRadius={11} />
+                </View>
+              </View>
+              <Shimmer width="100%" height={12} />
+            </View>
+          ))}
         </View>
       ) : (
         <FlatList

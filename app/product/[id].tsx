@@ -3,6 +3,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import { ListSkeleton, ReviewCardSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import {
   useAddToCart,
@@ -257,11 +259,22 @@ export default function ProductDetailScreen() {
   if (isLoadingProduct) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-3 opacity-60">
-            Loading product...
-          </ThemedText>
+        <ThemedView className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Shimmer width="100%" height={height * 0.4} borderRadius={0} />
+            <View className="px-4 py-6 gap-3">
+              <Shimmer width="60%" height={28} />
+              <Shimmer width="45%" height={14} />
+              <Shimmer width="55%" height={12} />
+              <View className="flex-row justify-between items-start mt-2">
+                <Shimmer width={100} height={32} />
+                <Shimmer width={80} height={20} borderRadius={999} />
+              </View>
+            </View>
+            <View className="px-4 pb-8">
+              <ListSkeleton itemCount={3} renderItem={() => <ReviewCardSkeleton />} />
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -691,7 +704,10 @@ export default function ProductDetailScreen() {
               ) : null}
             </View>
             {isLoadingReviews ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ListSkeleton
+                itemCount={2}
+                renderItem={() => <ReviewCardSkeleton />}
+              />
             ) : recentReviews.length === 0 ? (
               <ThemedText className="opacity-60">
                 No reviews yet. Be the first to review this product!

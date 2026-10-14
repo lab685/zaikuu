@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -17,7 +18,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   RefreshControl,
@@ -349,11 +349,8 @@ export default function FavoritesScreen() {
         {/* Content */}
         <View className="flex-1 px-4">
           {isLoading ? (
-            <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color={colors.primary} />
-              <ThemedText className="mt-4 opacity-70">
-                Loading favorites...
-              </ThemedText>
+            <View className="flex-1 px-4 pt-4">
+              <ListSkeleton itemCount={5} renderItem={() => <MediaListRowSkeleton />} />
             </View>
           ) : (
             <>

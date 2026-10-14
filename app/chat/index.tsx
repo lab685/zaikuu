@@ -2,6 +2,7 @@ import ChatRoomItem from "@/components/chat/ChatRoomItem";
 import EmptyState from "@/components/EmptyState";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useChatRooms } from "@/hooks/useChat";
@@ -10,7 +11,7 @@ import { UserType } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ChatListScreen() {
@@ -27,9 +28,10 @@ export default function ChatListScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.tint} />
-          <ThemedText className="mt-4">Loading conversations...</ThemedText>
+        <ThemedView className="flex-1">
+          <View className="px-4 pt-4">
+            <ListSkeleton itemCount={6} renderItem={() => <MediaListRowSkeleton />} />
+          </View>
         </ThemedView>
       </SafeAreaView>
     );

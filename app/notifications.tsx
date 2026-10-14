@@ -1,6 +1,7 @@
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -15,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   Text,
@@ -156,8 +156,8 @@ export default function NotificationsScreen() {
 
         {/* Notifications List */}
         {isLoading ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.tint} />
+          <View className="px-4 py-3">
+            <ListSkeleton itemCount={6} renderItem={() => <MediaListRowSkeleton />} />
           </View>
         ) : notifications.length === 0 ? (
           <View className="flex-1 justify-center items-center px-8">

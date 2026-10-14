@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ChartSkeleton, StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -162,8 +163,12 @@ export default function EarningsScreen() {
           </View>
 
           {isLoading ? (
-            <View className="flex-row justify-center py-8">
-              <ActivityIndicator size="large" color={colors.tint} />
+            <View className="px-4 py-4">
+              {activeTab === "earnings" ? (
+                <StatCardsSkeleton count={4} />
+              ) : (
+                <ChartSkeleton />
+              )}
             </View>
           ) : (
             <>
