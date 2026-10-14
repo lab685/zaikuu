@@ -49,7 +49,7 @@ export default function CartLoadingState() {
             ))}
           </View>
 
-          <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
+          <View className="mt-auto px-4 py-4 border-t border-gray-200 dark:border-gray-700">
             <ThemedView className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 mb-4">
               <Shimmer width={120} height={18} style={{ marginBottom: 12 }} />
               <View className="gap-y-2">
