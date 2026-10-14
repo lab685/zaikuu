@@ -1,5 +1,8 @@
 import { View } from "react-native";
 
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
+
 import { Shimmer } from "./Shimmer";
 
 export function ListSkeleton({
@@ -48,7 +51,8 @@ export function ProductRowSkeleton() {
 
 export function StudentOrderCardSkeleton() {
   return (
-    <View className="p-4 rounded-2xl gap-3">
+    // Mirrors OrderCard in components/StudentSide/StudentOrders/OrderCard.tsx
+    <View className="p-4 rounded-2xl gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
       <View className="flex-row justify-between items-start">
         <View className="flex-1 gap-1">
           <Shimmer width="40%" height={16} />
@@ -78,8 +82,16 @@ export function StudentOrderCardSkeleton() {
 }
 
 export function VendorOrderCardSkeleton() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+
   return (
-    <View className="p-4 rounded-2xl gap-3">
+    // Mirrors OrderCard in app/(vendor-tabs)/dashboard.tsx: `border` class
+    // supplies the 1px width the real card gets from the same class.
+    <View
+      className="p-4 rounded-2xl gap-3 border"
+      style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+    >
       <View className="flex-row justify-between items-start">
         <View className="flex-1 gap-1">
           <Shimmer width="40%" height={16} />

@@ -27,7 +27,7 @@ export default function ChatListScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1">
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="px-4 pt-4">
             <ListSkeleton itemCount={6} renderItem={() => <MediaListRowSkeleton />} />

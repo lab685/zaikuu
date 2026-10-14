@@ -186,7 +186,7 @@ export default function NotificationDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1">
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {/* Header */}
           <View className="flex-row items-center justify-between px-4 py-4 border-b" style={{ borderColor: colors.border }}>

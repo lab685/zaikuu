@@ -367,7 +367,7 @@ export default function VendorDetailScreen() {
               <Ionicons name="arrow-back" size={24} color="white" />
             </TouchableOpacity>
           </View>
-          <View className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={false}>
             <HeroSkeleton />
             <View className="px-4 py-4 gap-3">
               {[0, 1, 2, 3].map((i) => (
@@ -380,7 +380,7 @@ export default function VendorDetailScreen() {
                 renderItem={() => <ReviewCardSkeleton />}
               />
             </View>
-          </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );

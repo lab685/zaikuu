@@ -263,6 +263,16 @@ export default function OrderTrackingScreen() {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
+          {/* Header — mirrors the hydrated header, minus the query-derived
+              order-id/copy row and the call-vendor action. */}
+          <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+            <View className="flex-row items-center">
+              <TouchableOpacity onPress={() => router.back()} className="mr-4">
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <ThemedText type="title">Track Order</ThemedText>
+            </View>
+          </View>
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Status Card */}
             <View className="px-4 py-6">

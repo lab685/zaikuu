@@ -16,10 +16,17 @@ import Animated, {
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Colors } from "@/constants/Colors";
 
 const DEFAULT_BORDER_RADIUS = 8;
 const DEFAULT_DURATION_MS = 1200;
+
+// Not derived from theme: every semantic token that could carry a shimmer
+// fill (background, surface, card) is the exact colour of a surface the
+// skeleton is drawn on, so a themed fill collides at 1.00:1 contrast.
+const BASE_LIGHT = "#E2E2E2";
+const HIGHLIGHT_LIGHT = "#F4F4F4";
+const BASE_DARK = "#333333";
+const HIGHLIGHT_DARK = "#4A4A4A";
 
 export function Shimmer({
   width,
@@ -37,11 +44,10 @@ export function Shimmer({
   durationMs?: number;
 }) {
   const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
   const isDark = (colorScheme ?? "light") === "dark";
 
-  const baseColor = isDark ? colors.surface : colors.background;
-  const highlightColor = isDark ? colors.border : colors.card;
+  const baseColor = isDark ? BASE_DARK : BASE_LIGHT;
+  const highlightColor = isDark ? HIGHLIGHT_DARK : HIGHLIGHT_LIGHT;
 
   const radius = circle
     ? typeof height === "number"

@@ -1,5 +1,8 @@
 import { View } from "react-native";
 
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
+
 import { Shimmer } from "./Shimmer";
 
 // Deterministic chart bar heights. Replaces the previous per-render
@@ -95,10 +98,19 @@ export function ProductGridSkeleton() {
 }
 
 export function StatCardsSkeleton({ count = 4 }: { count?: number }) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
+
   return (
     <View className="flex-row flex-wrap gap-3">
       {Array.from({ length: count }, (_, index) => (
-        <View key={index} className="flex-1 min-w-[140px] p-4 rounded-lg gap-2">
+        <View
+          key={index}
+          className="flex-1 min-w-[140px] p-4 rounded-lg gap-2"
+          // Mirrors StatsCard in app/(vendor-tabs)/dashboard.tsx — fill only,
+          // the real card carries no border.
+          style={{ backgroundColor: colors.surface }}
+        >
           <Shimmer width={24} height={24} circle />
           <Shimmer width="70%" height={24} />
           <Shimmer width="40%" height={14} />

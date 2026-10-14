@@ -151,7 +151,7 @@ export default function NotificationsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1">
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             {[3, 9, 2].map((count, sectionIndex) => (
