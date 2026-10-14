@@ -184,13 +184,7 @@ export default function ExploreScreen() {
                   </View>
                   <View className="flex-row flex-wrap" style={{ gap: 12 }}>
                     {Array.from({ length: categoryColumns * 2 }, (_, index) => (
-                      <View
-                        key={index}
-                        style={{ width: `${100 / categoryColumns}%` }}
-                        className="px-0"
-                      >
-                        <CategoryTileSkeleton />
-                      </View>
+                      <CategoryTileSkeleton key={index} />
                     ))}
                   </View>
                 </View>
