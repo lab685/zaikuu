@@ -12,7 +12,6 @@ import { showSuccessToast } from "@/utils/toastUtils";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   ScrollView,
   TouchableOpacity,

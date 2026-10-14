@@ -74,7 +74,7 @@ export default function VendorMenu() {
   // Get products for the store
   const {
     data: products = [],
-    isLoading,
+    isRefetching,
     refetch,
   } = useProductsByStore(store?.id || "");
 
@@ -914,7 +914,7 @@ export default function VendorMenu() {
           <ScrollView
             className="flex-1 p-4"
             refreshControl={
-              <RefreshControl refreshing={isLoading} onRefresh={refetch} />
+              <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
             }
           >
             {filteredProducts.length === 0 ? (
