@@ -173,29 +173,31 @@ export default function OperatingHoursScreen() {
         <ThemedText className="text-gray-600 dark:text-gray-400 mb-6">
           Configure when your store is open to receive orders from students.
         </ThemedText>
-        <View className="gap-3">
-          {Array.from({ length: 7 }, (_, index) => (
-            <View
-              key={index}
-              className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 gap-3"
-            >
-              <View className="flex-row items-center justify-between">
-                <Shimmer width="40%" height={18} />
-                <Shimmer width={52} height={32} borderRadius={16} />
-              </View>
-              <View className="flex-row gap-4">
-                <View className="flex-1 gap-2">
-                  <Shimmer width="60%" height={12} />
-                  <Shimmer width="100%" height={44} />
+        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+          <View className="gap-3">
+            {Array.from({ length: 7 }, (_, index) => (
+              <View
+                key={index}
+                className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 gap-3"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Shimmer width="40%" height={18} />
+                  <Shimmer width={52} height={32} borderRadius={16} />
                 </View>
-                <View className="flex-1 gap-2">
-                  <Shimmer width="60%" height={12} />
-                  <Shimmer width="100%" height={44} />
+                <View className="flex-row gap-4">
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="60%" height={12} />
+                    <Shimmer width="100%" height={44} />
+                  </View>
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="60%" height={12} />
+                    <Shimmer width="100%" height={44} />
+                  </View>
                 </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }
