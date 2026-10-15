@@ -197,6 +197,10 @@ export default function OperatingHoursScreen() {
               </View>
             ))}
           </View>
+          {/* Save bar — mirrors the non-editing full-width action button. */}
+          <View className="mt-4 mb-6">
+            <Shimmer width="100%" height={44} borderRadius={8} />
+          </View>
         </ScrollView>
       </ThemedView>
     );

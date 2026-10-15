@@ -12,7 +12,6 @@ import { FlatList, Text, TouchableOpacity, View } from "react-native";
 
 export const SUPPORT_ACCENT = "#6366F1";
 
-// Deterministic row count so the placeholder never re-lays out between renders.
 const SUPPORT_TICKET_SKELETONS = [0, 1, 2] as const;
 
 interface SupportTicketsListProps {

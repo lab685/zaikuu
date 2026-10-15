@@ -349,8 +349,11 @@ export default function FavoritesScreen() {
         {/* Content */}
         <View className="flex-1 px-4">
           {isLoading ? (
-            <View className="flex-1 px-4 pt-4">
-              <ListSkeleton itemCount={5} renderItem={() => <MediaListRowSkeleton />} />
+            <View className="flex-1 pt-2">
+              <ListSkeleton
+                itemCount={5}
+                renderItem={() => <MediaListRowSkeleton />}
+              />
             </View>
           ) : (
             <>

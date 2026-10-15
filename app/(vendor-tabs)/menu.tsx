@@ -654,7 +654,10 @@ export default function VendorMenu() {
               </View>
             </View>
             <View className="flex-row items-center mb-4">
-              <Shimmer width="100%" height={40} borderRadius={8} />
+              <View className="flex-1 mr-2">
+                <Shimmer width="100%" height={40} borderRadius={8} />
+              </View>
+              <Shimmer width={36} height={36} borderRadius={8} />
             </View>
           </View>
           <ScrollView className="flex-1 p-4">

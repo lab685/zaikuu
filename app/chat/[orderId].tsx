@@ -379,7 +379,7 @@ export default function ChatScreen() {
 
             {/* Messages */}
             {messagesLoading ? (
-              <View className="flex-1 justify-center px-4">
+              <View className="flex-1 px-4">
                 <ChatBubblesSkeleton />
               </View>
             ) : (
