@@ -23,6 +23,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OrderCard } from "./dashboard";
@@ -167,7 +168,22 @@ export default function VendorOrders() {
                 orderId: order.id,
                 data: { status: action },
               })
-              .catch(() => {});
+              .then(() => {
+                Toast.show({
+                  type: "success",
+                  text1: "Order Updated",
+                  text2: `Order status changed to ${getOrderStatusLabel(
+                    action
+                  )}`,
+                });
+              })
+              .catch(() => {
+                Toast.show({
+                  type: "error",
+                  text1: "Update Failed",
+                  text2: "Failed to update order status",
+                });
+              });
           },
         },
       ]

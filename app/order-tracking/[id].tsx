@@ -462,9 +462,11 @@ export default function OrderTrackingScreen() {
               </View>
 
               {orderDetails.items?.map((item, index) => (
-                <View
+                <TouchableOpacity
                   key={item.id}
-                  className={`flex-row items-center py-3 ${
+                  activeOpacity={0.7}
+                  onPress={() => router.push(`/product/${item.product_id}`)}
+                  className={`flex-row items-center py-3 gap-3 ${
                     index < (orderDetails.items?.length || 0) - 1
                       ? "border-b border-gray-200 dark:border-gray-700"
                       : ""
@@ -476,8 +478,7 @@ export default function OrderTrackingScreen() {
                         item.product?.product_images?.[0] ||
                         "https://via.placeholder.com/50",
                     }}
-                    style={{ width: 50, height: 50 }}
-                    className="rounded-lg mr-3"
+                    style={{ width: 50, height: 50, borderRadius: 10 }}
                     contentFit="cover"
                   />
 
@@ -496,7 +497,7 @@ export default function OrderTrackingScreen() {
                   >
                     ₹{item.unit_price}
                   </ThemedText>
-                </View>
+                </TouchableOpacity>
               )) || (
                 <ThemedText className="opacity-70 text-center py-4">
                   No items in this order

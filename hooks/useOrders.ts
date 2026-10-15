@@ -95,7 +95,8 @@ export function useUpdateOrderStatus() {
       orderId: string;
       data: UpdateOrderStatusRequest;
     }) => ordersClient.updateOrderStatus(orderId, data),
-    successMessage: "Order status updated successfully",
+    // No successMessage: each caller shows its own toast, so the hook's
+    // toast doubled up with them.
     errorMessage: "Failed to update order status",
     offlineAction: "UPDATE_ORDER_STATUS",
     onSuccess: (data) => {

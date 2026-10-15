@@ -84,6 +84,8 @@ export default function HomeScreen() {
 
   const { mutateAsync: quickAddToCart, isPending: isAddingToCart } =
     useQuickAddToCart();
+  // Set synchronously on tap so the tapped card spins before isPending flips.
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
 
   const handleAddToCart = async (product: Product) => {
     // Guard against double-taps firing duplicate requests
@@ -99,6 +101,7 @@ export default function HomeScreen() {
       return;
     }
 
+    setAddingProductId(product.id);
     try {
       const result = await quickAddToCart({
         userId: currentUser.user.user_id,
@@ -112,6 +115,8 @@ export default function HomeScreen() {
     } catch (error) {
       console.error("Error adding to cart:", error);
       showInfoToast("Error", "Failed to add item to cart. Please try again.");
+    } finally {
+      setAddingProductId(null);
     }
   };
 
@@ -187,6 +192,7 @@ export default function HomeScreen() {
                         onPress={handleProductPress}
                         onAddToCart={handleAddToCart}
                         addToCartDisabled={isAddingToCart}
+                        addingProductId={addingProductId}
                         index={index}
                       />
                     </View>
