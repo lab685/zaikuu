@@ -13,7 +13,13 @@ import { getStoreCategoryLabel } from "@/utils/commonUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
+import {
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -222,11 +228,16 @@ export default function VendorsScreen() {
             </View>
 
             {/* Vendors List Skeleton */}
-            <View className="flex-1 p-4 gap-4">
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 16 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               {[0, 1, 2, 3, 4].map((i) => (
                 <VendorCardSkeleton key={i} />
               ))}
-            </View>
+            </ScrollView>
           </KeyboardAvoidingView>
         </ThemedView>
       </SafeAreaView>
