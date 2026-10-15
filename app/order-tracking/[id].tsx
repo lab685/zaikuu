@@ -6,6 +6,7 @@ import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OrderStatus } from "@/models/enums";
+import { setString } from "@/utils/clipboardUtils";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -82,7 +83,6 @@ export default function OrderTrackingScreen() {
 
   const handleCopyOrderId = async () => {
     if (orderDetails?.id) {
-      const { setString } = await import("@/utils/clipboardUtils");
       const success = await setString(orderDetails.id);
       if (success) {
         showSuccessToast("Copied", "Order ID copied to clipboard");
