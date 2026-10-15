@@ -1,7 +1,10 @@
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
+import {
+  ListSkeleton,
+  MediaListRowSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -24,9 +27,15 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NotificationItem } from "@/components/NotificationItem";
-import { formatTimeAgo } from "@/helpers/notificationHelpers";
 
-export default function NotificationsScreen() {
+interface NotificationsScreenProps {
+  /** Hidden on the student tab, where a back arrow would be meaningless. */
+  showBackButton?: boolean;
+}
+
+export default function NotificationsScreen({
+  showBackButton = true,
+}: NotificationsScreenProps) {
   const { data } = useCurrentUser();
   const user = data?.user;
   const colorScheme = useColorScheme();
@@ -85,9 +94,11 @@ export default function NotificationsScreen() {
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
           <View className="flex-row items-center gap-3">
-            <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
-            </TouchableOpacity>
+            {showBackButton && (
+              <TouchableOpacity onPress={() => router.back()}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+            )}
 
             <View className="flex-row items-center">
               <ThemedText type="subtitle" className="mr-2">
@@ -106,7 +117,7 @@ export default function NotificationsScreen() {
               </ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push("/profile/notifications")}
+              onPress={() => router.push("/profile/notification-preferences")}
             >
               <Ionicons name="settings" size={24} color={colors.text} />
             </TouchableOpacity>
@@ -157,7 +168,10 @@ export default function NotificationsScreen() {
         {/* Notifications List */}
         {isLoading ? (
           <View className="px-4 py-3">
-            <ListSkeleton itemCount={6} renderItem={() => <MediaListRowSkeleton />} />
+            <ListSkeleton
+              itemCount={6}
+              renderItem={() => <MediaListRowSkeleton />}
+            />
           </View>
         ) : notifications.length === 0 ? (
           <View className="flex-1 justify-center items-center px-8">

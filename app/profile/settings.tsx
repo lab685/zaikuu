@@ -5,11 +5,8 @@ import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
 import { useLogout } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Linking } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React, { useState } from "react";
 import {
+  Linking,
   ActivityIndicator,
   Alert,
   ScrollView,
@@ -17,6 +14,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React, { useState } from "react";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SettingsScreen() {
@@ -95,7 +96,7 @@ export default function SettingsScreen() {
           title: "Notification Settings",
           subtitle: "Manage detailed notification preferences",
           type: "navigation" as const,
-          onPress: () => router.push("/profile/notifications"),
+          onPress: () => router.push("/profile/notification-preferences"),
         },
       ],
     },

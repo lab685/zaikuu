@@ -111,7 +111,7 @@ export default function VendorProfile() {
       title: "Notifications",
       subtitle: "Manage notification preferences",
       icon: "notifications",
-      action: () => router.push("/profile/notifications"),
+      action: () => router.push("/profile/notification-preferences"),
     },
     {
       id: "9",

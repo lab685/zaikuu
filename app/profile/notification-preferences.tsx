@@ -9,6 +9,7 @@ import {
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models/enums";
+import { NotificationPreferences } from "@/models/notificationsModels";
 import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
@@ -48,7 +49,10 @@ export default function NotificationsScreen() {
     }
   }, [preferences]);
 
-  const handleToggle = async (key: string, value?: boolean) => {
+  const handleToggle = async (
+    key: keyof NotificationPreferences,
+    value?: boolean
+  ) => {
     if (!user?.user_id || !preferences) return;
 
     const newValue = value !== undefined ? value : !preferences[key];
@@ -95,7 +99,7 @@ export default function NotificationsScreen() {
   const renderSettingItem = (
     title: string,
     subtitle: string,
-    key: string,
+    key: keyof NotificationPreferences,
     disabled = false,
     onPress?: () => void
   ) => {
@@ -187,11 +191,6 @@ export default function NotificationsScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <ThemedText type="subtitle">Notifications</ThemedText>
-          {/* <TouchableOpacity
-            onPress={() => router.push("/notifications")}
-          >
-            <Ionicons name="list" size={24} color={colors.text} />
-          </TouchableOpacity> */}
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>

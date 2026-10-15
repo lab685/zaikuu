@@ -11,12 +11,7 @@ import { useUserStats } from "@/hooks/useUsers";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
@@ -56,15 +51,15 @@ export default function ProfileScreen() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <ProfileHeader />
 
-<UserStatusCard
-              isAuthenticated={isAuthenticated}
-              user={user}
-              userStats={userStats}
-              onLogout={handleLogout}
-              isSigningOut={isSigningOut}
-            />
+          <UserStatusCard
+            isAuthenticated={isAuthenticated}
+            user={user}
+            userStats={userStats}
+            onLogout={handleLogout}
+            isSigningOut={isSigningOut}
+          />
 
-            <MenuOptionsList isAuthenticated={isAuthenticated} />
+          <MenuOptionsList isAuthenticated={isAuthenticated} />
 
           <AppInfo />
 

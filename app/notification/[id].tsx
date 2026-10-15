@@ -23,12 +23,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect } from "react";
-import {
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function NotificationDetailScreen() {
@@ -189,25 +184,45 @@ export default function NotificationDetailScreen() {
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {/* Header */}
-          <View className="flex-row items-center justify-between px-4 py-4 border-b" style={{ borderColor: colors.border }}>
+          <View
+            className="flex-row items-center justify-between px-4 py-4 border-b"
+            style={{ borderColor: colors.border }}
+          >
             <View className="flex-row items-center">
-              <Shimmer width={24} height={24} circle style={{ marginRight: 16 }} />
+              <Shimmer
+                width={24}
+                height={24}
+                circle
+                style={{ marginRight: 16 }}
+              />
               <Shimmer width={100} height={18} />
             </View>
           </View>
           <ScrollView className="flex-1">
             {/* Icon and Type */}
             <View className="items-center py-8 px-4">
-              <Shimmer width={80} height={80} circle style={{ marginBottom: 16 }} />
+              <Shimmer
+                width={80}
+                height={80}
+                circle
+                style={{ marginBottom: 16 }}
+              />
               <Shimmer width={90} height={28} borderRadius={999} />
             </View>
             {/* Content */}
             <View className="px-6">
-              <Shimmer width="80%" height={24} style={{ marginBottom: 16, alignSelf: "center" }} />
+              <Shimmer
+                width="80%"
+                height={24}
+                style={{ marginBottom: 16, alignSelf: "center" }}
+              />
               <Shimmer width="100%" height={12} style={{ marginBottom: 6 }} />
               <Shimmer width="95%" height={12} style={{ marginBottom: 6 }} />
               <Shimmer width="80%" height={12} style={{ marginBottom: 24 }} />
-              <View className="p-4 rounded-lg mb-6" style={{ backgroundColor: colors.surface }}>
+              <View
+                className="p-4 rounded-lg mb-6"
+                style={{ backgroundColor: colors.surface }}
+              >
                 <Shimmer width="60%" height={12} style={{ marginBottom: 12 }} />
                 <Shimmer width="70%" height={12} />
               </View>

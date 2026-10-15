@@ -9,10 +9,7 @@ import {
 } from "@/components/ui/Skeleton/ListSkeletons";
 import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
-import {
-  getOrderStatusLabel,
-  getStatusColor,
-} from "@/helpers/orderHelpers";
+import { getOrderStatusLabel, getStatusColor } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
@@ -22,10 +19,7 @@ import {
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
 import { useStoreByUser } from "@/hooks/useStores";
-import {
-  NotificationType,
-  OrderStatus,
-} from "@/models/enums";
+import { NotificationType, OrderStatus } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { notificationService } from "@/utils/notificationService";
 import { realtimeService } from "@/utils/realtimeService";
@@ -250,7 +244,9 @@ function VendorDashboard() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => router.push("/profile/notifications")}
+                  onPress={() =>
+                    router.push("/profile/notification-preferences")
+                  }
                   className="p-2 rounded-full"
                   style={{ backgroundColor: colors.surface }}
                 >
