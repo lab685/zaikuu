@@ -69,13 +69,14 @@ export default function VendorMenu() {
   const [showFilters, setShowFilters] = useState(true);
 
   // Get vendor's store
-  const { data: store } = useStoreByUser(user?.user_id || "");
+  const { data: store, isLoading: isLoadingStore } = useStoreByUser(user?.user_id || "");
 
   // Get products for the store
   const {
     data: products = [],
     isRefetching,
     refetch,
+    isLoading: isLoadingProducts
   } = useProductsByStore(store?.id || "");
 
   // Mutations
@@ -638,7 +639,7 @@ export default function VendorMenu() {
     </View>
   );
 
-  if (store === undefined) {
+  if (store === undefined || isLoadingStore || isLoadingProducts) {
     return (
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ThemedView className="flex-1">
