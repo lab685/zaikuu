@@ -3,7 +3,7 @@
 
 import { useCurrentUser } from "@/hooks";
 import { UserType } from "@/models/enums";
-import { useRouter } from "expo-router";
+import { Href, useRouter } from "expo-router";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
@@ -11,7 +11,8 @@ interface WithAuthOptions {
   requireAuth?: boolean;
   allowedRoles?: UserType[];
   fallbackComponent?: React.ComponentType;
-  redirectTo?: string;
+  /** Must be a real app route, so a typo'd path is caught at compile time. */
+  redirectTo?: Href;
 }
 
 export function withAuth<P extends object>(
@@ -26,13 +27,18 @@ export function withAuth<P extends object>(
   } = options;
 
   return function AuthenticatedComponent(props: P) {
-    const { data, isLoading } = useCurrentUser();
+    const { data, isLoading, isFetching } = useCurrentUser();
     const router = useRouter();
     const user = data?.user;
     console.log("user is with auth: ", data, user);
 
-    // Show loading while checking authentication
-    if (isLoading) {
+    // `isFetching && !user` covers the window immediately after sign-in: the
+    // login mutation only invalidates ["auth","user"], so the query is already
+    // refetching while its cached data still says "no user". Judging auth from
+    // that stale value flashes "Authentication Required" over the screen the
+    // user just signed into, so hold on the loading state instead. An
+    // established user is unaffected, so background refetches never blank out.
+    if (isLoading || (isFetching && !user)) {
       return (
         <View className="flex-1 justify-center items-center bg-white dark:bg-gray-900">
           <Text className="text-gray-600 dark:text-gray-400">Loading...</Text>
@@ -76,7 +82,7 @@ export function withAuth<P extends object>(
             Access Restricted
           </Text>
           <Text className="text-gray-600 dark:text-gray-400 mb-6 text-center">
-            You don't have permission to access this feature.
+            You don&apos;t have permission to access this feature.
           </Text>
           <TouchableOpacity
             onPress={() => router.back()}
@@ -116,39 +122,3 @@ export const withOptionalAuth = <P extends object>(
   withAuth(WrappedComponent, {
     requireAuth: false,
   });
-
-// Hook version for use within components
-export function useAuthGuard(options: WithAuthOptions = {}) {
-  const { data, isLoading } = useCurrentUser();
-  const router = useRouter();
-  const user = data?.user;
-
-  const {
-    requireAuth = true,
-    allowedRoles,
-    redirectTo = "/auth/login",
-  } = options;
-
-  const isAuthenticated = !!user;
-  const isAuthorized =
-    !allowedRoles || (user && allowedRoles.includes(user.user_type));
-  const canAccess = (!requireAuth || isAuthenticated) && isAuthorized;
-
-  const redirectToLogin = () => {
-    router.push(redirectTo);
-  };
-
-  const redirectBack = () => {
-    router.back();
-  };
-
-  return {
-    user,
-    isLoading,
-    isAuthenticated,
-    isAuthorized,
-    canAccess,
-    redirectToLogin,
-    redirectBack,
-  };
-}

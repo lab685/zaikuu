@@ -10,7 +10,7 @@ export default function ProfileLayout() {
       <Stack.Screen name="edit" />
       <Stack.Screen name="addresses" />
       <Stack.Screen name="favorites" />
-      <Stack.Screen name="notifications" />
+      <Stack.Screen name="notification-preferences" />
       <Stack.Screen name="settings" />
     </Stack>
   );

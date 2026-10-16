@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -212,9 +213,7 @@ export default function AddressesScreen() {
         {/* Content */}
         <View className="flex-1 px-4 pt-4">
           {isLoading ? (
-            <View className="flex-1 justify-center items-center">
-              <ThemedText>Loading addresses...</ThemedText>
-            </View>
+            <ListSkeleton itemCount={4} renderItem={() => <MediaListRowSkeleton />} />
           ) : addresses.length === 0 ? (
             <View className="flex-1 justify-center items-center">
               <ThemedText className="text-center opacity-70 mb-4">

@@ -3,12 +3,15 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import { ListSkeleton, ReviewCardSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import {
   useAddToCart,
   useCurrentUser,
   useProduct,
   useProductInCart,
+  useUpdateCartItem,
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
@@ -25,10 +28,17 @@ import {
 } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   ScrollView,
   TextInput,
@@ -52,8 +62,19 @@ interface ProductReview extends Review {
 }
 
 export default function ProductDetailScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, cartItemId, cartItemQuantity, cartItemCustomizations } =
+    useLocalSearchParams();
   const productId = Array.isArray(id) ? id[0] : id;
+  const paramValue = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] : (value ?? "");
+  // Only set when opened from the cart. Editing then updates that line item
+  // rather than adding a duplicate for the same product.
+  const sourceCartItemId = paramValue(cartItemId);
+  const savedQuantity = parseInt(paramValue(cartItemQuantity) || "1", 10) || 1;
+  const savedCustomizations = paramValue(cartItemCustomizations)
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
 
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -79,12 +100,11 @@ export default function ProductDetailScreen() {
 
   const { mutateAsync: addToCart, isPending: isAddingToCart } = useAddToCart();
 
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(savedQuantity);
   // String state lets the input hold empty/partial values while typing
-  const [quantityInput, setQuantityInput] = useState("1");
-  const [selectedCustomizations, setSelectedCustomizations] = useState<
-    string[]
-  >([]);
+  const [quantityInput, setQuantityInput] = useState(String(savedQuantity));
+  const [selectedCustomizations, setSelectedCustomizations] =
+    useState<string[]>(savedCustomizations);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewRating, setReviewRating] = useState<number | null>(null);
@@ -113,6 +133,80 @@ export default function ProductDetailScreen() {
   const handleQuantityBlur = () => {
     commitQuantity(parseInt(quantityInput, 10) || 1);
   };
+
+  const { mutateAsync: updateCartItem, isPending: isSavingChanges } =
+    useUpdateCartItem();
+
+  const hasUnsavedChanges =
+    !!sourceCartItemId &&
+    (quantity !== savedQuantity ||
+      selectedCustomizations.join(", ") !== savedCustomizations.join(", "));
+
+  const persistChanges = useCallback(async () => {
+    if (!sourceCartItemId) return;
+    await updateCartItem({
+      itemId: sourceCartItemId,
+      request: {
+        quantity,
+        // Must be "" and never undefined once the list is emptied: supabase
+        // drops undefined keys from .update(), so undefined would leave the
+        // previous value in place instead of clearing it.
+        special_instructions: selectedCustomizations.join(", "),
+      },
+    });
+  }, [sourceCartItemId, quantity, selectedCustomizations, updateCartItem]);
+
+  const navigation = useNavigation();
+  // Flipped right after a successful save so leaving does not re-prompt.
+  const savedFromFooterRef = useRef(false);
+
+  const handleSaveFromFooter = async () => {
+    try {
+      await persistChanges();
+      savedFromFooterRef.current = true;
+      showSuccessToast("Saved", "Cart item updated");
+      router.back();
+    } catch {
+      showErrorToast("Error", "Failed to update cart item");
+    }
+  };
+
+  // Header back, Android back and swipe-dismiss all pass through
+  // beforeRemove, so the prompt cannot be skipped and edits lost silently.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const unsubscribe = navigation.addListener("beforeRemove", (e: any) => {
+      if (savedFromFooterRef.current) {
+        savedFromFooterRef.current = false;
+        return;
+      }
+
+      e.preventDefault();
+      Alert.alert("Save changes?", "Update this item in your cart?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: () => navigation.dispatch(e.data.action),
+        },
+        {
+          text: "Save",
+          onPress: async () => {
+            try {
+              await persistChanges();
+              showSuccessToast("Saved", "Cart item updated");
+              navigation.dispatch(e.data.action);
+            } catch {
+              showErrorToast("Error", "Failed to update cart item");
+            }
+          },
+        },
+      ]);
+    });
+
+    return unsubscribe;
+  }, [navigation, hasUnsavedChanges, persistChanges]);
 
   const handleAddToCart = async () => {
     if (!user?.user_id) {
@@ -257,11 +351,22 @@ export default function ProductDetailScreen() {
   if (isLoadingProduct) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-3 opacity-60">
-            Loading product...
-          </ThemedText>
+        <ThemedView className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Shimmer width="100%" height={height * 0.4} borderRadius={0} />
+            <View className="px-4 py-6 gap-3">
+              <Shimmer width="60%" height={28} />
+              <Shimmer width="45%" height={14} />
+              <Shimmer width="55%" height={12} />
+              <View className="flex-row justify-between items-start mt-2">
+                <Shimmer width={100} height={32} />
+                <Shimmer width={80} height={20} borderRadius={999} />
+              </View>
+            </View>
+            <View className="px-4 pb-8">
+              <ListSkeleton itemCount={3} renderItem={() => <ReviewCardSkeleton />} />
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -691,7 +796,10 @@ export default function ProductDetailScreen() {
               ) : null}
             </View>
             {isLoadingReviews ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ListSkeleton
+                itemCount={2}
+                renderItem={() => <ReviewCardSkeleton />}
+              />
             ) : recentReviews.length === 0 ? (
               <ThemedText className="opacity-60">
                 No reviews yet. Be the first to review this product!
@@ -770,76 +878,102 @@ export default function ProductDetailScreen() {
 
       {/* Bottom Action Buttons */}
       <View className="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
-        <View className="flex-row" style={{ gap: 12 }}>
-          {isInCart ? (
-            // Already in cart - offer navigation instead of re-adding
-            <TouchableOpacity
-              onPress={() => router.push("/cart")}
-              disabled={!productData.is_available}
-              className="flex-1 border py-4 rounded-2xl items-center"
-              style={{ borderColor: colors.primary }}
-              activeOpacity={0.8}
-            >
-              <ThemedText
-                className="text-center font-semibold"
-                style={{ color: colors.primary }}
-              >
-                View Cart
-              </ThemedText>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              onPress={handleAddToCart}
-              disabled={!productData.is_available || isAddingToCart}
-              className={`flex-1 border py-4 rounded-2xl ${
-                productData.is_available
-                  ? "border-primary-500"
-                  : "border-gray-300 dark:border-gray-600"
-              }`}
-              activeOpacity={0.8}
-            >
-              {isAddingToCart ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <ThemedText
-                  className={`text-center font-semibold ${
-                    productData.is_available ? "" : "opacity-50"
-                  }`}
-                  style={{
-                    color: productData.is_available
-                      ? colors.primary
-                      : colors.text,
-                  }}
-                >
-                  Add to Cart • ₹{totalPrice.toFixed(2)}
-                </ThemedText>
-              )}
-            </TouchableOpacity>
-          )}
-
+        {sourceCartItemId ? (
+          // Opened from the cart: save the diff instead of re-ordering.
           <TouchableOpacity
-            onPress={handleOrderNow}
-            disabled={!productData.is_available || isAddingToCart}
-            className={`flex-1 py-4 rounded-2xl justify-center items-center ${
-              productData.is_available
+            onPress={handleSaveFromFooter}
+            disabled={!hasUnsavedChanges || isSavingChanges}
+            className={`py-4 rounded-2xl justify-center items-center ${
+              hasUnsavedChanges
                 ? "bg-primary-500"
                 : "bg-gray-300 dark:bg-gray-600"
             }`}
             activeOpacity={0.8}
           >
-            {isAddingToCart ? (
+            {isSavingChanges ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
               <ThemedText
                 className={`text-center font-semibold ${
-                  productData.is_available ? "text-white" : "text-gray-500"
+                  hasUnsavedChanges ? "text-white" : "text-gray-500"
                 }`}
               >
-                Order Now
+                Update Cart
               </ThemedText>
             )}
           </TouchableOpacity>
-        </View>
+        ) : (
+          <View className="flex-row" style={{ gap: 12 }}>
+            {isInCart ? (
+              // Already in cart - offer navigation instead of re-adding
+              <TouchableOpacity
+                onPress={() => router.push("/cart")}
+                disabled={!productData.is_available}
+                className="flex-1 border py-4 rounded-2xl items-center"
+                style={{ borderColor: colors.primary }}
+                activeOpacity={0.8}
+              >
+                <ThemedText
+                  className="text-center font-semibold"
+                  style={{ color: colors.primary }}
+                >
+                  View Cart
+                </ThemedText>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={handleAddToCart}
+                disabled={!productData.is_available || isAddingToCart}
+                className={`flex-1 border py-4 rounded-2xl ${
+                  productData.is_available
+                    ? "border-primary-500"
+                    : "border-gray-300 dark:border-gray-600"
+                }`}
+                activeOpacity={0.8}
+              >
+                {isAddingToCart ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <ThemedText
+                    className={`text-center font-semibold ${
+                      productData.is_available ? "" : "opacity-50"
+                    }`}
+                    style={{
+                      color: productData.is_available
+                        ? colors.primary
+                        : colors.text,
+                    }}
+                  >
+                    Add to Cart • ₹{totalPrice.toFixed(2)}
+                  </ThemedText>
+                )}
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              onPress={handleOrderNow}
+              disabled={!productData.is_available || isAddingToCart}
+              className={`flex-1 py-4 rounded-2xl justify-center items-center ${
+                productData.is_available
+                  ? "bg-primary-500"
+                  : "bg-gray-300 dark:bg-gray-600"
+              }`}
+              activeOpacity={0.8}
+            >
+              {isAddingToCart ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <ThemedText
+                  className={`text-center font-semibold ${
+                    productData.is_available ? "text-white" : "text-gray-500"
+                  }`}
+                >
+                  Order Now
+                </ThemedText>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </ThemedView>
   );

@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import {
   useCurrentUser,
@@ -8,13 +9,13 @@ import {
 } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models/enums";
+import { NotificationPreferences } from "@/models/notificationsModels";
 import { notificationService } from "@/utils/notificationService";
 import { showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   ScrollView,
   Switch,
@@ -48,7 +49,10 @@ export default function NotificationsScreen() {
     }
   }, [preferences]);
 
-  const handleToggle = async (key: string, value?: boolean) => {
+  const handleToggle = async (
+    key: keyof NotificationPreferences,
+    value?: boolean
+  ) => {
     if (!user?.user_id || !preferences) return;
 
     const newValue = value !== undefined ? value : !preferences[key];
@@ -95,7 +99,7 @@ export default function NotificationsScreen() {
   const renderSettingItem = (
     title: string,
     subtitle: string,
-    key: string,
+    key: keyof NotificationPreferences,
     disabled = false,
     onPress?: () => void
   ) => {
@@ -151,10 +155,28 @@ export default function NotificationsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.tint} />
-          <ThemedText className="mt-4">Loading preferences...</ThemedText>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+        <ThemedView className="flex-1">
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            {[3, 9, 2].map((count, sectionIndex) => (
+              <View key={sectionIndex} className="px-4 pt-6">
+                <Shimmer width={140} height={18} style={{ marginBottom: 16 }} />
+                {Array.from({ length: count }).map((_, i) => (
+                  <View
+                    key={i}
+                    className="flex-row items-center justify-between py-3 border-b"
+                    style={{ borderColor: colors.border }}
+                  >
+                    <View className="flex-1 gap-1">
+                      <Shimmer width="50%" height={14} />
+                      <Shimmer width="75%" height={12} />
+                    </View>
+                    <Shimmer width={44} height={24} borderRadius={12} />
+                  </View>
+                ))}
+              </View>
+            ))}
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -169,11 +191,6 @@ export default function NotificationsScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <ThemedText type="subtitle">Notifications</ThemedText>
-          {/* <TouchableOpacity
-            onPress={() => router.push("/notifications")}
-          >
-            <Ionicons name="list" size={24} color={colors.text} />
-          </TouchableOpacity> */}
         </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>

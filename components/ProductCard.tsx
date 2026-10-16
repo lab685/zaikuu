@@ -33,6 +33,8 @@ interface ProductCardProps {
   onAddToCart?: (product: Product | ProductWithStore) => void;
   /** True while an add-to-cart request is in flight anywhere on the screen */
   addToCartDisabled?: boolean;
+  /** Id of the product being added, so only that card shows the spinner. */
+  addingProductId?: string | null;
   index: number;
 }
 
@@ -41,6 +43,7 @@ export function ProductCard({
   onPress,
   onAddToCart,
   addToCartDisabled = false,
+  addingProductId = null,
 }: ProductCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -247,7 +250,7 @@ export function ProductCard({
             <ThemedText
               type="defaultSemiBold"
               className="text-sm mb-1"
-              numberOfLines={2}
+              numberOfLines={1}
             >
               {product.name}
             </ThemedText>
@@ -319,11 +322,15 @@ export function ProductCard({
                     activeOpacity={0.8}
                     disabled={addToCartDisabled}
                   >
-                    <Ionicons
-                      name="cart-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
+                    {addingProductId === product.id ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Ionicons
+                        name="cart-outline"
+                        size={18}
+                        color={colors.primary}
+                      />
+                    )}
                   </TouchableOpacity>
                 ))}
             </View>

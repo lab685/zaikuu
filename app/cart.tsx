@@ -109,6 +109,22 @@ export default function CartScreen() {
     );
   };
 
+  // Customizations are chosen on the product page, so the card only opens
+  // it — nothing about them is editable here.
+  // Carrying the cart item lets the product page pre-select what is already
+  // chosen and update that line instead of adding a duplicate.
+  const openProduct = (item: CartItemResponse) => {
+    router.push({
+      pathname: "/product/[id]",
+      params: {
+        id: item.product_id,
+        cartItemId: item.id,
+        cartItemQuantity: String(item.quantity),
+        cartItemCustomizations: item.special_instructions ?? "",
+      },
+    });
+  };
+
   const availableItems = cartItems.filter((item) => item.is_available);
   const unavailableItems = cartItems.filter((item) => !item.is_available);
 
@@ -146,6 +162,7 @@ export default function CartScreen() {
       item={item}
       onUpdateQuantity={updateQuantity}
       onRemoveItem={removeItem}
+      onPress={openProduct}
       storeName={cartData?.store?.name}
     />
   );

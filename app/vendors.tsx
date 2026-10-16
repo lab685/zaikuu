@@ -3,6 +3,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorListItemCard } from "@/components/VendorListItemCard";
 import { Colors } from "@/constants/Colors";
+import { VendorCardSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { useStores } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -13,9 +14,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -128,18 +129,116 @@ export default function VendorsScreen() {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
-          <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-            <TouchableOpacity onPress={() => router.back()} className="mr-4">
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
-            </TouchableOpacity>
-            <ThemedText type="title">All Vendors</ThemedText>
-          </View>
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <ThemedText className="mt-4 opacity-70">
-              Loading vendors...
-            </ThemedText>
-          </View>
+          <KeyboardAvoidingView className="flex-1" behavior="padding">
+            <View className="flex-row items-center px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+              <TouchableOpacity onPress={() => router.back()} className="mr-4">
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <ThemedText type="title">All Vendors</ThemedText>
+            </View>
+            {/* Search Bar */}
+            <View className="px-4 pt-4">
+              <SearchBar
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search vendors..."
+                debounceMs={300}
+              />
+            </View>
+
+            {/* Filters */}
+            <View className="px-4 pb-4 pt-4">
+              <FlatList
+                data={categories}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    onPress={() => setSelectedCategory(item)}
+                    className={`px-4 py-2 rounded-full border ${
+                      selectedCategory === item
+                        ? "bg-primary-500 border-primary-500"
+                        : "border-gray-300 dark:border-gray-600"
+                    }`}
+                  >
+                    <ThemedText
+                      className={`text-sm font-medium ${
+                        selectedCategory === item ? "text-white" : "opacity-70"
+                      }`}
+                    >
+                      {item}
+                    </ThemedText>
+                  </TouchableOpacity>
+                )}
+                keyExtractor={(item) => item}
+              />
+
+              <View className="flex-row items-center justify-between mt-4">
+                <ThemedText className="opacity-70">
+                  Loading vendors...
+                </ThemedText>
+
+                <View>
+                  <TouchableOpacity
+                    onPress={() => setSortMenuOpen(!sortMenuOpen)}
+                    className="flex-row items-center bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-lg"
+                  >
+                    <ThemedText className="text-sm opacity-70 mr-1">
+                      Sort:
+                    </ThemedText>
+                    <ThemedText className="text-sm font-medium capitalize">
+                      {sortBy}
+                    </ThemedText>
+                    <Ionicons
+                      name={sortMenuOpen ? "chevron-up" : "chevron-down"}
+                      size={16}
+                      color={colors.text}
+                    />
+                  </TouchableOpacity>
+
+                  {sortMenuOpen && (
+                    <ThemedView className="absolute right-0 top-9 z-10 rounded-lg border border-gray-200 dark:border-gray-700 shadow-md min-w-[140px]">
+                      {SORT_OPTIONS.map((option) => (
+                        <TouchableOpacity
+                          key={option}
+                          onPress={() => handleSelectSort(option)}
+                          className={`px-4 py-3 flex-row items-center justify-between ${
+                            option === sortBy
+                              ? "bg-primary-50 dark:bg-primary-900/20"
+                              : ""
+                          }`}
+                        >
+                          <ThemedText className="text-sm capitalize">
+                            {option}
+                          </ThemedText>
+                          {option === sortBy && (
+                            <Ionicons
+                              name="checkmark"
+                              size={16}
+                              color={colors.primary}
+                            />
+                          )}
+                        </TouchableOpacity>
+                      ))}
+                    </ThemedView>
+                  )}
+                </View>
+              </View>
+            </View>
+
+            {/* Vendors List Skeleton */}
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 16 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {[0, 1, 2, 3, 4].map((i) => (
+                <VendorCardSkeleton key={i} />
+              ))}
+            </ScrollView>
+          </KeyboardAvoidingView>
         </ThemedView>
       </SafeAreaView>
     );

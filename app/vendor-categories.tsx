@@ -1,4 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
+import { CategoryTileSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorCategoryTile } from "@/components/VendorCategoryTile";
 import { Colors } from "@/constants/Colors";
@@ -15,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useMemo } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   TouchableOpacity,
   useWindowDimensions,
@@ -86,9 +86,16 @@ export default function VendorCategoriesScreen() {
             </TouchableOpacity>
             <ThemedText type="title">Vendor Categories</ThemedText>
           </View>
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <ThemedText className="mt-4 opacity-70">Loading...</ThemedText>
+          <View className="flex-1 p-4" style={{ gap: 12 }}>
+            {Array.from({ length: 2 }, (_, row) => (
+              <View key={row} className="flex-row" style={{ gap: 12 }}>
+                {Array.from({ length: categoryColumns }, (_, col) => (
+                  <View key={col} className="flex-1">
+                    <CategoryTileSkeleton />
+                  </View>
+                ))}
+              </View>
+            ))}
           </View>
         </ThemedView>
       </SafeAreaView>

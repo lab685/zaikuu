@@ -5,6 +5,7 @@ import EmptyState from "@/components/EmptyState";
 import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ChatBubblesSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import UserAvatar from "@/components/UserAvatar";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
@@ -285,11 +286,10 @@ export default function ChatScreen() {
     }
   };
 
-  if (roomLoading || messagesLoading) {
+  if (roomLoading) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" color={colors.tint} />
-        <ThemedText className="mt-4">Loading chat...</ThemedText>
+      <ThemedView className="flex-1 py-16 px-4">
+        <ChatBubblesSkeleton />
       </ThemedView>
     );
   }
@@ -378,55 +378,61 @@ export default function ChatScreen() {
             </View>
 
             {/* Messages */}
-            <FlatList
-              ref={flatListRef}
-              data={messages || []}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item, index }) => (
-                <MessageBubble
-                  message={item}
-                  isOwn={item.sender_id === user?.user_id}
-                  pending={item.id.startsWith("temp-")}
-                  grouped={
-                    index > 0 &&
-                    (messages || [])[index - 1].sender_id === item.sender_id
+            {messagesLoading ? (
+              <View className="flex-1 px-4">
+                <ChatBubblesSkeleton />
+              </View>
+            ) : (
+              <FlatList
+                ref={flatListRef}
+                data={messages || []}
+                keyExtractor={(item) => item.id}
+                renderItem={({ item, index }) => (
+                  <MessageBubble
+                    message={item}
+                    isOwn={item.sender_id === user?.user_id}
+                    pending={item.id.startsWith("temp-")}
+                    grouped={
+                      index > 0 &&
+                      (messages || [])[index - 1].sender_id === item.sender_id
+                    }
+                    onImagePress={(url, caption) =>
+                      setViewerImage({ url, caption })
+                    }
+                    reply_snippet={item.reply_snippet}
+                    highlighted={highlightedId === item.id}
+                    onJumpToReply={
+                      item.reply_to_id
+                        ? () => jumpToMessage(item.reply_to_id!)
+                        : undefined
+                    }
+                    onReply={() => setReplyTo(item)}
+                    onLongPress={(e) =>
+                      openMenu(item, e.nativeEvent.pageX, e.nativeEvent.pageY)
+                    }
+                  />
+                )}
+                className="flex-1"
+                contentContainerStyle={{ paddingVertical: 16 }}
+                showsVerticalScrollIndicator={false}
+                onContentSizeChange={() => {
+                  if (pendingScrollRef.current) {
+                    pendingScrollRef.current = false;
+                    requestAnimationFrame(() =>
+                      flatListRef.current?.scrollToEnd({ animated: false })
+                    );
                   }
-                  onImagePress={(url, caption) =>
-                    setViewerImage({ url, caption })
-                  }
-                  reply_snippet={item.reply_snippet}
-                  highlighted={highlightedId === item.id}
-                  onJumpToReply={
-                    item.reply_to_id
-                      ? () => jumpToMessage(item.reply_to_id!)
-                      : undefined
-                  }
-                  onReply={() => setReplyTo(item)}
-                  onLongPress={(e) =>
-                    openMenu(item, e.nativeEvent.pageX, e.nativeEvent.pageY)
-                  }
-                />
-              )}
-              className="flex-1"
-              contentContainerStyle={{ paddingVertical: 16 }}
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => {
-                if (pendingScrollRef.current) {
-                  pendingScrollRef.current = false;
-                  requestAnimationFrame(() =>
-                    flatListRef.current?.scrollToEnd({ animated: false })
-                  );
+                }}
+                onScrollToIndexFailed={handleScrollToIndexFailed}
+                ListEmptyComponent={
+                  <EmptyState
+                    icon="chatbubbles-outline"
+                    title="No messages yet"
+                    subtitle="Start the conversation!"
+                  />
                 }
-              }}
-              onScrollToIndexFailed={handleScrollToIndexFailed}
-              ListEmptyComponent={
-                <EmptyState
-                  icon="chatbubbles-outline"
-                  title="No messages yet"
-                  subtitle="Start the conversation!"
-                />
-              }
-            />
+              />
+            )}
 
             {/* Attachment preview */}
             {attachedImage && (

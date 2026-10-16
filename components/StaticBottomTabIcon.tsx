@@ -23,7 +23,6 @@ export function StaticBottomTabIcon({
         styles.container,
         {
           backgroundColor: focused ? colors.primary + "15" : "transparent",
-          borderColor: focused ? colors.primary : "transparent",
         },
       ]}
     >
@@ -37,8 +36,7 @@ export function StaticBottomTabIcon({
 const styles = StyleSheet.create({
   container: {
     borderRadius: 12,
-    borderWidth: 1,
-    padding: 8,
+    padding: 10,
     alignItems: "center",
     justifyContent: "center",
   },

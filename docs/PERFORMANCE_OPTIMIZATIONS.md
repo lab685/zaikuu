@@ -127,20 +127,18 @@ const createOrder = useEnhancedMutation({
 
 ### 5. Loading States and Skeleton Screens
 
-**Implementation**: `components/ui/LoadingStates.tsx`
+**Implementation**: `components/ui/Skeleton/` (shimmer skeletons) and `components/ui/LoadingStates.tsx` (state views only)
 
-- **Skeleton Screens**: Realistic loading placeholders for better UX
-- **Loading Spinners**: Consistent loading indicators across the app
+- **Skeleton Screens**: Shimmer placeholders sized to mirror each screen's real layout, so content does not jump when it hydrates
 - **Error States**: User-friendly error displays with retry options
 - **Empty States**: Engaging empty state screens with call-to-action
+- **Kept spinners**: Circular `ActivityIndicator` loaders remain only for pull-to-refresh and submit-in-flight actions
 
 **Components**:
 
-- `LoadingSpinner`: Generic loading indicator
-- `LoadingOverlay`: Full-screen loading overlay
-- `SkeletonBox`: Basic skeleton placeholder
-- `ProductCardSkeleton`: Product-specific skeleton
-- `OrderCardSkeleton`: Order-specific skeleton
+- `Shimmer` (`components/ui/Skeleton/Shimmer.tsx`): the animated primitive every skeleton is composed from
+- `ListSkeletons.tsx`: `ListSkeleton`, `MediaListRowSkeleton`, `ProductRowSkeleton`, `StudentOrderCardSkeleton`, `VendorOrderCardSkeleton`, `ReviewCardSkeleton`
+- `LayoutSkeletons.tsx`: `VendorCardSkeleton`, `CategoryTileSkeleton`, `ProductGridSkeleton`, `StatCardsSkeleton`, `HeroSkeleton`, `FormFieldStackSkeleton`, `ProfileSkeleton`, `ChartSkeleton`, `ChatBubblesSkeleton`
 - `ErrorState`: Error display with retry
 - `EmptyState`: Empty state with actions
 
