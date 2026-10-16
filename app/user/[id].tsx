@@ -54,7 +54,7 @@ export default function UserPublicProfileScreen() {
 
   if (isLoading || (isVendor && isLoadingStore)) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
           <View className="flex-1 justify-center items-center">
@@ -70,7 +70,7 @@ export default function UserPublicProfileScreen() {
 
   if (error || !profile) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
           <View className="flex-1 justify-center items-center px-4">
@@ -123,7 +123,7 @@ export default function UserPublicProfileScreen() {
     const hasReviews = (store?.total_reviews ?? 0) > 0;
 
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
@@ -276,7 +276,7 @@ export default function UserPublicProfileScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {backButton}
         <ScrollView showsVerticalScrollIndicator={false} bounces={false}>

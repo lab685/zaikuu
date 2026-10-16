@@ -401,17 +401,19 @@ export function useSalesAnalytics(
 
 export function useProductAnalytics(
   sellerId: string,
+  period: TimePeriod = "month",
   dateFrom?: string,
   dateTo?: string
 ) {
   return useQuery({
-    queryKey: ["analytics", "products", sellerId, { dateFrom, dateTo }],
+    queryKey: ["analytics", "products", sellerId, period, { dateFrom, dateTo }],
     queryFn: () => {
-      const now = new Date();
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      const from = dateFrom || monthAgo.toISOString();
-      const to = dateTo || now.toISOString();
-      return ordersClient.getProductAnalytics(sellerId, from, to);
+      const range = ordersClient.getDateRangeForPeriod(
+        period,
+        dateFrom,
+        dateTo
+      );
+      return ordersClient.getProductAnalytics(sellerId, range.from, range.to);
     },
     enabled: !!sellerId,
     staleTime: 10 * 60 * 1000, // 10 minutes
@@ -420,17 +422,25 @@ export function useProductAnalytics(
 
 export function usePerformanceMetrics(
   sellerId: string,
+  period: TimePeriod = "month",
   dateFrom?: string,
   dateTo?: string
 ) {
   return useQuery({
-    queryKey: ["analytics", "performance", sellerId, { dateFrom, dateTo }],
+    queryKey: [
+      "analytics",
+      "performance",
+      sellerId,
+      period,
+      { dateFrom, dateTo },
+    ],
     queryFn: () => {
-      const now = new Date();
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      const from = dateFrom || monthAgo.toISOString();
-      const to = dateTo || now.toISOString();
-      return ordersClient.getPerformanceMetrics(sellerId, from, to);
+      const range = ordersClient.getDateRangeForPeriod(
+        period,
+        dateFrom,
+        dateTo
+      );
+      return ordersClient.getPerformanceMetrics(sellerId, range.from, range.to);
     },
     enabled: !!sellerId,
     staleTime: 10 * 60 * 1000,

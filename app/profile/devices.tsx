@@ -153,7 +153,7 @@ export default function DevicesScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={colors.primary} />
           <ThemedText className="mt-4">Loading devices...</ThemedText>
@@ -163,7 +163,7 @@ export default function DevicesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View

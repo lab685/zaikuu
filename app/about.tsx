@@ -24,7 +24,7 @@ export default function AboutScreen() {
   const teamMembers = getTeamMembers();
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <AboutHeader />
 

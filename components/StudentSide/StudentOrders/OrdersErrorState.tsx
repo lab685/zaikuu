@@ -8,7 +8,7 @@ interface OrdersErrorStateProps {
 
 export function OrdersErrorState({ onRetry }: OrdersErrorStateProps) {
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <ErrorState
           title="Failed to load orders"

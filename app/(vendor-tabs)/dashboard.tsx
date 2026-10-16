@@ -4,7 +4,10 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
-import { getOrderStatusLabel } from "@/helpers/orderHelpers";
+import {
+  getOrderStatusLabel,
+  getStatusColor,
+} from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
@@ -489,9 +492,9 @@ export function OrderCard({
         </View>
         <View
           className="px-2 py-1 rounded-full"
-          style={{ backgroundColor: "#FEF3C7" }}
+          style={{ backgroundColor: getStatusColor(order.order_status) }}
         >
-          <Text className="text-xs font-medium text-yellow-800">
+          <Text className="text-xs font-medium text-white">
             {getOrderStatusLabel(order.order_status)}
           </Text>
         </View>

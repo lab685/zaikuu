@@ -52,7 +52,7 @@ export default function HelpScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <HelpHeader />
 
