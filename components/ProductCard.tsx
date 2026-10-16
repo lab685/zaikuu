@@ -24,6 +24,8 @@ import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 
 const AUTO_SLIDE_INTERVAL_MS = 3000;
+// Same max as the product detail page (no stock field in schema)
+const MAX_QUANTITY = 95;
 
 interface ProductCardProps {
   product: Product | ProductWithStore;
@@ -31,6 +33,8 @@ interface ProductCardProps {
   onAddToCart?: (product: Product | ProductWithStore) => void;
   /** True while an add-to-cart request is in flight anywhere on the screen */
   addToCartDisabled?: boolean;
+  /** Id of the product being added, so only that card shows the spinner. */
+  addingProductId?: string | null;
   index: number;
 }
 
@@ -39,6 +43,7 @@ export function ProductCard({
   onPress,
   onAddToCart,
   addToCartDisabled = false,
+  addingProductId = null,
 }: ProductCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -94,7 +99,8 @@ export function ProductCard({
   };
 
   const handleIncreaseQuantity = async () => {
-    if (!cartItemId || addToCartDisabled) return;
+    if (!cartItemId || addToCartDisabled || cartQuantity >= MAX_QUANTITY)
+      return;
 
     try {
       await updateCartItem.mutateAsync({
@@ -244,7 +250,7 @@ export function ProductCard({
             <ThemedText
               type="defaultSemiBold"
               className="text-sm mb-1"
-              numberOfLines={2}
+              numberOfLines={1}
             >
               {product.name}
             </ThemedText>
@@ -256,6 +262,7 @@ export function ProductCard({
             <View className="flex-row items-center justify-between">
               <ThemedText
                 type="defaultSemiBold"
+                className="flex-1"
                 style={{ color: colors.primary }}
                 numberOfLines={1}
               >
@@ -272,7 +279,7 @@ export function ProductCard({
                   >
                     <TouchableOpacity
                       onPress={handleDecreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
                       disabled={cartBusy}
                     >
@@ -284,14 +291,14 @@ export function ProductCard({
                       ) : (
                         <Ionicons
                           name="remove"
-                          size={16}
+                          size={14}
                           color={colors.primary}
                         />
                       )}
                     </TouchableOpacity>
 
                     <Text
-                      className="min-w-[18px] text-center text-sm font-semibold"
+                      className="min-w-[16px] text-center text-sm font-semibold"
                       style={{ color: colors.primary }}
                     >
                       {cartQuantity}
@@ -299,11 +306,11 @@ export function ProductCard({
 
                     <TouchableOpacity
                       onPress={handleIncreaseQuantity}
-                      className="p-1.5"
+                      className="p-1"
                       activeOpacity={0.7}
-                      disabled={cartBusy}
+                      disabled={cartBusy || cartQuantity >= MAX_QUANTITY}
                     >
-                      <Ionicons name="add" size={16} color={colors.primary} />
+                      <Ionicons name="add" size={14} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
                 ) : (
@@ -315,11 +322,15 @@ export function ProductCard({
                     activeOpacity={0.8}
                     disabled={addToCartDisabled}
                   >
-                    <Ionicons
-                      name="cart-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
+                    {addingProductId === product.id ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Ionicons
+                        name="cart-outline"
+                        size={18}
+                        color={colors.primary}
+                      />
+                    )}
                   </TouchableOpacity>
                 ))}
             </View>

@@ -6,7 +6,9 @@ import ForgotPasswordLink from "@/components/Auth/ForgotPasswordLink";
 import LoginForm from "@/components/Auth/LoginForm";
 import SocialLoginButton from "@/components/Auth/SocialLoginButton";
 import { ActionButton, FormInput } from "@/components/Common";
+import { Colors } from "@/constants/Colors";
 import { useLogin } from "@/hooks";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { UserType } from "@/models/enums";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,6 +26,8 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? "light"];
   const { mutateAsync: signIn, isPending: isLoading } = useLogin();
 
   // React Hook Form
@@ -71,7 +75,17 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView
+      className="flex-1"
+      edges={["top", "bottom"]}
+      style={{
+        // The keyboard controller lifts content by keyboardHeight + 24px.
+        // That reserved strip sits outside AuthBackground's gradient, so
+        // without a fill here it exposes the navigator's black background
+        // as a band above the keyboard. Matches the gradient's final stop.
+        backgroundColor: colorScheme === "dark" ? colors.card : colors.accent,
+      }}
+    >
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <AuthBackground>
           <AuthHeader

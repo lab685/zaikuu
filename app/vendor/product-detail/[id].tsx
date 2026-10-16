@@ -2,6 +2,10 @@ import { ProductForm } from "@/components/ProductForm";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
+  FormFieldStackSkeleton,
+  HeroSkeleton,
+} from "@/components/ui/Skeleton/LayoutSkeletons";
+import {
   useDeleteProduct,
   useProduct,
   useToggleProductAvailability,
@@ -16,7 +20,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -227,9 +230,26 @@ export default function VendorProductDetail() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" />
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+        <ThemedView className="flex-1">
+          {/* Header — mirrors the hydrated header, minus the query-derived
+              edit/delete actions which have no product to act on yet. */}
+          <View className="flex-row items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+            <View className="flex-row items-center flex-1">
+              <TouchableOpacity onPress={() => router.back()} className="mr-3">
+                <Ionicons name="arrow-back" size={24} color="#E65100" />
+              </TouchableOpacity>
+              <ThemedText className="text-xl font-bold" numberOfLines={1}>
+                Product Details
+              </ThemedText>
+            </View>
+          </View>
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            <HeroSkeleton />
+            <View className="p-4">
+              <FormFieldStackSkeleton count={6} />
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -237,7 +257,7 @@ export default function VendorProductDetail() {
 
   if (!product) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center p-4">
           <Ionicons name="alert-circle-outline" size={64} color="#666" />
           <ThemedText className="text-xl font-semibold mt-4 mb-2">
@@ -277,7 +297,7 @@ export default function VendorProductDetail() {
     Boolean(product.customizations?.length);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">

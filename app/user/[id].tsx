@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import UserAvatar from "@/components/UserAvatar";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -13,7 +14,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -54,14 +54,33 @@ export default function UserPublicProfileScreen() {
 
   if (isLoading || (isVendor && isLoadingStore)) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <ThemedText className="mt-4 opacity-70">
-              Loading profile...
-            </ThemedText>
+          <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+            <Shimmer width="100%" height={200} borderRadius={0} />
+            <View className="items-center -mt-12 z-10">
+              <Shimmer width={96} height={96} circle />
+            </View>
+            <View className="items-center px-6 mt-4 gap-2">
+              <Shimmer width={160} height={24} />
+              <Shimmer width={140} height={14} />
+              <Shimmer width={120} height={14} />
+            </View>
+            <View className="px-4 mt-6 gap-3">
+              <View className="rounded-2xl p-5 gap-2" style={{ backgroundColor: colors.surface }}>
+                <Shimmer width="30%" height={18} />
+                <Shimmer width="100%" height={12} />
+                <Shimmer width="90%" height={12} />
+              </View>
+              <View className="rounded-2xl p-5 gap-2" style={{ backgroundColor: colors.surface }}>
+                <Shimmer width="30%" height={18} />
+                <Shimmer width={40} height={40} borderRadius={20} style={{ marginRight: 8 }} />
+              </View>
+            </View>
+          </ScrollView>
+          <View className="px-4 py-4 border-t" style={{ borderColor: colors.border }}>
+            <Shimmer width="100%" height={48} borderRadius={12} />
           </View>
         </ThemedView>
       </SafeAreaView>
@@ -70,7 +89,7 @@ export default function UserPublicProfileScreen() {
 
   if (error || !profile) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
           <View className="flex-1 justify-center items-center px-4">
@@ -123,7 +142,7 @@ export default function UserPublicProfileScreen() {
     const hasReviews = (store?.total_reviews ?? 0) > 0;
 
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           {backButton}
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
@@ -276,7 +295,7 @@ export default function UserPublicProfileScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {backButton}
         <ScrollView showsVerticalScrollIndicator={false} bounces={false}>

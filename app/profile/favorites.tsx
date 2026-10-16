@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -17,7 +18,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   RefreshControl,
@@ -268,7 +268,7 @@ export default function FavoritesScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1 justify-center items-center px-8">
           <Ionicons
             name="heart-outline"
@@ -296,7 +296,7 @@ export default function FavoritesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -349,11 +349,11 @@ export default function FavoritesScreen() {
         {/* Content */}
         <View className="flex-1 px-4">
           {isLoading ? (
-            <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color={colors.primary} />
-              <ThemedText className="mt-4 opacity-70">
-                Loading favorites...
-              </ThemedText>
+            <View className="flex-1 pt-2">
+              <ListSkeleton
+                itemCount={5}
+                renderItem={() => <MediaListRowSkeleton />}
+              />
             </View>
           ) : (
             <>

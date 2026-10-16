@@ -24,7 +24,8 @@ import type {
   VendorAnalytics,
   WeeklySales,
 } from "@/models/ordersModels";
-import { OrderStatus } from "@/models/enums";
+import { OrderStatus, ProductCategoryEnum } from "@/models/enums";
+import { getProductCategoryLabel } from "@/utils/commonUtils";
 
 export class OrdersClient {
   /**
@@ -542,7 +543,9 @@ export class OrdersClient {
         productStats.set(key, {
           product_id: item.product_id,
           product_name: (item.products as any)?.name || "Unknown",
-          category: (item.products as any)?.category || "Unknown",
+          category: getProductCategoryLabel(
+            (item.products as any)?.category as ProductCategoryEnum
+          ),
           total_orders: 0,
           total_revenue: 0,
           units_sold: 0,
@@ -562,7 +565,9 @@ export class OrdersClient {
     // Get category performance
     const categoryStats = new Map();
     bestSelling?.forEach((item) => {
-      const category = (item.products as any)?.category || "Unknown";
+      const category = getProductCategoryLabel(
+        (item.products as any)?.category as ProductCategoryEnum
+      );
       if (!categoryStats.has(category)) {
         categoryStats.set(category, {
           category,
@@ -600,7 +605,9 @@ export class OrdersClient {
         .map((product) => ({
           product_id: product.id,
           product_name: product.name,
-          category: product.category,
+          category: getProductCategoryLabel(
+            product.category as ProductCategoryEnum
+          ),
           total_orders: 0,
           last_order_date: undefined,
           days_since_last_order: Math.floor(
@@ -627,7 +634,7 @@ export class OrdersClient {
   ): Promise<PerformanceMetrics> {
     const { data: orders, error } = await supabase
       .from("orders")
-      .select("order_status, created_at, updated_at, buyer_id")
+      .select("id, order_status, created_at, updated_at, buyer_id")
       .eq("seller_id", sellerId)
       .gte("created_at", dateFrom)
       .lte("created_at", dateTo);
@@ -641,22 +648,82 @@ export class OrdersClient {
     const completionRate =
       totalOrders > 0 ? (completedOrders / totalOrders) * 100 : 0;
 
-    // Calculate average preparation time (simplified)
-    const avgPrepTime = 25; // minutes - would need more detailed tracking
+    // Average preparation time: order created -> first OUT_FOR_DELIVERY status row
+    const orderIds = (orders || []).map((o) => o.id);
+    let avgPrepTime: number | null = null;
+    if (orderIds.length > 0) {
+      // shortcut: loads one row per qualifying order client-side; move server-side (RPC) if a vendor's period contains many orders
+      const { data: history, error: historyError } = await supabase
+        .from("order_status_history")
+        .select("order_id, status, created_at")
+        .eq("status", OrderStatus.OUT_FOR_DELIVERY)
+        .in("order_id", orderIds);
 
-    // Calculate repeat customer rate
-    const uniqueCustomers = new Set(orders?.map((o) => o.buyer_id)).size;
+      if (historyError) throw new Error(historyError.message);
+
+      const firstOutOfDelivery = new Map<string, string>();
+      history?.forEach((row) => {
+        const current = firstOutOfDelivery.get(row.order_id);
+        if (!current || row.created_at < current) {
+          firstOutOfDelivery.set(row.order_id, row.created_at);
+        }
+      });
+
+      const durations: number[] = [];
+      orders?.forEach((o) => {
+        const outForDeliveryAt = firstOutOfDelivery.get(o.id);
+        if (outForDeliveryAt) {
+          durations.push(
+            new Date(outForDeliveryAt).getTime() -
+              new Date(o.created_at).getTime()
+          );
+        }
+      });
+
+      if (durations.length > 0) {
+        const totalMs = durations.reduce((sum, ms) => sum + ms, 0);
+        avgPrepTime =
+          Math.round((totalMs / durations.length / 60000) * 10) / 10;
+      }
+    }
+
+    // Customer satisfaction: average of the seller's active review ratings
+    const { data: reviews, error: reviewsError } = await supabase
+      .from("reviews")
+      .select("rating")
+      .eq("seller_id", sellerId)
+      .eq("is_active", true);
+
+    if (reviewsError) throw new Error(reviewsError.message);
+
+    const customerSatisfaction =
+      reviews && reviews.length > 0
+        ? Math.round(
+            (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) *
+              10
+          ) / 10
+        : null;
+
+    // Repeat customer rate: share of customers with more than one order
+    const ordersPerCustomer = new Map<string, number>();
+    orders?.forEach((o) => {
+      ordersPerCustomer.set(
+        o.buyer_id,
+        (ordersPerCustomer.get(o.buyer_id) || 0) + 1
+      );
+    });
+    const uniqueCustomers = ordersPerCustomer.size;
+    const repeatCustomers = Array.from(ordersPerCustomer.values()).filter(
+      (count) => count > 1
+    ).length;
     const repeatCustomerRate =
-      totalOrders > 0
-        ? ((totalOrders - uniqueCustomers) / totalOrders) * 100
-        : 0;
+      uniqueCustomers > 0 ? (repeatCustomers / uniqueCustomers) * 100 : 0;
 
     return {
       completion_rate: completionRate,
       average_preparation_time: avgPrepTime,
-      customer_satisfaction: 4.2, // Would come from reviews
+      customer_satisfaction: customerSatisfaction,
       repeat_customer_rate: repeatCustomerRate,
-      order_accuracy: 95, // Would need tracking system
     };
   }
 

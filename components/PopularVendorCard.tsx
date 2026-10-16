@@ -22,7 +22,13 @@ export function PopularVendorCard({ vendor, onPress }: PopularVendorCardProps) {
       className="w-48 mr-4"
       activeOpacity={0.8}
     >
-      <ThemedView className="rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
+      {/* opacity-80 when closed: slight, but enough to read as "not
+          available" at a glance. Tune here if it wants to be stronger. */}
+      <ThemedView
+        className={`rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 ${
+          vendor.isOpen ? "opacity-100" : "opacity-80"
+        }`}
+      >
         <View className="relative">
           <Image
             source={{ uri: vendor.image }}

@@ -1,17 +1,18 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCancelOrder, useCurrentUser, useOrder } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OrderStatus } from "@/models/enums";
+import { setString } from "@/utils/clipboardUtils";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   RefreshControl,
@@ -82,7 +83,6 @@ export default function OrderTrackingScreen() {
 
   const handleCopyOrderId = async () => {
     if (orderDetails?.id) {
-      const { setString } = await import("@/utils/clipboardUtils");
       const success = await setString(orderDetails.id);
       if (success) {
         showSuccessToast("Copied", "Order ID copied to clipboard");
@@ -261,12 +261,52 @@ export default function OrderTrackingScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-4 opacity-70">
-            Loading order details...
-          </ThemedText>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+        <ThemedView className="flex-1">
+          {/* Header — mirrors the hydrated header, minus the query-derived
+              order-id/copy row and the call-vendor action. */}
+          <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+            <View className="flex-row items-center">
+              <TouchableOpacity onPress={() => router.back()} className="mr-4">
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <ThemedText type="title">Track Order</ThemedText>
+            </View>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {/* Status Card */}
+            <View className="px-4 py-6">
+              <ThemedView className="rounded-2xl p-6 mb-6">
+                <Shimmer width="40%" height={20} style={{ marginBottom: 16 }} />
+                <Shimmer width="100%" height={8} borderRadius={4} style={{ marginBottom: 16 }} />
+                {[0, 1, 2, 3].map((i) => (
+                  <View key={i} className="flex-row items-center py-2 gap-3">
+                    <Shimmer width={32} height={32} circle />
+                    <View className="flex-1 gap-1">
+                      <Shimmer width="50%" height={14} />
+                      <Shimmer width="70%" height={12} />
+                    </View>
+                  </View>
+                ))}
+              </ThemedView>
+            </View>
+            {/* Store Card with item rows */}
+            <View className="px-4">
+              <ThemedView className="rounded-2xl p-4">
+                <Shimmer width="50%" height={16} style={{ marginBottom: 12 }} />
+                {[0, 1, 2].map((i) => (
+                  <View key={i} className="flex-row items-center py-2 gap-3">
+                    <Shimmer width={40} height={40} borderRadius={8} />
+                    <View className="flex-1 gap-1">
+                      <Shimmer width="60%" height={14} />
+                      <Shimmer width="40%" height={12} />
+                    </View>
+                    <Shimmer width={48} height={14} />
+                  </View>
+                ))}
+              </ThemedView>
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -274,7 +314,7 @@ export default function OrderTrackingScreen() {
 
   if (error || !orderDetails) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
             <TouchableOpacity onPress={() => router.back()} className="mb-4">
@@ -308,7 +348,7 @@ export default function OrderTrackingScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -422,9 +462,11 @@ export default function OrderTrackingScreen() {
               </View>
 
               {orderDetails.items?.map((item, index) => (
-                <View
+                <TouchableOpacity
                   key={item.id}
-                  className={`flex-row items-center py-3 ${
+                  activeOpacity={0.7}
+                  onPress={() => router.push(`/product/${item.product_id}`)}
+                  className={`flex-row items-center py-3 gap-3 ${
                     index < (orderDetails.items?.length || 0) - 1
                       ? "border-b border-gray-200 dark:border-gray-700"
                       : ""
@@ -436,8 +478,7 @@ export default function OrderTrackingScreen() {
                         item.product?.product_images?.[0] ||
                         "https://via.placeholder.com/50",
                     }}
-                    style={{ width: 50, height: 50 }}
-                    className="rounded-lg mr-3"
+                    style={{ width: 50, height: 50, borderRadius: 10 }}
                     contentFit="cover"
                   />
 
@@ -456,7 +497,7 @@ export default function OrderTrackingScreen() {
                   >
                     ₹{item.unit_price}
                   </ThemedText>
-                </View>
+                </TouchableOpacity>
               )) || (
                 <ThemedText className="opacity-70 text-center py-4">
                   No items in this order

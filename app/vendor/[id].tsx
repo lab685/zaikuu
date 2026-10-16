@@ -4,6 +4,12 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { VendorProductListItem } from "@/components/VendorProductListItem";
 import { Colors } from "@/constants/Colors";
+import { HeroSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import {
+  ListSkeleton,
+  ProductRowSkeleton,
+  ReviewCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { useCurrentUser } from "@/hooks";
 import {
   useCart,
@@ -35,7 +41,6 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Dimensions,
   FlatList,
   Linking,
@@ -352,7 +357,7 @@ export default function VendorDetailScreen() {
   // Loading state
   if (isLoadingStore || isLoadingProducts) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="absolute top-4 left-4 z-10">
             <TouchableOpacity
@@ -362,12 +367,20 @@ export default function VendorDetailScreen() {
               <Ionicons name="arrow-back" size={24} color="white" />
             </TouchableOpacity>
           </View>
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-            <ThemedText className="mt-4 opacity-70">
-              Loading vendor details...
-            </ThemedText>
-          </View>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <HeroSkeleton />
+            <View className="px-4 py-4 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <ProductRowSkeleton key={i} />
+              ))}
+            </View>
+            <View className="px-4 pb-6">
+              <ListSkeleton
+                itemCount={2}
+                renderItem={() => <ReviewCardSkeleton />}
+              />
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
@@ -376,7 +389,7 @@ export default function VendorDetailScreen() {
   // Error state
   if (storeError || productsError || !store) {
     return (
-      <SafeAreaView className="flex-1" edges={["top"]}>
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ThemedView className="flex-1">
           <View className="absolute top-4 left-4 z-10">
             <TouchableOpacity
@@ -412,7 +425,7 @@ export default function VendorDetailScreen() {
   const isOpen = store.is_open || false;
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         <ScrollView ref={scrollViewRef} showsVerticalScrollIndicator={false}>
           {/* Header with Images */}
@@ -648,9 +661,10 @@ export default function VendorDetailScreen() {
               </View>
 
               {isLoadingReviews ? (
-                <View className="py-8 items-center">
-                  <ActivityIndicator size="small" color={colors.primary} />
-                </View>
+                <ListSkeleton
+                  itemCount={2}
+                  renderItem={() => <ReviewCardSkeleton />}
+                />
               ) : (
                 <View className="gap-y-3">
                   {displayedReviews.map((review: any) => (

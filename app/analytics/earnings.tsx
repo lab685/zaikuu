@@ -1,5 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ChartSkeleton, StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -9,7 +11,6 @@ import {
   usePerformanceMetrics,
   useProductAnalytics,
   useSalesAnalytics,
-  useVendorAnalytics,
 } from "@/hooks/useOrders";
 import { TimePeriod } from "@/models/ordersModels";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,21 +37,25 @@ export default function EarningsScreen() {
     "earnings" | "sales" | "products" | "performance"
   >("earnings");
 
-  // Fetch comprehensive analytics data
-  const { data: analytics, isLoading } = useVendorAnalytics(
+  // Fetch analytics per tab. Each hook resolves its own period-scoped date
+  // range so the selected period drives all four consistently.
+  const { data: earnings, isLoading: earningsLoading } = useEarningsBreakdown(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: earnings } = useEarningsBreakdown(
+  const { data: sales, isLoading: salesLoading } = useSalesAnalytics(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: sales } = useSalesAnalytics(
+  const { data: products, isLoading: productsLoading } = useProductAnalytics(
     user?.user_id || "",
     selectedPeriod
   );
-  const { data: products } = useProductAnalytics(user?.user_id || "");
-  const { data: performance } = usePerformanceMetrics(user?.user_id || "");
+  const { data: performance, isLoading: performanceLoading } =
+    usePerformanceMetrics(user?.user_id || "", selectedPeriod);
+
+  const isLoading =
+    earningsLoading || salesLoading || productsLoading || performanceLoading;
 
   const generateReport = useGenerateReport();
 
@@ -75,7 +80,7 @@ export default function EarningsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
       <ThemedView className="flex-1">
         {/* Header */}
         <View
@@ -159,8 +164,68 @@ export default function EarningsScreen() {
           </View>
 
           {isLoading ? (
-            <View className="flex-row justify-center py-8">
-              <ActivityIndicator size="large" color={colors.tint} />
+            <View className="px-4 py-4">
+              {activeTab === "earnings" ? (
+                /* Mirrors EarningsTab: heading, three surface cards, stats row. */
+                <View>
+                  <Shimmer
+                    width="50%"
+                    height={20}
+                    style={{ marginBottom: 16 }}
+                  />
+                  <View className="gap-y-4">
+                    {[0, 1, 2].map((index) => (
+                      <View
+                        key={index}
+                        className={`p-4 rounded-lg ${
+                          index === 2 ? "border-2" : ""
+                        }`}
+                        style={{
+                          backgroundColor: colors.surface,
+                          borderColor: colors.tint,
+                        }}
+                      >
+                        <View className="flex-row items-center justify-between mb-2">
+                          <View className="flex-row items-center gap-2">
+                            <Shimmer width={24} height={24} circle />
+                            <Shimmer width={120} height={16} />
+                          </View>
+                          <Shimmer width={80} height={20} />
+                        </View>
+                        <Shimmer width="45%" height={12} />
+                      </View>
+                    ))}
+                  </View>
+                  <View className="mt-6">
+                    <StatCardsSkeleton count={2} />
+                  </View>
+                </View>
+              ) : (
+                <ChartSkeleton />
+              )}
+
+              {/* Export Reports card — static UI that sits below every tab. */}
+              <View className="mt-6">
+                <Shimmer width="40%" height={20} style={{ marginBottom: 16 }} />
+                <View
+                  className="p-4 rounded-lg border"
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-3">
+                      <Shimmer width={24} height={24} borderRadius={8} />
+                      <View className="gap-1">
+                        <Shimmer width="45%" height={16} />
+                        <Shimmer width="70%" height={12} />
+                      </View>
+                    </View>
+                    <Shimmer width={20} height={20} circle />
+                  </View>
+                </View>
+              </View>
             </View>
           ) : (
             <>
@@ -336,8 +401,48 @@ function EarningsTab({ earnings, colors }: { earnings: any; colors: any }) {
   );
 }
 
+// Static abbreviations rather than toLocaleDateString: Hermes on Android
+// resolves date formatting inconsistently, and this app only needs English.
+const MONTH_ABBR = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+// Renders a chart bar label as day-of-month, adding the month once the
+// range is long enough that bare day numbers would repeat and confuse.
+function formatChartDay(date: string, showMonth: boolean): string {
+  const d = new Date(date);
+  return showMonth
+    ? `${d.getDate()} ${MONTH_ABBR[d.getMonth()]}`
+    : String(d.getDate());
+}
+
 // Sales Tab Component
 function SalesTab({ sales, colors }: { sales: any; colors: any }) {
+  // Bare day numbers stop being unique once the window runs past a week, so
+  // month/quarter/year labels need the month. Keyed off the period, NOT
+  // daily_sales.length: that array only holds days that actually had orders
+  // (groupSalesByDay never backfills), so a sparse quarter still has <= 7 bars
+  // and would never show the month.
+  // shortcut: if a "custom" range picker is ever offered on this screen,
+  // derive this from the first/last bar dates instead of the period string.
+  const showMonth = sales.period !== "today" && sales.period !== "week";
+  // Guard against a zero/empty max so bar heights never become NaN.
+  const maxRevenue = Math.max(
+    ...sales.daily_sales.map((d: any) => d.revenue),
+    1
+  );
+
   return (
     <View className="p-4">
       <ThemedText className="text-lg font-semibold mb-4">
@@ -349,43 +454,45 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         className="p-4 rounded-lg mb-4"
         style={{ backgroundColor: colors.surface }}
       >
-        <ThemedText className="font-semibold mb-3">
+        <ThemedText className="font-semibold mb-1">
           Daily Sales Trend
         </ThemedText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row items-end gap-2 h-32">
-            {sales.daily_sales.slice(-7).map((day: any, index: number) => (
-              <View key={day.date} className="items-center">
-                <View
-                  className="bg-blue-500 rounded-t"
-                  style={{
-                    height: Math.max(
-                      (day.revenue /
-                        Math.max(
-                          ...sales.daily_sales.map((d: any) => d.revenue)
-                        )) *
-                        100,
-                      5
-                    ),
-                    width: 30,
-                  }}
-                />
-                <Text
-                  className="text-xs mt-1"
-                  style={{ color: colors.textSecondary }}
-                >
-                  {new Date(day.date).getDate()}
-                </Text>
-                <Text
-                  className="text-xs font-bold"
-                  style={{ color: colors.text }}
-                >
-                  ₹{day.revenue.toFixed(0)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <ThemedText className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Bar height = daily revenue · label below = date
+        </ThemedText>
+        {sales.daily_sales.length === 0 ? (
+          <ThemedText className="text-sm text-gray-600 dark:text-gray-400">
+            No sales in this period
+          </ThemedText>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View className="flex-row items-end gap-2 h-32">
+              {sales.daily_sales.map((day: any) => (
+                <View key={day.date} className="items-center">
+                  <View
+                    className="bg-blue-500 rounded-t"
+                    style={{
+                      height: Math.max((day.revenue / maxRevenue) * 100, 5),
+                      width: 30,
+                    }}
+                  />
+                  <Text
+                    className="text-xs mt-1"
+                    style={{ color: colors.textSecondary }}
+                  >
+                    {formatChartDay(day.date, showMonth)}
+                  </Text>
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: colors.text }}
+                  >
+                    ₹{day.revenue.toFixed(0)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        )}
       </View>
 
       {/* Peak Hours */}
@@ -396,6 +503,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         <ThemedText className="font-semibold mb-3">Peak Hours</ThemedText>
         <View className="gap-y-2">
           {sales.peak_hours
+            .slice()
             .sort((a: any, b: any) => b.orders - a.orders)
             .slice(0, 5)
             .map((hour: any) => (
@@ -427,6 +535,7 @@ function SalesTab({ sales, colors }: { sales: any; colors: any }) {
         </ThemedText>
         <View className="gap-y-2">
           {sales.peak_days
+            .slice()
             .sort((a: any, b: any) => b.revenue - a.revenue)
             .slice(0, 3)
             .map((day: any) => (
@@ -601,7 +710,11 @@ function PerformanceTab({
 
         <MetricCard
           title="Average Preparation Time"
-          value={`${performance.average_preparation_time} min`}
+          value={
+            performance.average_preparation_time == null
+              ? "—"
+              : `${performance.average_preparation_time} min`
+          }
           icon="time"
           color="#F59E0B"
           colors={colors}
@@ -609,7 +722,11 @@ function PerformanceTab({
 
         <MetricCard
           title="Customer Satisfaction"
-          value={`${performance.customer_satisfaction.toFixed(1)}/5.0`}
+          value={
+            performance.customer_satisfaction == null
+              ? "—"
+              : `${performance.customer_satisfaction.toFixed(1)}/5.0`
+          }
           icon="star"
           color="#EAB308"
           colors={colors}
@@ -620,14 +737,6 @@ function PerformanceTab({
           value={`${performance.repeat_customer_rate.toFixed(1)}%`}
           icon="people"
           color="#8B5CF6"
-          colors={colors}
-        />
-
-        <MetricCard
-          title="Order Accuracy"
-          value={`${performance.order_accuracy.toFixed(1)}%`}
-          icon="shield-checkmark"
-          color="#06B6D4"
           colors={colors}
         />
       </View>

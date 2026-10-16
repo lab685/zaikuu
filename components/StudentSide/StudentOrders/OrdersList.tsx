@@ -1,8 +1,7 @@
 import { EmptyState } from "@/components/ui/LoadingStates";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { Ionicons } from "@expo/vector-icons";
-import { OrderWithDetails } from "@/models/ordersModels";
+import { OrderItemWithProduct, OrderWithDetails } from "@/models/ordersModels";
 import { router } from "expo-router";
 import React from "react";
 import { FlatList, RefreshControl } from "react-native";
@@ -15,6 +14,8 @@ interface OrdersListProps {
   onRefresh: () => void;
   onTrackOrder: (orderId: string) => void;
   onReorder: (order: OrderWithDetails) => void;
+  onReviewItem?: (order: OrderWithDetails, item: OrderItemWithProduct) => void;
+  reviewedProductIds?: Set<string>;
 }
 
 export function OrdersList({
@@ -24,6 +25,8 @@ export function OrdersList({
   onRefresh,
   onTrackOrder,
   onReorder,
+  onReviewItem,
+  reviewedProductIds,
 }: OrdersListProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -34,6 +37,8 @@ export function OrdersList({
       activeTab={activeTab}
       onTrackOrder={onTrackOrder}
       onReorder={onReorder}
+      onReviewItem={onReviewItem}
+      reviewedProductIds={reviewedProductIds}
     />
   );
 

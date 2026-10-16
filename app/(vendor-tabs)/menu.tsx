@@ -2,6 +2,8 @@ import { ProductForm } from "@/components/ProductForm";
 import { SearchBar } from "@/components/SearchBar";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import { ProductRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { useCurrentUser } from "@/hooks";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
@@ -24,7 +26,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -68,13 +69,14 @@ export default function VendorMenu() {
   const [showFilters, setShowFilters] = useState(true);
 
   // Get vendor's store
-  const { data: store } = useStoreByUser(user?.user_id || "");
+  const { data: store, isLoading: isLoadingStore } = useStoreByUser(user?.user_id || "");
 
   // Get products for the store
   const {
     data: products = [],
-    isLoading,
+    isRefetching,
     refetch,
+    isLoading: isLoadingProducts
   } = useProductsByStore(store?.id || "");
 
   // Mutations
@@ -637,11 +639,42 @@ export default function VendorMenu() {
     </View>
   );
 
-  if (store === undefined) {
+  if (store === undefined || isLoadingStore || isLoadingProducts) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-      </ThemedView>
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <ThemedView className="flex-1">
+          <View className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <View className="flex-row items-center justify-between mb-4">
+              <View className="flex-1 mr-2 gap-2">
+                <Shimmer width="40%" height={24} />
+                <Shimmer width="60%" height={12} />
+              </View>
+              <View className="flex-row gap-2">
+                <Shimmer width={64} height={32} borderRadius={8} />
+                <Shimmer width={32} height={32} borderRadius={8} />
+              </View>
+            </View>
+            <View className="flex-row items-center mb-4">
+              <View className="flex-1 mr-2">
+                <Shimmer width="100%" height={40} borderRadius={8} />
+              </View>
+              <Shimmer width={36} height={36} borderRadius={8} />
+            </View>
+          </View>
+          <ScrollView className="flex-1 p-4">
+            {[0, 1].map((section) => (
+              <View key={section} className="mb-6">
+                <Shimmer width={120} height={20} style={{ marginBottom: 12 }} />
+                <View className="gap-3">
+                  {[0, 1, 2].map((i) => (
+                    <ProductRowSkeleton key={i} />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        </ThemedView>
+      </SafeAreaView>
     );
   }
 
@@ -885,7 +918,7 @@ export default function VendorMenu() {
           <ScrollView
             className="flex-1 p-4"
             refreshControl={
-              <RefreshControl refreshing={isLoading} onRefresh={refetch} />
+              <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
             }
           >
             {filteredProducts.length === 0 ? (

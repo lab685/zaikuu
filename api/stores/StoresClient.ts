@@ -2,7 +2,7 @@
 // STORES API CLIENT
 // ==================================================================
 
-import { OrderStatus } from "@/models/enums";
+import { DayOfWeek, OrderStatus } from "@/models/enums";
 import type {
   CreateStoreRequest,
   Store,
@@ -35,6 +35,7 @@ export class StoresClient {
         total_reviews,
         opening_time,
         closing_time,
+        active_days,
         is_active
       `
       )
@@ -78,16 +79,9 @@ export class StoresClient {
     }
 
     // Calculate if stores are currently open
-    const now = new Date();
-    const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
-
     return (data || []).map((store) => ({
       ...store,
-      is_open: this.isStoreOpen(
-        store.opening_time,
-        store.closing_time,
-        currentTime
-      ),
+      is_open: this.isStoreCurrentlyOpen(store),
       estimated_delivery_time: Math.floor(Math.random() * 30) + 15, // Mock delivery time
     }));
   }
@@ -104,13 +98,11 @@ export class StoresClient {
       .select(
         `
         *,
-        owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no),
-        products!inner(id, name, price, product_images, is_available)
+        owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no)
       `
       )
       .eq("id", storeId)
       .eq("is_active", true)
-      .eq("products.is_active", true)
       .single();
 
     if (error) {
@@ -338,7 +330,11 @@ export class StoresClient {
   /**
    * Helper function to check if store is currently open
    */
-  private isStoreCurrentlyOpen(store: Store): boolean {
+  private isStoreCurrentlyOpen(store: {
+    opening_time: string;
+    closing_time: string;
+    active_days?: DayOfWeek[] | null;
+  }): boolean {
     const now = new Date();
     const currentTime = now.toTimeString().slice(0, 5);
 
@@ -347,7 +343,8 @@ export class StoresClient {
     const jsDay = now.getDay();
     const currentDay = jsDay === 0 ? 6 : jsDay - 1; // Convert Sunday from 0 to 6, others shift down by 1
 
-    const isActiveDay = store.active_days.includes(currentDay);
+    // Stores created before active_days existed may have NULL
+    const isActiveDay = (store.active_days ?? []).includes(currentDay);
     const isOpenHours = this.isStoreOpen(
       store.opening_time,
       store.closing_time,

@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { useCurrentUser } from "@/hooks";
 import { useStoreByUser, useUpdateStore } from "@/hooks/useStores";
 import { DayOfWeek } from "@/models/enums";
@@ -15,6 +16,7 @@ import {
   Switch,
   TextInput,
   TouchableOpacity,
+  View,
 } from "react-native";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 
@@ -164,9 +166,42 @@ export default function OperatingHoursScreen() {
 
   if (isLoading || store === undefined) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
-        <ThemedText className="mt-4">Loading operating hours...</ThemedText>
+      <ThemedView className="flex-1 p-4">
+        <ThemedText className="text-lg font-semibold mb-4">
+          Set Your Operating Hours
+        </ThemedText>
+        <ThemedText className="text-gray-600 dark:text-gray-400 mb-6">
+          Configure when your store is open to receive orders from students.
+        </ThemedText>
+        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+          <View className="gap-3">
+            {Array.from({ length: 7 }, (_, index) => (
+              <View
+                key={index}
+                className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 gap-3"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Shimmer width="40%" height={18} />
+                  <Shimmer width={52} height={32} borderRadius={16} />
+                </View>
+                <View className="flex-row gap-4">
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="60%" height={12} />
+                    <Shimmer width="100%" height={44} />
+                  </View>
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="60%" height={12} />
+                    <Shimmer width="100%" height={44} />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+          {/* Save bar — mirrors the non-editing full-width action button. */}
+          <View className="mt-4 mb-6">
+            <Shimmer width="100%" height={44} borderRadius={8} />
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }

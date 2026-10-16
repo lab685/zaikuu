@@ -1,5 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
+import { StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import { ListSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -317,8 +320,55 @@ export default function PromotionsScreen() {
 
   if (store === undefined) {
     return (
-      <ThemedView className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" />
+      <ThemedView className="flex-1">
+        <ScrollView className="flex-1 p-4">
+          <View className="mb-4 rounded-lg border border-yellow-400 bg-yellow-100 px-4 py-3 dark:bg-yellow-900/30">
+            <ThemedText className="text-center font-semibold text-yellow-800 dark:text-yellow-200">
+              This feature is currently in development
+            </ThemedText>
+          </View>
+
+          {/* Header */}
+          <View className="flex-row justify-between items-center mb-6">
+            <View>
+              <ThemedText className="text-xl font-bold">
+                Promotions & Deals
+              </ThemedText>
+              <ThemedText className="text-gray-600 dark:text-gray-400">
+                Create special offers for students
+              </ThemedText>
+            </View>
+            <Pressable
+              onPress={() => setShowCreateModal(true)}
+              className="px-4 py-2 rounded-lg flex-row items-center"
+              style={{ backgroundColor: colors.primary }}
+            >
+              <Ionicons name="add" size={20} color="white" />
+              <ThemedText className="text-white font-semibold ml-1">
+                New Deal
+              </ThemedText>
+            </Pressable>
+          </View>
+
+          <StatCardsSkeleton count={2} />
+          <View className="mt-6">
+            <ListSkeleton
+              itemCount={3}
+              renderItem={() => (
+                <View className="rounded-lg p-4 border border-gray-200 dark:border-gray-700 mb-4">
+                  <View className="flex-row items-start gap-x-3">
+                    <Shimmer width={64} height={64} borderRadius={8} />
+                    <View className="flex-1 gap-2">
+                      <Shimmer width="70%" height={16} />
+                      <Shimmer width="40%" height={14} />
+                      <Shimmer width="90%" height={12} />
+                    </View>
+                  </View>
+                </View>
+              )}
+            />
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -420,10 +470,21 @@ export default function PromotionsScreen() {
 
         {/* Deals List */}
         {dealsLoading ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" />
-            <ThemedText className="mt-4">Loading deals...</ThemedText>
-          </View>
+          <ListSkeleton
+            itemCount={3}
+            renderItem={() => (
+              <View className="rounded-lg p-4 border border-gray-200 dark:border-gray-700 mb-4">
+                <View className="flex-row items-start gap-x-3">
+                  <Shimmer width={64} height={64} borderRadius={8} />
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="70%" height={16} />
+                    <Shimmer width="40%" height={14} />
+                    <Shimmer width="90%" height={12} />
+                  </View>
+                </View>
+              </View>
+            )}
+          />
         ) : deals && deals.length > 0 ? (
           <View className="gap-y-4">
             {deals.map((deal) => (

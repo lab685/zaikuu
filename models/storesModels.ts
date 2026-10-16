@@ -79,6 +79,7 @@ export interface StoreListItem {
   total_reviews: number;
   opening_time: string;
   closing_time: string;
+  active_days?: DayOfWeek[] | null;
   is_open: boolean;
   is_active: boolean;
   distance?: number;

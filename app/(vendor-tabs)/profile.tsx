@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/Colors";
@@ -13,14 +14,7 @@ import { showSuccessToast } from "@/utils/toastUtils";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Image, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function VendorProfile() {
@@ -117,7 +111,7 @@ export default function VendorProfile() {
       title: "Notifications",
       subtitle: "Manage notification preferences",
       icon: "notifications",
-      action: () => router.push("/profile/notifications"),
+      action: () => router.push("/profile/notification-preferences"),
     },
     {
       id: "9",
@@ -145,9 +139,57 @@ export default function VendorProfile() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1" edges={["top"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-4">Loading profile...</ThemedText>
+        <ThemedView className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View className="px-4 pt-6 pb-6">
+              <Shimmer width="40%" height={24} style={{ marginBottom: 8 }} />
+              <Shimmer width="60%" height={14} />
+            </View>
+
+            <View className="px-4 mb-6">
+              <ThemedView className="rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                <View className="items-center mb-6 gap-2">
+                  <Shimmer width={80} height={80} circle />
+                  <Shimmer width={120} height={18} />
+                  <Shimmer width={160} height={14} />
+                  <Shimmer width={120} height={14} />
+                </View>
+
+                <View className="flex-row items-center mb-6 px-2 gap-3">
+                  <Shimmer width={40} height={40} borderRadius={8} />
+                  <View className="flex-1 gap-1">
+                    <Shimmer width="60%" height={14} />
+                    <Shimmer width="40%" height={12} />
+                  </View>
+                  <Shimmer width={44} height={20} borderRadius={999} />
+                </View>
+              </ThemedView>
+            </View>
+
+            <View className="px-4">
+              {Array.from({ length: 12 }, (_, index) => (
+                <View key={index} className="mb-3">
+                  <View className="rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                    <View className="flex-row items-center" style={{ gap: 16 }}>
+                      <Shimmer width={44} height={44} borderRadius={12} />
+                      <View className="flex-1 gap-1">
+                        <Shimmer width="55%" height={14} />
+                        <Shimmer width="75%" height={12} />
+                      </View>
+                      <Shimmer width={20} height={20} circle />
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            <View className="px-4 py-6 items-center">
+              <Shimmer width={200} height={12} style={{ marginBottom: 8 }} />
+              <Shimmer width={120} height={10} />
+            </View>
+
+            <View className="h-6" />
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );
