@@ -14,6 +14,19 @@ import type {
   UpdateProductRequest,
 } from "@/models/productsModels";
 import { ProductCategoryEnum } from "@/models/enums";
+import { getActiveDealInfo, DealProductEmbedRow } from "@/utils/dealPricing";
+
+/** Raw row: product columns + the deal_products embed from the selects below */
+type ProductRow = ProductWithStore & { deal_products?: DealProductEmbedRow[] };
+
+/** Computes active_deal from the embed and strips the raw embed rows. */
+const mapProductRow = (row: ProductRow): ProductWithStore => {
+  const { deal_products, ...product } = row;
+  return {
+    ...product,
+    active_deal: getActiveDealInfo(deal_products, product.store_id),
+  };
+};
 
 export class ProductsClient {
   /**
@@ -49,7 +62,8 @@ export class ProductsClient {
         average_rating,
         is_verified,
         address
-      )
+      ),
+      deal_products(special_price, special_deals(id, store_id, deal_title, is_active, start_date, end_date))
     `
       )
       .eq("is_active", true);
@@ -120,7 +134,9 @@ export class ProductsClient {
     }
 
     // Supabase infers the aliased embed as an array without generated DB types
-    return (data || []) as unknown as ProductWithStore[];
+    return (data ?? []).map((row) =>
+      mapProductRow(row as unknown as ProductRow)
+    );
   }
 
   /**
@@ -162,7 +178,8 @@ export class ProductsClient {
           average_rating,
           is_verified,
           address
-        )
+        ),
+        deal_products(special_price, special_deals(id, store_id, deal_title, is_active, start_date, end_date))
       `
       )
       .eq("id", productId)
@@ -188,7 +205,7 @@ export class ProductsClient {
     }
 
     return {
-      ...(data as unknown as ProductWithStore),
+      ...mapProductRow(data as unknown as ProductRow),
       is_favorited,
     };
   }
@@ -282,7 +299,8 @@ export class ProductsClient {
         nutritional_info,
         preparation_time,
         created_at,
-        updated_at
+        updated_at,
+        deal_products(special_price, special_deals(id, store_id, deal_title, is_active, start_date, end_date))
       `
       )
       .eq("store_id", storeId)
@@ -293,7 +311,9 @@ export class ProductsClient {
       throw new Error(error.message);
     }
 
-    return (data || []) as unknown as Product[];
+    return (data ?? []).map((row) =>
+      mapProductRow(row as unknown as ProductRow)
+    );
   }
 
   /**

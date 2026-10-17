@@ -7,6 +7,10 @@ import {
 } from "@/hooks/useCart";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Product, ProductWithStore } from "@/models/productsModels";
+import {
+  getEffectiveDiscountPercent,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
 import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
@@ -47,6 +51,19 @@ export function ProductCard({
 }: ProductCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
+
+  // Deal wins only when it actually lowers the permanent discounted price
+  const deal = product.active_deal ?? null;
+  const dealPrice = getEffectivePrice(
+    product.price,
+    product.discounted_price,
+    deal
+  );
+  const showDealPrice =
+    deal !== null && dealPrice < (product.discounted_price ?? product.price);
+  const dealPercent = showDealPrice
+    ? getEffectiveDiscountPercent(product.price, dealPrice)
+    : 0;
 
   const { data: currentUser } = useCurrentUser();
   const userId = currentUser?.user?.user_id;
@@ -260,14 +277,34 @@ export function ProductCard({
             </ThemedText>
 
             <View className="flex-row items-center justify-between">
-              <ThemedText
-                type="defaultSemiBold"
-                className="flex-1"
-                style={{ color: colors.primary }}
-                numberOfLines={1}
-              >
-                ₹{product.discounted_price ?? product.price}
-              </ThemedText>
+              {showDealPrice ? (
+                <View className="flex-row items-center flex-1">
+                  <ThemedText className="text-sm line-through opacity-60 mr-2">
+                    ₹{product.price}
+                  </ThemedText>
+                  <ThemedText
+                    type="defaultSemiBold"
+                    style={{ color: colors.primary }}
+                    numberOfLines={1}
+                  >
+                    ₹{dealPrice}
+                  </ThemedText>
+                  <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
+                    <Text className="text-green-600 text-xs font-medium">
+                      {dealPercent}% OFF
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <ThemedText
+                  type="defaultSemiBold"
+                  className="flex-1"
+                  style={{ color: colors.primary }}
+                  numberOfLines={1}
+                >
+                  ₹{product.discounted_price ?? product.price}
+                </ThemedText>
+              )}
 
               {onAddToCart &&
                 product.is_available &&

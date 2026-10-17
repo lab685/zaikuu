@@ -3,6 +3,10 @@ import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Product } from "@/models/productsModels";
+import {
+  getEffectiveDiscountPercent,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -33,6 +37,19 @@ export function VendorProductListItem({
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
 
+  // Deal wins only when it actually lowers the permanent discounted price
+  const deal = product.active_deal ?? null;
+  const dealPrice = getEffectivePrice(
+    product.price,
+    product.discounted_price,
+    deal
+  );
+  const showDealPrice =
+    deal !== null && dealPrice < (product.discounted_price ?? product.price);
+  const dealPercent = showDealPrice
+    ? getEffectiveDiscountPercent(product.price, dealPrice)
+    : 0;
+
   return (
     <View className="mb-4">
       <ThemedView className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
@@ -62,8 +79,25 @@ export function VendorProductListItem({
                 </ThemedText>
 
                 <View className="flex-row items-center">
-                  {product.discount_percentage &&
-                  product.discount_percentage > 0 ? (
+                  {showDealPrice ? (
+                    <View className="flex-row items-center">
+                      <ThemedText className="text-sm line-through opacity-60 mr-2">
+                        ₹{product.price}
+                      </ThemedText>
+                      <ThemedText
+                        type="defaultSemiBold"
+                        style={{ color: colors.primary }}
+                      >
+                        ₹{dealPrice}
+                      </ThemedText>
+                      <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
+                        <Text className="text-green-600 text-xs font-medium">
+                          {dealPercent}% OFF
+                        </Text>
+                      </View>
+                    </View>
+                  ) : product.discount_percentage &&
+                    product.discount_percentage > 0 ? (
                     <View className="flex-row items-center">
                       <ThemedText className="text-sm line-through opacity-60 mr-2">
                         ₹{product.price}

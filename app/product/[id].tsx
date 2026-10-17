@@ -22,6 +22,10 @@ import {
 import { ProductCustomization, Review } from "@/models/productsModels";
 import { getProductCategoryLabel } from "@/utils/commonUtils";
 import {
+  getEffectiveDiscountPercent,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
+import {
   showErrorToast,
   showInfoToast,
   showSuccessToast,
@@ -41,6 +45,7 @@ import {
   Alert,
   Dimensions,
   ScrollView,
+  Text,
   TextInput,
   TouchableOpacity,
   View,
@@ -410,10 +415,22 @@ export default function ProductDetailScreen() {
     );
   }
 
-  const finalPrice =
-    productData.discount_percentage && productData.discount_percentage > 0
-      ? productData.discounted_price
-      : productData.price;
+  // Same lowest-price-wins math as the price block below, so "Total" and
+  // the add-to-cart button can never disagree with the displayed price
+  const deal = productData.active_deal ?? null;
+  const dealPrice = getEffectivePrice(
+    productData.price,
+    productData.discounted_price,
+    deal
+  );
+  const showDealPrice =
+    deal !== null &&
+    dealPrice < (productData.discounted_price ?? productData.price);
+  const dealPercent = showDealPrice
+    ? getEffectiveDiscountPercent(productData.price, dealPrice)
+    : 0;
+
+  const finalPrice = dealPrice;
 
   const customizationTotal = customizations
     .filter((c) => selectedCustomizations.includes(c.name))
@@ -541,8 +558,22 @@ export default function ProductDetailScreen() {
             </View>
 
             <View className="items-end">
-              {productData.discount_percentage &&
-              productData.discount_percentage > 0 ? (
+              {showDealPrice ? (
+                <View className="items-end">
+                  <ThemedText className="text-sm line-through opacity-60">
+                    ₹{productData.price}
+                  </ThemedText>
+                  <ThemedText type="title" style={{ color: colors.primary }}>
+                    ₹{dealPrice}
+                  </ThemedText>
+                  <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded mt-1">
+                    <Text className="text-green-600 text-xs font-medium">
+                      {dealPercent}% OFF
+                    </Text>
+                  </View>
+                </View>
+              ) : productData.discount_percentage &&
+                productData.discount_percentage > 0 ? (
                 <View>
                   <ThemedText className="text-sm line-through opacity-60">
                     ₹{productData.price}
