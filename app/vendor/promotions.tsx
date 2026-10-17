@@ -306,8 +306,9 @@ export default function PromotionsScreen() {
         storeId: store.id,
         dealTitle: formData.deal_title,
         dealDescription: formData.deal_description || undefined,
-        startDate: formData.start_date,
-        endDate: formData.end_date,
+        // Naive local string → real instant; Postgres reads bare timestamps as UTC
+        startDate: new Date(formData.start_date).toISOString(),
+        endDate: new Date(formData.end_date).toISOString(),
         productIds: formData.product_ids,
         specialPrices,
       });
@@ -347,8 +348,8 @@ export default function PromotionsScreen() {
             selectedProducts.reduce((sum, p) => sum + p.price, 0)
           ),
           special_price: round2(specialPrices.reduce((sum, p) => sum + p, 0)),
-          start_date: formData.start_date,
-          end_date: formData.end_date,
+          start_date: new Date(formData.start_date).toISOString(),
+          end_date: new Date(formData.end_date).toISOString(),
           product_ids: formData.product_ids,
           special_prices: specialPrices,
         },
@@ -422,11 +423,19 @@ export default function PromotionsScreen() {
       special_prices,
       deal_title: deal.deal_title,
       deal_description: deal.deal_description || "",
-      start_date: deal.start_date.split("T")[0],
-      end_date: deal.end_date.split("T")[0],
+      start_date: toLocalInputValue(deal.start_date),
+      end_date: toLocalInputValue(deal.end_date),
     });
     setPriceError(null);
     setShowCreateModal(true);
+  };
+
+  /** DB timestamptz (ISO w/ offset) → naive-local "YYYY-MM-DDTHH:mm:ss"
+   * for the form inputs, so editing preserves the picked wall-clock time. */
+  const toLocalInputValue = (isoString: string) => {
+    const d = new Date(isoString);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
   };
 
   const formatDate = (dateString: string) => {
@@ -655,7 +664,7 @@ export default function PromotionsScreen() {
                         />
                       </View>
 
-                      <View className="flex-row items-center gap-x-4 mb-2">
+                      <View className="flex-row flex-wrap items-center gap-x-4 mb-2">
                         <View className="flex-row items-center">
                           <ThemedText
                             className="text-lg font-bold"
