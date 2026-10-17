@@ -3,10 +3,11 @@
 --
 -- 1. deal_products      - one row per product in a campaign. The campaign
 --                          itself stays a single special_deals row with
---                          product_id = null and special_price =
---                          original_price, so the generated
---                          discount_percentage stays 0 (per-product truth
---                          lives in the children).
+--                          product_id = null, original_price = sum of the
+--                          products' prices and special_price = sum of the
+--                          per-product deal prices, so the generated
+--                          discount_percentage reflects real savings
+--                          (per-product truth lives in the children).
 -- 2. Backfill           - copies legacy single-product deals into
 --                          deal_products (idempotent).
 -- 3. RLS hardening      - "Anyone can view active deals" now also honours
@@ -121,6 +122,7 @@ as $$
 declare
   v_deal_id uuid;
   v_original_price numeric(10, 2);
+  v_special_price numeric(10, 2);
 begin
   -- Caller must own the store (auth.uid() is null for anon)
   if not exists (
@@ -164,15 +166,19 @@ begin
   from public.products
   where id = any (p_product_ids);
 
-  -- special_price = original_price keeps the generated
-  -- discount_percentage at 0; per-product prices live in deal_products.
+  select coalesce(sum(u.special_price), 0) into v_special_price
+  from unnest(p_special_prices) as u (special_price);
+
+  -- special_price = sum of the per-product deal prices so the generated
+  -- discount_percentage reflects real campaign savings; per-product
+  -- prices live in deal_products.
   insert into public.special_deals (
     store_id, deal_title, deal_description,
     original_price, special_price,
     start_date, end_date, is_active, product_id
   ) values (
     p_store_id, p_deal_title, p_deal_description,
-    v_original_price, v_original_price,
+    v_original_price, v_special_price,
     p_start_date, p_end_date, true, null
   )
   returning id into v_deal_id;
