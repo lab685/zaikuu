@@ -438,8 +438,13 @@ export default function PromotionsScreen() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
+  const formatDateTime = (dateString: string) => {
+    return new Date(dateString).toLocaleString(undefined, {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   const formatPrice = (price: number) => {
@@ -698,8 +703,8 @@ export default function PromotionsScreen() {
                       )}
 
                       <ThemedText className="text-xs text-gray-500 mb-3">
-                        Valid: {formatDate(deal.start_date)} -{" "}
-                        {formatDate(deal.end_date)}
+                        Valid: {formatDateTime(deal.start_date)} -{" "}
+                        {formatDateTime(deal.end_date)}
                       </ThemedText>
 
                       <View className="flex-row gap-x-2">
