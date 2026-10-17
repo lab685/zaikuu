@@ -18,6 +18,11 @@ import {
   UserCartsResponse,
 } from "@/models/cartModels";
 import { supabase } from "@/utils/supabase";
+import {
+  DealProductEmbedRow,
+  getActiveDealInfo,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
 
 export class CartClient {
   /**
@@ -173,7 +178,7 @@ export class CartClient {
     const { data: product, error: productError } = await supabase
       .from("products")
       .select(
-        "price, discount_percentage, discounted_price, is_available, is_active"
+        "id, price, discount_percentage, discounted_price, is_available, is_active, store_id, deal_products(special_price, special_deals(id, store_id, deal_title, is_active, start_date, end_date))"
       )
       .eq("id", request.product_id)
       .single();
@@ -186,6 +191,17 @@ export class CartClient {
     if (!product.is_available || !product.is_active) {
       throw new Error("Product is not available");
     }
+
+    // Snapshot the effective (deal-aware) price at add-to-cart time
+    const deal = getActiveDealInfo(
+      product.deal_products as unknown as DealProductEmbedRow[],
+      product.store_id
+    );
+    const finalPrice = getEffectivePrice(
+      product.price,
+      product.discounted_price,
+      deal
+    );
 
     // If the product already exists in this cart (unique index on
     // cart_id + product_id), increment its quantity instead of failing
@@ -203,7 +219,7 @@ export class CartClient {
         .update({
           quantity: existingItem.quantity + request.quantity,
           unit_price: product.price,
-          discounted_price: product.discounted_price,
+          discounted_price: finalPrice === product.price ? null : finalPrice,
           ...(request.special_instructions !== undefined
             ? { special_instructions: request.special_instructions }
             : {}),
@@ -221,7 +237,7 @@ export class CartClient {
         product_id: request.product_id,
         quantity: request.quantity,
         unit_price: product.price,
-        discounted_price: product.discounted_price,
+        discounted_price: finalPrice === product.price ? null : finalPrice,
         special_instructions: request.special_instructions,
       });
 
@@ -528,7 +544,7 @@ export class CartClient {
     const { data: products, error: productsError } = await supabase
       .from("products")
       .select(
-        "id, price, discount_percentage, discounted_price, is_available, is_active"
+        "id, price, discount_percentage, discounted_price, is_available, is_active, store_id, deal_products(special_price, special_deals(id, store_id, deal_title, is_active, start_date, end_date))"
       )
       .in("id", productIds);
 
@@ -550,12 +566,23 @@ export class CartClient {
         throw new Error("Product is not available");
       }
 
+      // Snapshot the effective (deal-aware) price at add-to-cart time
+      const deal = getActiveDealInfo(
+        product.deal_products as unknown as DealProductEmbedRow[],
+        product.store_id
+      );
+      const finalPrice = getEffectivePrice(
+        product.price,
+        product.discounted_price,
+        deal
+      );
+
       return {
         cart_id: cartId,
         product_id: item.product_id,
         quantity: item.quantity,
         unit_price: product.price,
-        discounted_price: product.discounted_price,
+        discounted_price: finalPrice === product.price ? null : finalPrice,
         special_instructions: item.special_instructions,
       };
     });
