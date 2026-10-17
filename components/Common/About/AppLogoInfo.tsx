@@ -15,7 +15,12 @@ function formatOtaInfo(): string {
     Updates.channel ?? "?",
   ];
   if (Updates.createdAt) {
-    parts.push(Updates.createdAt.toISOString().slice(0, 16).replace("T", " "));
+    // Local device time — toISOString() would show UTC build time
+    const d = Updates.createdAt;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    parts.push(
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    );
   }
   return parts.join(" · ");
 }
