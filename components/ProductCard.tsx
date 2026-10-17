@@ -79,7 +79,10 @@ export function ProductCard({
   const removeFromCart = useRemoveCartItem();
   const updateCartItem = useUpdateCartItem();
 
-  const images = product.product_images && product.product_images.length > 0 ? product.product_images : [];
+  const images =
+    product.product_images && product.product_images.length > 0
+      ? product.product_images
+      : [];
 
   // Image carousel with auto-slide
   const [cardWidth, setCardWidth] = useState(0);
@@ -279,9 +282,9 @@ export function ProductCard({
             <View className="flex-row items-center justify-between">
               {showDealPrice ? (
                 <View className="flex-row items-center flex-1">
-                  <ThemedText className="text-sm line-through opacity-60 mr-2">
+                  {/* <ThemedText className="text-sm line-through opacity-60 mr-2">
                     ₹{product.price}
-                  </ThemedText>
+                  </ThemedText> */}
                   <ThemedText
                     type="defaultSemiBold"
                     style={{ color: colors.primary }}
@@ -289,11 +292,11 @@ export function ProductCard({
                   >
                     ₹{dealPrice}
                   </ThemedText>
-                  <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
+                  {/* <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
                     <Text className="text-green-600 text-xs font-medium">
                       {dealPercent}% OFF
                     </Text>
-                  </View>
+                  </View> */}
                 </View>
               ) : (
                 <ThemedText

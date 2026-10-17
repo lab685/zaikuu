@@ -4,7 +4,10 @@ import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
-import { ListSkeleton, ReviewCardSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
+import {
+  ListSkeleton,
+  ReviewCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import {
   useAddToCart,
@@ -369,7 +372,10 @@ export default function ProductDetailScreen() {
               </View>
             </View>
             <View className="px-4 pb-8">
-              <ListSkeleton itemCount={3} renderItem={() => <ReviewCardSkeleton />} />
+              <ListSkeleton
+                itemCount={3}
+                renderItem={() => <ReviewCardSkeleton />}
+              />
             </View>
           </ScrollView>
         </ThemedView>
@@ -438,7 +444,10 @@ export default function ProductDetailScreen() {
 
   const totalPrice = ((finalPrice ?? 0) + customizationTotal) * quantity;
 
-  const productImages = productData.product_images && productData.product_images.length > 0 ? productData.product_images : [];
+  const productImages =
+    productData.product_images && productData.product_images.length > 0
+      ? productData.product_images
+      : [];
 
   const hasRating =
     typeof productData.average_rating === "number" &&
@@ -509,11 +518,12 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Discount Badge - ternary so a 0 discount never renders as text */}
-          {productData.discount_percentage &&
-          productData.discount_percentage > 0 ? (
+          {(productData.discount_percentage || showDealPrice) &&
+          (productData.discount_percentage > 0 || dealPercent > 0) ? (
             <View className="absolute bottom-4 left-4 bg-orange-500 px-3 py-2 rounded-full">
               <ThemedText className="text-white font-medium">
-                {productData.discount_percentage}% OFF
+                {showDealPrice ? dealPercent : productData.discount_percentage}%
+                OFF
               </ThemedText>
             </View>
           ) : null}
