@@ -332,6 +332,12 @@ export class NotificationService {
       name: "System Notifications",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+
+    await Notifications.setNotificationChannelAsync("promotions", {
+      name: "Promotions",
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: [0, 250],
+    });
   }
 
   private setupNotificationListeners(): void {

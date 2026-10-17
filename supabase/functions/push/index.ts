@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
 
 // Helper function to determine notification channel
 // notifications.type is an integer (models/enums.ts NotificationType):
-// 0 = ORDER_UPDATE, 1 = NEW_ORDER, 2 = CHAT_MESSAGE
+// 0 = ORDER_UPDATE, 1 = NEW_ORDER, 2 = CHAT_MESSAGE, 7 = PROMOTION
 function getChannelId(type: number): string {
   switch (type) {
     case 0:
@@ -159,6 +159,8 @@ function getChannelId(type: number): string {
       return "orders";
     case 2:
       return "chat";
+    case 7:
+      return "promotions";
     default:
       return "system";
   }

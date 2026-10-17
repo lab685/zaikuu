@@ -151,6 +151,12 @@ export default function NotificationDetailScreen() {
         }
         break;
 
+      case NotificationType.PROMOTION:
+        if (data.store_id) {
+          router.push(`/vendor/${data.store_id}`);
+        }
+        break;
+
       default:
         // No specific action
         break;
