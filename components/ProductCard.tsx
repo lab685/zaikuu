@@ -7,6 +7,10 @@ import {
 } from "@/hooks/useCart";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Product, ProductWithStore } from "@/models/productsModels";
+import {
+  getEffectiveDiscountPercent,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
 import { showErrorToast } from "@/utils/toastUtils";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,6 +37,8 @@ interface ProductCardProps {
   onAddToCart?: (product: Product | ProductWithStore) => void;
   /** True while an add-to-cart request is in flight anywhere on the screen */
   addToCartDisabled?: boolean;
+  /** Id of the product being added, so only that card shows the spinner. */
+  addingProductId?: string | null;
   index: number;
 }
 
@@ -41,9 +47,23 @@ export function ProductCard({
   onPress,
   onAddToCart,
   addToCartDisabled = false,
+  addingProductId = null,
 }: ProductCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
+
+  // Deal wins only when it actually lowers the permanent discounted price
+  const deal = product.active_deal ?? null;
+  const dealPrice = getEffectivePrice(
+    product.price,
+    product.discounted_price,
+    deal
+  );
+  const showDealPrice =
+    deal !== null && dealPrice < (product.discounted_price ?? product.price);
+  const dealPercent = showDealPrice
+    ? getEffectiveDiscountPercent(product.price, dealPrice)
+    : 0;
 
   const { data: currentUser } = useCurrentUser();
   const userId = currentUser?.user?.user_id;
@@ -59,7 +79,10 @@ export function ProductCard({
   const removeFromCart = useRemoveCartItem();
   const updateCartItem = useUpdateCartItem();
 
-  const images = product.product_images && product.product_images.length > 0 ? product.product_images : [];
+  const images =
+    product.product_images && product.product_images.length > 0
+      ? product.product_images
+      : [];
 
   // Image carousel with auto-slide
   const [cardWidth, setCardWidth] = useState(0);
@@ -247,7 +270,7 @@ export function ProductCard({
             <ThemedText
               type="defaultSemiBold"
               className="text-sm mb-1"
-              numberOfLines={2}
+              numberOfLines={1}
             >
               {product.name}
             </ThemedText>
@@ -257,14 +280,34 @@ export function ProductCard({
             </ThemedText>
 
             <View className="flex-row items-center justify-between">
-              <ThemedText
-                type="defaultSemiBold"
-                className="flex-1"
-                style={{ color: colors.primary }}
-                numberOfLines={1}
-              >
-                ₹{product.discounted_price ?? product.price}
-              </ThemedText>
+              {showDealPrice ? (
+                <View className="flex-row items-center flex-1">
+                  {/* <ThemedText className="text-sm line-through opacity-60 mr-2">
+                    ₹{product.price}
+                  </ThemedText> */}
+                  <ThemedText
+                    type="defaultSemiBold"
+                    style={{ color: colors.primary }}
+                    numberOfLines={1}
+                  >
+                    ₹{dealPrice}
+                  </ThemedText>
+                  {/* <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
+                    <Text className="text-green-600 text-xs font-medium">
+                      {dealPercent}% OFF
+                    </Text>
+                  </View> */}
+                </View>
+              ) : (
+                <ThemedText
+                  type="defaultSemiBold"
+                  className="flex-1"
+                  style={{ color: colors.primary }}
+                  numberOfLines={1}
+                >
+                  ₹{product.discounted_price ?? product.price}
+                </ThemedText>
+              )}
 
               {onAddToCart &&
                 product.is_available &&
@@ -319,11 +362,15 @@ export function ProductCard({
                     activeOpacity={0.8}
                     disabled={addToCartDisabled}
                   >
-                    <Ionicons
-                      name="cart-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
+                    {addingProductId === product.id ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Ionicons
+                        name="cart-outline"
+                        size={18}
+                        color={colors.primary}
+                      />
+                    )}
                   </TouchableOpacity>
                 ))}
             </View>

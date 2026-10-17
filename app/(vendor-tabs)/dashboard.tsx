@@ -2,12 +2,14 @@ import { ChatNotificationBadge } from "@/components/ChatNotificationBadge";
 import NotificationBadge from "@/components/NotificationBadge";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import {
+  ListSkeleton,
+  VendorOrderCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { withVendorAuth } from "@/components/withAuth";
 import { Colors } from "@/constants/Colors";
-import {
-  getOrderStatusLabel,
-  getStatusColor,
-} from "@/helpers/orderHelpers";
+import { getOrderStatusLabel, getStatusColor } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
@@ -17,10 +19,7 @@ import {
   useVendorDashboardStats,
 } from "@/hooks/useOrders";
 import { useStoreByUser } from "@/hooks/useStores";
-import {
-  NotificationType,
-  OrderStatus,
-} from "@/models/enums";
+import { NotificationType, OrderStatus } from "@/models/enums";
 import { OrderWithDetails } from "@/models/ordersModels";
 import { notificationService } from "@/utils/notificationService";
 import { realtimeService } from "@/utils/realtimeService";
@@ -30,7 +29,6 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -246,7 +244,9 @@ function VendorDashboard() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => router.push("/profile/notifications")}
+                  onPress={() =>
+                    router.push("/profile/notification-preferences")
+                  }
                   className="p-2 rounded-full"
                   style={{ backgroundColor: colors.surface }}
                 >
@@ -284,9 +284,7 @@ function VendorDashboard() {
             </ThemedText>
 
             {statsLoading ? (
-              <View className="flex-row justify-center py-8">
-                <ActivityIndicator size="large" color={colors.tint} />
-              </View>
+              <StatCardsSkeleton />
             ) : (
               <View className="flex-row flex-wrap gap-3">
                 <StatsCard
@@ -337,9 +335,10 @@ function VendorDashboard() {
             </View>
 
             {ordersLoading ? (
-              <View className="flex-row justify-center py-8">
-                <ActivityIndicator size="large" color={colors.tint} />
-              </View>
+              <ListSkeleton
+                itemCount={3}
+                renderItem={() => <VendorOrderCardSkeleton />}
+              />
             ) : pendingOrders.length === 0 ? (
               <View
                 className="p-6 rounded-lg items-center"

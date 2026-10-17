@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
@@ -162,9 +163,66 @@ export default function OrderDetailScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color={colors.tint} />
-          <ThemedText className="mt-4">Loading order details...</ThemedText>
+        <ThemedView className="flex-1">
+          <ScrollView className="flex-1">
+            {/* Header */}
+            <View className="flex-row items-center p-4 border-b" style={{ borderColor: colors.border }}>
+              <Shimmer width={24} height={24} circle style={{ marginRight: 16 }} />
+              <View className="flex-1 gap-2">
+                <Shimmer width="35%" height={20} />
+                <Shimmer width="60%" height={14} />
+              </View>
+            </View>
+            {/* Customer Information */}
+            <View className="p-4 border-b" style={{ borderColor: colors.border }}>
+              <Shimmer width="40%" height={18} style={{ marginBottom: 12 }} />
+              <Shimmer width="50%" height={14} style={{ marginBottom: 6 }} />
+              <Shimmer width="75%" height={14} />
+            </View>
+            {/* Delivery Address */}
+            <View className="p-4 border-b" style={{ borderColor: colors.border }}>
+              <Shimmer width="40%" height={18} style={{ marginBottom: 12 }} />
+              <Shimmer width="50%" height={14} style={{ marginBottom: 6 }} />
+              <Shimmer width="90%" height={14} />
+            </View>
+            {/* Order Items */}
+            <View className="p-4 border-b" style={{ borderColor: colors.border }}>
+              <Shimmer width="30%" height={18} style={{ marginBottom: 12 }} />
+              {[0, 1].map((i) => (
+                <View key={i} className="flex-row items-center py-3 gap-3">
+                  <Shimmer width={48} height={48} borderRadius={8} />
+                  <View className="flex-1 gap-2">
+                    <Shimmer width="60%" height={14} />
+                    <Shimmer width="40%" height={12} />
+                  </View>
+                  <Shimmer width={48} height={14} />
+                </View>
+              ))}
+            </View>
+            {/* Order Summary */}
+            <View className="p-4 border-b" style={{ borderColor: colors.border }}>
+              <Shimmer width="35%" height={18} style={{ marginBottom: 12 }} />
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} className="flex-row justify-between py-1">
+                  <Shimmer width={80} height={14} />
+                  <Shimmer width={60} height={14} />
+                </View>
+              ))}
+            </View>
+            {/* Status History */}
+            <View className="p-4">
+              <Shimmer width="35%" height={18} style={{ marginBottom: 12 }} />
+              {[0, 1, 2].map((i) => (
+                <View key={i} className="flex-row items-center py-2 gap-3">
+                  <Shimmer width={12} height={12} circle />
+                  <View className="flex-1 gap-1">
+                    <Shimmer width="50%" height={14} />
+                    <Shimmer width="70%" height={12} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
         </ThemedView>
       </SafeAreaView>
     );

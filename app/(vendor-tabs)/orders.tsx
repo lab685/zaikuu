@@ -1,5 +1,9 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import {
+  ListSkeleton,
+  VendorOrderCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import { getOrderStatusLabel } from "@/helpers/orderHelpers";
 import { useCurrentUser } from "@/hooks";
@@ -19,6 +23,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OrderCard } from "./dashboard";
@@ -163,7 +168,22 @@ export default function VendorOrders() {
                 orderId: order.id,
                 data: { status: action },
               })
-              .catch(() => {});
+              .then(() => {
+                Toast.show({
+                  type: "success",
+                  text1: "Order Updated",
+                  text2: `Order status changed to ${getOrderStatusLabel(
+                    action
+                  )}`,
+                });
+              })
+              .catch(() => {
+                Toast.show({
+                  type: "error",
+                  text1: "Update Failed",
+                  text2: "Failed to update order status",
+                });
+              });
           },
         },
       ]
@@ -295,9 +315,12 @@ export default function VendorOrders() {
           {/* Content */}
           <View className="flex-1">
             {ordersLoading ? (
-              <ThemedView className="flex-1 justify-center items-center">
-                <ThemedText>Loading orders...</ThemedText>
-              </ThemedView>
+              <View className="flex-1 p-4">
+                <ListSkeleton
+                  itemCount={5}
+                  renderItem={() => <VendorOrderCardSkeleton />}
+                />
+              </View>
             ) : filteredOrders.length > 0 ? (
               <FlatList
                 data={filteredOrders}

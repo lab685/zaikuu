@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
     ...config,
     name: "ZaiKuu",
     slug: "zaikuu",
-    version: "1.0.3",
+    version: "1.0.4",
     // No orientation lock: Play flags resizability/orientation restrictions for large-screen devices (Android 16 ignores them anyway)
     icon: "./assets/images/icon.png",
     scheme: "com.zaikuu.app",
@@ -71,6 +71,7 @@ module.exports = ({ config }) => {
         },
       ],
       require("./plugins/withCropTheme"),
+      "@react-native-community/datetimepicker",
       [
         "expo-build-properties",
         {

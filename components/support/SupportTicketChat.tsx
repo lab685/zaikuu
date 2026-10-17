@@ -4,18 +4,13 @@ import EmptyState from "@/components/EmptyState";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
+import { ChatBubblesSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { AdminSupportTicket, SupportMessage } from "@/models/database";
 import { SupportTicketStatusLabels } from "@/models/enums";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAvoidingView } from "@/components/Common/AppKeyboardAvoidingView";
 
 export const SUPPORT_ACCENT = "#6366F1";
@@ -102,9 +97,8 @@ const SupportTicketChat: React.FC<SupportTicketChatProps> = ({
 
         {/* Messages */}
         {loading ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color={colors.tint} />
-            <ThemedText className="mt-4">Loading messages...</ThemedText>
+          <View className="flex-1 py-4">
+            <ChatBubblesSkeleton />
           </View>
         ) : (
           <FlatList

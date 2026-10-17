@@ -1,6 +1,8 @@
 import { ImagePickerSheet } from "@/components/ImagePickerSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { FormFieldStackSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { useCurrentUser } from "@/hooks";
 import {
   useCreateStore,
@@ -236,9 +238,20 @@ export default function StoreInfoScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1">
-        <ThemedView className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" />
-          <ThemedText className="mt-4">Loading store information...</ThemedText>
+        <ThemedView className="flex-1 p-4">
+          <ThemedView className="mb-6">
+            <Shimmer width="40%" height={18} style={{ marginBottom: 12 }} />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12 }}
+            >
+              {[0, 1, 2].map((index) => (
+                <Shimmer key={index} width={128} height={96} />
+              ))}
+            </ScrollView>
+          </ThemedView>
+          <FormFieldStackSkeleton count={6} />
         </ThemedView>
       </SafeAreaView>
     );

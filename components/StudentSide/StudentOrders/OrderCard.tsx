@@ -9,7 +9,7 @@ import {
 } from "@/helpers/orderHelpers";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { OrderStatus } from "@/models/enums";
-import { OrderWithDetails } from "@/models/ordersModels";
+import { OrderItemWithProduct, OrderWithDetails } from "@/models/ordersModels";
 import { OptimizedImage } from "@/utils/imageOptimizer";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -20,6 +20,10 @@ interface OrderCardProps {
   activeTab: "active" | "history";
   onTrackOrder: (orderId: string) => void;
   onReorder: (order: OrderWithDetails) => void;
+  /** Opens the review sheet for one product on this order. */
+  onReviewItem?: (order: OrderWithDetails, item: OrderItemWithProduct) => void;
+  /** Product ids on this order the student has already reviewed. */
+  reviewedProductIds?: Set<string>;
 }
 
 export function OrderCard({
@@ -27,6 +31,8 @@ export function OrderCard({
   activeTab,
   onTrackOrder,
   onReorder,
+  onReviewItem,
+  reviewedProductIds,
 }: OrderCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -81,43 +87,83 @@ export function OrderCard({
 
         {/* Order Items */}
         <View className="mb-3">
-          {order.items?.slice(0, 2).map((item) => (
-            <View key={item.id} className="flex-row items-center mb-1">
-              {item.product?.product_images?.[0] ? (
-                <OptimizedImage
-                  source={{ uri: item.product.product_images[0] }}
-                  style={{ width: 30, height: 30, borderRadius: 8 }}
-                  contentFit="cover"
-                  optimization={{
-                    width: 60,
-                    height: 60,
-                    quality: 0.7,
-                    format: "jpeg",
-                  }}
-                />
-              ) : (
-                <View
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 8,
-                    backgroundColor: colors.border,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Ionicons name="image-outline" size={14} color={colors.textSecondary} />
+          {/* History lists every item, since each one needs its own review
+              button; active orders still cap at two rows. */}
+          {order.items
+            ?.slice(0, activeTab === "history" ? undefined : 2)
+            .map((item) => {
+              const canReview =
+                activeTab === "history" &&
+                order.order_status === OrderStatus.DELIVERED &&
+                !!onReviewItem;
+              const reviewed = reviewedProductIds?.has(item.product_id);
+
+              return (
+                <View key={item.id} className="flex-row items-start mb-2">
+                  {item.product?.product_images?.[0] ? (
+                    <OptimizedImage
+                      source={{ uri: item.product.product_images[0] }}
+                      style={{ width: 30, height: 30, borderRadius: 8 }}
+                      contentFit="cover"
+                      optimization={{
+                        width: 60,
+                        height: 60,
+                        quality: 0.7,
+                        format: "jpeg",
+                      }}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 8,
+                        backgroundColor: colors.border,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Ionicons
+                        name="image-outline"
+                        size={14}
+                        color={colors.textSecondary}
+                      />
+                    </View>
+                  )}
+
+                  <View className="flex-1 ml-3 mr-2">
+                    <ThemedText className="text-sm opacity-80">
+                      {item.product?.name || "Product"} x{item.quantity}
+                    </ThemedText>
+
+                    {canReview &&
+                      (reviewed ? (
+                        <ThemedText className="text-xs opacity-60 mt-1">
+                          Reviewed ✓
+                        </ThemedText>
+                      ) : (
+                        <TouchableOpacity
+                          onPress={() => onReviewItem?.(order, item)}
+                          activeOpacity={0.8}
+                          className="self-start mt-1 px-2.5 py-1 rounded-full border border-primary-500"
+                        >
+                          <ThemedText
+                            className="text-xs font-medium"
+                            style={{ color: colors.primary }}
+                          >
+                            Review
+                          </ThemedText>
+                        </TouchableOpacity>
+                      ))}
+                  </View>
+
+                  <ThemedText className="text-sm opacity-70">
+                    ₹{item.unit_price.toFixed(2)}
+                  </ThemedText>
                 </View>
-              )}
-              <ThemedText className="text-sm opacity-80 flex-1 ml-3">
-                {item.product?.name || "Product"} x{item.quantity}
-              </ThemedText>
-              <ThemedText className="text-sm opacity-70">
-                ₹{item.unit_price.toFixed(2)}
-              </ThemedText>
-            </View>
-          ))}
-          {(order.items?.length || 0) > 2 && (
+              );
+            })}
+          {activeTab !== "history" && (order.items?.length || 0) > 2 && (
             <ThemedText className="text-sm opacity-60 ml-9">
               +{(order.items?.length || 0) - 2} more items
             </ThemedText>

@@ -4,7 +4,7 @@
 
 import { dealsClient } from "@/api/deals/DealsClient";
 import type {
-  CreateSpecialDealRequest,
+  CreateDealCampaignRequest,
   UpdateSpecialDealRequest,
 } from "@/models/dealsModels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,13 +29,8 @@ export function useCreateDeal() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      storeId,
-      data,
-    }: {
-      storeId: string;
-      data: CreateSpecialDealRequest;
-    }) => dealsClient.createDeal(storeId, data),
+    mutationFn: (request: CreateDealCampaignRequest) =>
+      dealsClient.createDeal(request),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["deals", "store", variables.storeId],
@@ -43,6 +38,8 @@ export function useCreateDeal() {
       queryClient.invalidateQueries({
         queryKey: ["deals", "stats", variables.storeId],
       });
+      // Student surfaces read deal prices through product queries
+      queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -65,6 +62,8 @@ export function useUpdateDeal() {
       queryClient.invalidateQueries({
         queryKey: ["deals", "stats", data.store_id],
       });
+      // Student surfaces read deal prices through product queries
+      queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -82,6 +81,8 @@ export function useDeleteDeal() {
       queryClient.invalidateQueries({
         queryKey: ["deals", "stats", variables.storeId],
       });
+      // Student surfaces read deal prices through product queries
+      queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -99,6 +100,8 @@ export function useToggleDealStatus() {
       queryClient.invalidateQueries({
         queryKey: ["deals", "stats", data.store_id],
       });
+      // Student surfaces read deal prices through product queries
+      queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }

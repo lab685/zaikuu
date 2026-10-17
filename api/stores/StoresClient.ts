@@ -98,13 +98,11 @@ export class StoresClient {
       .select(
         `
         *,
-        owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no),
-        products!inner(id, name, price, product_images, is_available)
+        owner:users!stores_user_id_fkey(id, first_name, last_name, email, phone_no)
       `
       )
       .eq("id", storeId)
       .eq("is_active", true)
-      .eq("products.is_active", true)
       .single();
 
     if (error) {

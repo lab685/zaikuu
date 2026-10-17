@@ -32,10 +32,12 @@ export interface Vendor {
 }
 
 export interface DealFormData {
-  product_id: string;
+  /** Selected product ids (campaign products, in selection order) */
+  product_ids: string[];
+  /** product_id → special price string */
+  special_prices: Record<string, string>;
   deal_title: string;
   deal_description: string;
-  special_price: string;
   start_date: string;
   end_date: string;
 }

@@ -1,5 +1,5 @@
 import {
-  CreateSpecialDealRequest,
+  CreateDealCampaignRequest,
   DealStats,
   SpecialDeal,
   SpecialDealWithProduct,
@@ -9,10 +9,7 @@ import {
 export interface IDealsClient {
   getStoreDeals: (storeId: string) => Promise<SpecialDealWithProduct[]>;
   getActiveStoreDeals: (storeId: string) => Promise<SpecialDealWithProduct[]>;
-  createDeal: (
-    storeId: string,
-    request: CreateSpecialDealRequest
-  ) => Promise<SpecialDeal>;
+  createDeal: (request: CreateDealCampaignRequest) => Promise<string>;
   updateDeal: (
     dealId: string,
     request: UpdateSpecialDealRequest

@@ -7,25 +7,20 @@ import {
   OrdersTabSelector,
 } from "@/components/StudentSide/StudentOrders";
 import { ReviewModal } from "@/components/ReviewModal";
-import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
 import { filterOrders } from "@/helpers/orderHelpers";
 import {
+  useBulkAddToCart,
   useBuyerOrders,
   useCreateReview,
   useCurrentUser,
   useMyReviews,
 } from "@/hooks";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { OrderStatus } from "@/models/enums";
 import { OrderItemWithProduct, OrderWithDetails } from "@/models/ordersModels";
 import { usePerformanceTracking } from "@/utils/performanceMonitor";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, ScrollView, TouchableOpacity, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 function OrdersScreen() {
@@ -33,16 +28,19 @@ function OrdersScreen() {
   const user = data?.user;
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const { measureOperation } = usePerformanceTracking("OrdersScreen");
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
 
   const [activeTab, setActiveTab] = useState<"active" | "history">(
     tab === "history" ? "history" : "active"
   );
 
-  useEffect(() => {
+  // `?tab=history` is pushed from profile while this screen may already be
+  // mounted, so reconcile during render. setState inside an effect would
+  // render twice for a change that is already known here.
+  const [prevTab, setPrevTab] = useState(tab);
+  if (tab !== prevTab) {
+    setPrevTab(tab);
     if (tab === "history") setActiveTab("history");
-  }, [tab]);
+  }
   const [pickerOrder, setPickerOrder] = useState<OrderWithDetails | null>(null);
   const [reviewItem, setReviewItem] = useState<OrderItemWithProduct | null>(
     null
@@ -73,12 +71,6 @@ function OrdersScreen() {
     [myReviews]
   );
 
-  const deliveredOrders = useMemo(
-    () =>
-      orders.filter((order) => order.order_status === OrderStatus.DELIVERED),
-    [orders]
-  );
-
   // Memoized filtered orders for better performance
   const { activeOrders, historyOrders } = useMemo(() => {
     return filterOrders(orders);
@@ -101,18 +93,54 @@ function OrdersScreen() {
     [measureOperation]
   );
 
+  const { mutateAsync: addToCartAsync } = useBulkAddToCart();
+
   const handleReorder = useCallback(
-    (order: OrderWithDetails) => {
-      measureOperation("reorderItems", () => {
-        // Add items back to cart and navigate to cart
+    async (order: OrderWithDetails) => {
+      const userId = user?.user_id;
+      const storeId = order.store?.id;
+      const items = order.items ?? [];
+      if (!userId || !storeId || items.length === 0) {
+        showErrorToast("Cannot Reorder", "This order has no items to reorder.");
+        return;
+      }
+
+      try {
+        // Must be an async callback: measureOperation only awaits (and
+        // rethrows from) functions it detects as async.
+        await measureOperation("reorderItems", async () => {
+          await addToCartAsync({
+            userId,
+            storeId,
+            request: {
+              items: items.map((item) => ({
+                product_id: item.product_id,
+                quantity: item.quantity,
+                special_instructions: item.special_instructions ?? undefined,
+              })),
+            },
+          });
+        });
         showSuccessToast("Success", "Items added to cart!");
         router.push("/cart");
-      });
+      } catch (error) {
+        // Products since removed/disabled make the whole batch fail.
+        showErrorToast(
+          "Reorder Failed",
+          error instanceof Error
+            ? error.message
+            : "Some items from this order are no longer available."
+        );
+      }
     },
-    [measureOperation]
+    [user, addToCartAsync, measureOperation]
   );
 
-  const handleSelectItem = (item: OrderItemWithProduct) => {
+  const handleReviewItem = (
+    order: OrderWithDetails,
+    item: OrderItemWithProduct
+  ) => {
+    setPickerOrder(order);
     setReviewItem(item);
     setRating(null);
     setReviewText("");
@@ -152,7 +180,7 @@ function OrdersScreen() {
 
   // Loading state
   if (isLoading) {
-    return <OrdersLoadingState />;
+    return <OrdersLoadingState activeTab={activeTab} />;
   }
 
   // Error state
@@ -177,37 +205,6 @@ function OrdersScreen() {
           historyCount={historyOrders.length}
         />
 
-        {activeTab === "history" && deliveredOrders.length > 0 && (
-          <View className="pt-4">
-            <ThemedText type="defaultSemiBold" className="px-4 mb-2">
-              Review your orders
-            </ThemedText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
-            >
-              {deliveredOrders.map((order) => (
-                <TouchableOpacity
-                  key={order.id}
-                  onPress={() => setPickerOrder(order)}
-                  activeOpacity={0.8}
-                  className="flex-row items-center px-3 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
-                >
-                  <Ionicons
-                    name="chatbubble-ellipses-outline"
-                    size={14}
-                    color={colors.primary}
-                  />
-                  <ThemedText className="text-sm font-medium ml-1.5">
-                    {order.store?.name || "Store"} · Review
-                  </ThemedText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
         <OrdersList
           orders={activeTab === "active" ? activeOrders : historyOrders}
           activeTab={activeTab}
@@ -215,66 +212,9 @@ function OrdersScreen() {
           onRefresh={handleRefresh}
           onTrackOrder={handleTrackOrder}
           onReorder={handleReorder}
+          onReviewItem={handleReviewItem}
+          reviewedProductIds={reviewedProductIds}
         />
-
-        <Modal
-          visible={!!pickerOrder}
-          animationType="slide"
-          transparent={true}
-          onRequestClose={() => setPickerOrder(null)}
-        >
-          <TouchableOpacity
-            activeOpacity={1}
-            onPress={() => setPickerOrder(null)}
-            style={{
-              flex: 1,
-              justifyContent: "flex-end",
-              backgroundColor: "rgba(0,0,0,0.5)",
-            }}
-          >
-            <TouchableOpacity
-              activeOpacity={1}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <ThemedView className="bg-white dark:bg-gray-900 rounded-t-3xl p-6">
-                <View className="flex-row justify-between items-center mb-4">
-                  <ThemedText type="subtitle">Review Products</ThemedText>
-                  <TouchableOpacity onPress={() => setPickerOrder(null)}>
-                    <Ionicons name="close" size={24} color={colors.text} />
-                  </TouchableOpacity>
-                </View>
-                {pickerOrder?.items?.map((item) => (
-                  <View
-                    key={item.id}
-                    className="flex-row items-center justify-between py-3 border-b border-gray-100 dark:border-gray-800"
-                  >
-                    <ThemedText className="flex-1 mr-3" numberOfLines={1}>
-                      {item.product?.name || "Product"} x{item.quantity}
-                    </ThemedText>
-                    {reviewedProductIds.has(item.product_id) ? (
-                      <ThemedText className="text-sm opacity-60">
-                        Reviewed ✓
-                      </ThemedText>
-                    ) : (
-                      <TouchableOpacity
-                        onPress={() => handleSelectItem(item)}
-                        activeOpacity={0.8}
-                        className="px-3 py-1.5 rounded-full border border-primary-500"
-                      >
-                        <ThemedText
-                          className="text-sm font-medium"
-                          style={{ color: colors.primary }}
-                        >
-                          Review
-                        </ThemedText>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                ))}
-              </ThemedView>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </Modal>
 
         <ReviewModal
           visible={!!reviewItem}

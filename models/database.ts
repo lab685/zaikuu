@@ -57,7 +57,7 @@ export interface Profile extends BaseEntity {
 export type { DeliveryAddress, UserFavorite } from "./usersModels";
 export type { Store } from "./storesModels";
 export type { Product } from "./productsModels";
-export type { SpecialDeal } from "./dealsModels";
+export type { SpecialDeal, DealProduct } from "./dealsModels";
 export type { Order, OrderItem, OrderStatusHistory } from "./ordersModels";
 export type {
   Notification,

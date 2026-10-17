@@ -1,5 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ChartSkeleton, StatCardsSkeleton } from "@/components/ui/Skeleton/LayoutSkeletons";
+import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
 import { Colors } from "@/constants/Colors";
 import { useCurrentUser } from "@/hooks";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -162,8 +164,68 @@ export default function EarningsScreen() {
           </View>
 
           {isLoading ? (
-            <View className="flex-row justify-center py-8">
-              <ActivityIndicator size="large" color={colors.tint} />
+            <View className="px-4 py-4">
+              {activeTab === "earnings" ? (
+                /* Mirrors EarningsTab: heading, three surface cards, stats row. */
+                <View>
+                  <Shimmer
+                    width="50%"
+                    height={20}
+                    style={{ marginBottom: 16 }}
+                  />
+                  <View className="gap-y-4">
+                    {[0, 1, 2].map((index) => (
+                      <View
+                        key={index}
+                        className={`p-4 rounded-lg ${
+                          index === 2 ? "border-2" : ""
+                        }`}
+                        style={{
+                          backgroundColor: colors.surface,
+                          borderColor: colors.tint,
+                        }}
+                      >
+                        <View className="flex-row items-center justify-between mb-2">
+                          <View className="flex-row items-center gap-2">
+                            <Shimmer width={24} height={24} circle />
+                            <Shimmer width={120} height={16} />
+                          </View>
+                          <Shimmer width={80} height={20} />
+                        </View>
+                        <Shimmer width="45%" height={12} />
+                      </View>
+                    ))}
+                  </View>
+                  <View className="mt-6">
+                    <StatCardsSkeleton count={2} />
+                  </View>
+                </View>
+              ) : (
+                <ChartSkeleton />
+              )}
+
+              {/* Export Reports card — static UI that sits below every tab. */}
+              <View className="mt-6">
+                <Shimmer width="40%" height={20} style={{ marginBottom: 16 }} />
+                <View
+                  className="p-4 rounded-lg border"
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-3">
+                      <Shimmer width={24} height={24} borderRadius={8} />
+                      <View className="gap-1">
+                        <Shimmer width="45%" height={16} />
+                        <Shimmer width="70%" height={12} />
+                      </View>
+                    </View>
+                    <Shimmer width={20} height={20} circle />
+                  </View>
+                </View>
+              </View>
             </View>
           ) : (
             <>

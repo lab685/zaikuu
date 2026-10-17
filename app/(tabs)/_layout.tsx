@@ -97,14 +97,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="notifications"
         options={{
-          title: "Profile",
+          title: "Notifications",
           tabBarIcon: ({ color, focused }) => (
             <StaticBottomTabIcon focused={focused}>
               <View className="relative">
                 <Ionicons
-                  name={focused ? "person" : "person-outline"}
+                  name={focused ? "notifications" : "notifications-outline"}
                   color={color}
                   size={24}
                 />
@@ -112,6 +112,21 @@ export default function TabLayout() {
                   <NotificationBadge size="small" />
                 </View>
               </View>
+            </StaticBottomTabIcon>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color, focused }) => (
+            <StaticBottomTabIcon focused={focused}>
+              <Ionicons
+                name={focused ? "person" : "person-outline"}
+                color={color}
+                size={24}
+              />
             </StaticBottomTabIcon>
           ),
         }}

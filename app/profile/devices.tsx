@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ListSkeleton, MediaListRowSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
 import { authClient } from "@/api/auth/AuthClient";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -154,9 +155,8 @@ export default function DevicesScreen() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ThemedView className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <ThemedText className="mt-4">Loading devices...</ThemedText>
+        <ThemedView className="flex-1 px-4 pt-4">
+          <ListSkeleton itemCount={4} renderItem={() => <MediaListRowSkeleton />} />
         </ThemedView>
       </SafeAreaView>
     );

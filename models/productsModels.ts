@@ -1,4 +1,5 @@
 import { ProductCategoryEnum } from "./enums";
+import type { ActiveDealInfo } from "@/utils/dealPricing";
 
 /** Optional add-on shown on the product detail page (products.customizations) */
 export interface ProductCustomization {
@@ -40,6 +41,9 @@ export interface Product {
   preparation_time?: string;
   created_at: string;
   updated_at: string;
+  /** Lowest active deal for this product, computed client-side by
+   *  ProductsClient from the deal_products embed (not a DB column). */
+  active_deal?: ActiveDealInfo | null;
 }
 
 export interface ProductWithStore extends Product {

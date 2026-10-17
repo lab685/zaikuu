@@ -6,13 +6,7 @@ import { getUserTypeLabel } from "@/utils/commonUtils";
 import { showErrorToast } from "@/utils/toastUtils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RoleSelectionScreen() {
@@ -143,12 +137,7 @@ export default function RoleSelectionScreen() {
           onPress={handleContinue}
           disabled={selectedRole === null || selectedRole === undefined}
         >
-          {/* // isLoading  */}
-          {false ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.continueButtonText}>Continue</Text>
-          )}
+          <Text style={styles.continueButtonText}>Continue</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

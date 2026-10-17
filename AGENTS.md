@@ -1,6 +1,6 @@
 # AGENTS.md
 
-ZaiKuu — multi-vendor marketplace app (student + vendor roles) built with Expo SDK 54 / React Native (New Architecture on), expo-router v6 with typed routes, TypeScript strict (`@/*` maps to repo root), NativeWind/Tailwind, TanStack Query v5, Supabase (auth, Postgres, realtime, push edge function).
+ZaiKuu — multi-vendor marketplace app (student + vendor roles) built with Expo SDK 57 / React Native (New Architecture on), expo-router v6 with typed routes, TypeScript strict (`@/*` maps to repo root), NativeWind/Tailwind, TanStack Query v5, Supabase (auth, Postgres, realtime, push edge function).
 
 ## Commands
 
