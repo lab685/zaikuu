@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
     ...config,
     name: "ZaiKuu",
     slug: "zaikuu",
-    version: "1.0.3",
+    version: "1.0.4",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "com.zaikuu.app",
