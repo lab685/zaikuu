@@ -1,7 +1,16 @@
+export interface DealProduct {
+  id: string;
+  deal_id: string;
+  product_id: string;
+  special_price: number;
+  created_at: string;
+}
+
 export interface SpecialDeal {
   id: string;
   store_id: string;
-  product_id: string;
+  product_id: string | null;
+  deal_products?: DealProduct[];
   deal_title: string;
   deal_description?: string;
   original_price: number;
