@@ -4,7 +4,10 @@ import { ReviewModal } from "@/components/ReviewModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Shimmer } from "@/components/ui/Skeleton/Shimmer";
-import { ListSkeleton, ReviewCardSkeleton } from "@/components/ui/Skeleton/ListSkeletons";
+import {
+  ListSkeleton,
+  ReviewCardSkeleton,
+} from "@/components/ui/Skeleton/ListSkeletons";
 import { Colors } from "@/constants/Colors";
 import {
   useAddToCart,
@@ -21,6 +24,10 @@ import {
 } from "@/hooks/useReviews";
 import { ProductCustomization, Review } from "@/models/productsModels";
 import { getProductCategoryLabel } from "@/utils/commonUtils";
+import {
+  getEffectiveDiscountPercent,
+  getEffectivePrice,
+} from "@/utils/dealPricing";
 import {
   showErrorToast,
   showInfoToast,
@@ -41,6 +48,7 @@ import {
   Alert,
   Dimensions,
   ScrollView,
+  Text,
   TextInput,
   TouchableOpacity,
   View,
@@ -364,7 +372,10 @@ export default function ProductDetailScreen() {
               </View>
             </View>
             <View className="px-4 pb-8">
-              <ListSkeleton itemCount={3} renderItem={() => <ReviewCardSkeleton />} />
+              <ListSkeleton
+                itemCount={3}
+                renderItem={() => <ReviewCardSkeleton />}
+              />
             </View>
           </ScrollView>
         </ThemedView>
@@ -410,10 +421,22 @@ export default function ProductDetailScreen() {
     );
   }
 
-  const finalPrice =
-    productData.discount_percentage && productData.discount_percentage > 0
-      ? productData.discounted_price
-      : productData.price;
+  // Same lowest-price-wins math as the price block below, so "Total" and
+  // the add-to-cart button can never disagree with the displayed price
+  const deal = productData.active_deal ?? null;
+  const dealPrice = getEffectivePrice(
+    productData.price,
+    productData.discounted_price,
+    deal
+  );
+  const showDealPrice =
+    deal !== null &&
+    dealPrice < (productData.discounted_price ?? productData.price);
+  const dealPercent = showDealPrice
+    ? getEffectiveDiscountPercent(productData.price, dealPrice)
+    : 0;
+
+  const finalPrice = dealPrice;
 
   const customizationTotal = customizations
     .filter((c) => selectedCustomizations.includes(c.name))
@@ -421,7 +444,10 @@ export default function ProductDetailScreen() {
 
   const totalPrice = ((finalPrice ?? 0) + customizationTotal) * quantity;
 
-  const productImages = productData.product_images && productData.product_images.length > 0 ? productData.product_images : [];
+  const productImages =
+    productData.product_images && productData.product_images.length > 0
+      ? productData.product_images
+      : [];
 
   const hasRating =
     typeof productData.average_rating === "number" &&
@@ -492,11 +518,12 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Discount Badge - ternary so a 0 discount never renders as text */}
-          {productData.discount_percentage &&
-          productData.discount_percentage > 0 ? (
+          {(productData.discount_percentage || showDealPrice) &&
+          (productData.discount_percentage > 0 || dealPercent > 0) ? (
             <View className="absolute bottom-4 left-4 bg-orange-500 px-3 py-2 rounded-full">
               <ThemedText className="text-white font-medium">
-                {productData.discount_percentage}% OFF
+                {showDealPrice ? dealPercent : productData.discount_percentage}%
+                OFF
               </ThemedText>
             </View>
           ) : null}
@@ -541,8 +568,22 @@ export default function ProductDetailScreen() {
             </View>
 
             <View className="items-end">
-              {productData.discount_percentage &&
-              productData.discount_percentage > 0 ? (
+              {showDealPrice ? (
+                <View className="items-end">
+                  <ThemedText className="text-sm line-through opacity-60">
+                    ₹{productData.price}
+                  </ThemedText>
+                  <ThemedText type="title" style={{ color: colors.primary }}>
+                    ₹{dealPrice}
+                  </ThemedText>
+                  <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded mt-1">
+                    <Text className="text-green-600 text-xs font-medium">
+                      {dealPercent}% OFF
+                    </Text>
+                  </View>
+                </View>
+              ) : productData.discount_percentage &&
+                productData.discount_percentage > 0 ? (
                 <View>
                   <ThemedText className="text-sm line-through opacity-60">
                     ₹{productData.price}

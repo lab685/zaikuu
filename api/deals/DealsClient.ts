@@ -4,12 +4,48 @@
 
 import { supabase } from "@/utils/supabase";
 import type {
-  CreateSpecialDealRequest,
+  CreateDealCampaignRequest,
   DealStats,
   SpecialDeal,
   SpecialDealWithProduct,
   UpdateSpecialDealRequest,
 } from "@/models/dealsModels";
+
+// Legacy single-product embed (product_id FK) + campaign children embed.
+// The to-one relation from deal_products to products is named "product".
+const DEAL_SELECT = `
+  *,
+  product:products(
+    id,
+    name,
+    price,
+    product_images,
+    category
+  ),
+  deal_products(
+    special_price,
+    product:products(
+      id,
+      name,
+      price,
+      product_images
+    )
+  )
+`;
+
+// Campaigns keep the DB-generated Σ-based discount_percentage; legacy
+// single-product rows keep the client recompute off the product price.
+function mapDeal(deal: any): SpecialDealWithProduct {
+  if (deal.product_id == null || !deal.product) {
+    return deal;
+  }
+  return {
+    ...deal,
+    discount_percentage: Math.round(
+      ((deal.product.price - deal.special_price) / deal.product.price) * 100
+    ),
+  };
+}
 
 export class DealsClient {
   /**
@@ -18,18 +54,7 @@ export class DealsClient {
   async getStoreDeals(storeId: string): Promise<SpecialDealWithProduct[]> {
     const { data, error } = await supabase
       .from("special_deals")
-      .select(
-        `
-        *,
-        product:products(
-          id,
-          name,
-          price,
-          product_images,
-          category
-        )
-      `
-      )
+      .select(DEAL_SELECT)
       .eq("store_id", storeId)
       .order("created_at", { ascending: false });
 
@@ -37,12 +62,7 @@ export class DealsClient {
       throw new Error(error.message);
     }
 
-    return (data || []).map((deal) => ({
-      ...deal,
-      discount_percentage: Math.round(
-        ((deal.product.price - deal.special_price) / deal.product.price) * 100
-      ),
-    }));
+    return (data || []).map(mapDeal);
   }
 
   /**
@@ -55,18 +75,7 @@ export class DealsClient {
 
     const { data, error } = await supabase
       .from("special_deals")
-      .select(
-        `
-        *,
-        product:products(
-          id,
-          name,
-          price,
-          product_images,
-          category
-        )
-      `
-      )
+      .select(DEAL_SELECT)
       .eq("store_id", storeId)
       .eq("is_active", true)
       .lte("start_date", now)
@@ -77,75 +86,76 @@ export class DealsClient {
       throw new Error(error.message);
     }
 
-    return (data || []).map((deal) => ({
-      ...deal,
-      discount_percentage: Math.round(
-        ((deal.product.price - deal.special_price) / deal.product.price) * 100
-      ),
-    }));
+    return (data || []).map(mapDeal);
   }
 
   /**
-   * Create a new special deal
+   * Create a new campaign deal (multiple products, per-product prices)
+   * via the create_deal_with_products RPC. Returns the new deal's id.
    */
-  async createDeal(
-    storeId: string,
-    request: CreateSpecialDealRequest
-  ): Promise<SpecialDeal> {
-    // Get product price for calculations
-    const { data: product, error: productError } = await supabase
-      .from("products")
-      .select("price")
-      .eq("id", request.product_id)
-      .single();
-
-    if (productError) {
-      throw new Error("Product not found");
-    }
-
-    const discountPercentage = Math.round(
-      ((product.price - request.special_price) / product.price) * 100
-    );
-
-    const { data, error } = await supabase
-      .from("special_deals")
-      .insert({
-        store_id: storeId,
-        ...request,
-        original_price: product.price,
-        is_active: true,
-      })
-      .select()
-      .single();
+  async createDeal(request: CreateDealCampaignRequest): Promise<string> {
+    const { data, error } = await supabase.rpc("create_deal_with_products", {
+      p_store_id: request.storeId,
+      p_deal_title: request.dealTitle,
+      p_deal_description: request.dealDescription ?? null,
+      p_start_date: request.startDate,
+      p_end_date: request.endDate,
+      p_product_ids: request.productIds,
+      p_special_prices: request.specialPrices,
+    });
 
     if (error) {
       throw new Error(error.message);
     }
 
-    return data;
+    return data as string;
   }
 
   /**
-   * Update a special deal
+   * Update a special deal (and its campaign children, when provided)
    */
   async updateDeal(
     dealId: string,
     request: UpdateSpecialDealRequest
   ): Promise<SpecialDeal> {
-    let updateData = { ...request };
-
-    // Recalculate special_price if needed - discount_percentage is a generated column
-    // handled by the database from original_price and special_price
+    const { product_ids, special_prices, ...dealFields } = request;
 
     const { data, error } = await supabase
       .from("special_deals")
-      .update(updateData)
+      .update(dealFields)
       .eq("id", dealId)
       .select()
       .single();
 
     if (error) {
       throw new Error(error.message);
+    }
+
+    if (product_ids && special_prices) {
+      const { error: deleteError } = await supabase
+        .from("deal_products")
+        .delete()
+        .eq("deal_id", dealId);
+
+      if (deleteError) {
+        throw new Error(deleteError.message);
+      }
+
+      if (product_ids.length > 0) {
+        const { error: insertError } = await supabase
+          .from("deal_products")
+          .insert(
+            product_ids.map((productId, index) => ({
+              deal_id: dealId,
+              product_id: productId,
+              special_price: special_prices[index],
+            }))
+          );
+
+        if (insertError) {
+          throw new Error(insertError.message);
+        }
+      }
     }
 
     return data;

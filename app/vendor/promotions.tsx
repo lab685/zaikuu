@@ -16,9 +16,13 @@ import {
 } from "@/hooks/useDeals";
 import { useProducts } from "@/hooks/useProducts";
 import { useStoreByUser } from "@/hooks/useStores";
+import { Product } from "@/models/productsModels";
 import { DealFormData } from "@/models/vendorModels";
 import { showErrorToast, showSuccessToast } from "@/utils/toastUtils";
 import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { ProductSelectorModalComponent } from "@/components/ProductSelectorModal";
 import { router } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
@@ -90,324 +94,6 @@ function DatePickerField({
   );
 }
 
-function DatePickerModal({
-  visible,
-  initialDate,
-  onConfirm,
-  onClose,
-  title,
-}: {
-  visible: boolean;
-  initialDate: string;
-  onConfirm: (date: string) => void;
-  onClose: () => void;
-  title: string;
-}) {
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? "light"];
-
-  // State for date and time selection (hour stored as 0-23, shown as 12h + AM/PM)
-  const [year, setYear] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(0, 4)) : new Date().getFullYear()
-  );
-  const [month, setMonth] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(5, 7)) - 1 : new Date().getMonth()
-  );
-  const [day, setDay] = useState(() =>
-    initialDate ? parseInt(initialDate.slice(8, 10)) : new Date().getDate()
-  );
-  const [hour24, setHour24] = useState(() =>
-    initialDate && initialDate.length > 10
-      ? parseInt(initialDate.slice(11, 13))
-      : new Date().getHours()
-  );
-  const [minute, setMinute] = useState(() =>
-    initialDate && initialDate.length > 10
-      ? parseInt(initialDate.slice(14, 16))
-      : new Date().getMinutes()
-  );
-
-  const today = new Date();
-  const todayY = today.getFullYear();
-  const todayM = today.getMonth();
-  const todayD = today.getDate();
-
-  // Past date check
-  const isPastDate = (y: number, m: number, d: number) =>
-    y < todayY ||
-    (y === todayY && m < todayM) ||
-    (y === todayY && m === todayM && d < todayD);
-
-  // Years array (current year and neighbors; past years disabled)
-  const years = useMemo(() => {
-    const curr = new Date().getFullYear();
-    return Array.from({ length: 7 }, (_, i) => curr - 1 + i);
-  }, []);
-
-  const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
-
-  // Changing year/month clamps the day so it stays a valid calendar day
-  const changeYear = (y: number) => {
-    setYear(y);
-    setDay((d) => Math.min(d, daysInMonth(y, month)));
-  };
-  const changeMonth = (m: number) => {
-    setMonth(m);
-    setDay((d) => Math.min(d, daysInMonth(year, m)));
-  };
-
-  // Days array
-  const days = useMemo(
-    () => Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1),
-    [year, month]
-  );
-
-  const hours12 = useMemo(
-    () => Array.from({ length: 12 }, (_, i) => i + 1),
-    []
-  );
-  const minutes = useMemo(() => Array.from({ length: 60 }, (_, i) => i), []);
-  const meridiem = hour24 >= 12 ? "PM" : "AM";
-
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
-        {/* Backdrop is a sibling behind the sheet so sheet ScrollViews keep their gestures */}
-        <Pressable
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-          }}
-          onPress={onClose}
-        />
-        <View
-          style={{
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            padding: 20,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <View className="flex-row justify-between items-center mb-4">
-            <ThemedText type="subtitle">{title}</ThemedText>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          <View className="flex-row gap-3 mb-4" style={{ height: 180 }}>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Year</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {years.map((y) => {
-                  const past = y < todayY;
-                  return (
-                    <TouchableOpacity
-                      key={y}
-                      onPress={() => !past && changeYear(y)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          y === year && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: y === year && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {y}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Month</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {MONTHS.map((m, i) => {
-                  const past = year === todayY && i < todayM;
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      onPress={() => !past && changeMonth(i)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          i === month && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: i === month && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {m}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Day</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {days.map((d) => {
-                  const past = isPastDate(year, month, d);
-                  return (
-                    <TouchableOpacity
-                      key={d}
-                      onPress={() => !past && setDay(d)}
-                      disabled={past}
-                      className="py-2 items-center"
-                      style={{
-                        backgroundColor:
-                          d === day && !past ? colors.primary : "transparent",
-                        opacity: past ? 0.3 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        style={{
-                          color: d === day && !past ? "#fff" : colors.text,
-                        }}
-                      >
-                        {d}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-
-          <View className="flex-row gap-3 mb-4" style={{ height: 120 }}>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">Hour</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {hours12.map((h12) => {
-                  const active = (hour24 % 12 || 12) === h12;
-                  return (
-                    <TouchableOpacity
-                      key={h12}
-                      onPress={() =>
-                        setHour24((h12 % 12) + (hour24 >= 12 ? 12 : 0))
-                      }
-                      className="py-1.5 items-center"
-                      style={{
-                        backgroundColor: active
-                          ? colors.primary
-                          : "transparent",
-                      }}
-                    >
-                      <ThemedText
-                        className="text-sm"
-                        style={{ color: active ? "#fff" : colors.text }}
-                      >
-                        {String(h12).padStart(2, "0")}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">AM/PM</ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {(["AM", "PM"] as const).map((mp) => (
-                  <TouchableOpacity
-                    key={mp}
-                    onPress={() =>
-                      setHour24((hour24 % 12) + (mp === "PM" ? 12 : 0))
-                    }
-                    className="py-1.5 items-center"
-                    style={{
-                      backgroundColor:
-                        meridiem === mp ? colors.primary : "transparent",
-                    }}
-                  >
-                    <ThemedText
-                      className="text-sm"
-                      style={{ color: meridiem === mp ? "#fff" : colors.text }}
-                    >
-                      {mp}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-            <View className="flex-1">
-              <ThemedText className="text-xs opacity-60 mb-1">
-                Minute
-              </ThemedText>
-              <ScrollView className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg">
-                {minutes.map((m) => (
-                  <TouchableOpacity
-                    key={m}
-                    onPress={() => setMinute(m)}
-                    className="py-1.5 items-center"
-                    style={{
-                      backgroundColor:
-                        m === minute ? colors.primary : "transparent",
-                    }}
-                  >
-                    <ThemedText
-                      className="text-sm"
-                      style={{ color: m === minute ? "#fff" : colors.text }}
-                    >
-                      {String(m).padStart(2, "0")}
-                    </ThemedText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              if (
-                new Date(year, month, day, hour24, minute).getTime() <
-                Date.now()
-              ) {
-                showErrorToast(
-                  "Invalid Date",
-                  "Please select a date and time in the future"
-                );
-                return;
-              }
-              const mm = String(month + 1).padStart(2, "0");
-              const dd = String(day).padStart(2, "0");
-              const hh = String(hour24).padStart(2, "0");
-              const mi = String(minute).padStart(2, "0");
-              onConfirm(`${year}-${mm}-${dd}T${hh}:${mi}:00`);
-              onClose();
-            }}
-            className="py-3 rounded-lg items-center"
-            style={{ backgroundColor: colors.primary }}
-          >
-            <ThemedText className="text-white font-semibold">
-              Confirm Date
-            </ThemedText>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 export default function PromotionsScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? "light"];
@@ -429,10 +115,10 @@ export default function PromotionsScreen() {
   const [editingDeal, setEditingDeal] = useState<any>(null);
   const priceToastAtRef = useRef(0);
   const [formData, setFormData] = useState<DealFormData>({
-    product_id: "",
+    product_ids: [],
+    special_prices: {},
     deal_title: "",
     deal_description: "",
-    special_price: "",
     start_date: "",
     end_date: "",
   });
@@ -440,56 +126,191 @@ export default function PromotionsScreen() {
   const [datePickerField, setDatePickerField] = useState<
     "start_date" | "end_date" | null
   >(null);
+  const [pickerMode, setPickerMode] = useState<"date" | "time" | null>(null);
+  const [pickedDate, setPickedDate] = useState(new Date());
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
   const [showProductSelector, setShowProductSelector] = useState(false);
 
-  const selectedProduct = useMemo(
-    () => products?.find((p) => p.id === formData.product_id),
-    [products, formData.product_id]
+  const handleOpenDatePicker = (field: "start_date" | "end_date") => {
+    const value = formData[field];
+    setPickedDate(
+      value && value.length >= 16
+        ? new Date(`${value.slice(0, 10)}T${value.slice(11, 16)}`)
+        : new Date()
+    );
+    setDatePickerField(field);
+    setPickerMode("date");
+  };
+
+  const handlePickerChange = (event: DateTimePickerEvent, selected?: Date) => {
+    if (event.type === "dismissed" || !selected) {
+      setPickerMode(null);
+      return;
+    }
+    if (pickerMode === "date") {
+      setPickedDate(
+        (prev) =>
+          new Date(
+            selected.getFullYear(),
+            selected.getMonth(),
+            selected.getDate(),
+            prev.getHours(),
+            prev.getMinutes()
+          )
+      );
+      setPickerMode("time");
+      return;
+    }
+    const combined = new Date(
+      pickedDate.getFullYear(),
+      pickedDate.getMonth(),
+      pickedDate.getDate(),
+      selected.getHours(),
+      selected.getMinutes()
+    );
+    setPickerMode(null);
+    if (combined.getTime() < Date.now()) {
+      setDateError("Date & time must be in the future");
+      return;
+    }
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const iso = `${combined.getFullYear()}-${pad(combined.getMonth() + 1)}-${pad(combined.getDate())}T${pad(combined.getHours())}:${pad(combined.getMinutes())}:00`;
+    if (datePickerField) {
+      setFormData({ ...formData, [datePickerField]: iso });
+      setDateError(null);
+    }
+    setDatePickerField(null);
+  };
+
+  const selectedProducts = useMemo(
+    () =>
+      formData.product_ids
+        .map((id) => products?.find((p) => p.id === id))
+        .filter((p): p is Product => !!p),
+    [products, formData.product_ids]
   );
+
+  // Campaign cards: product count + from-price; legacy rows keep the
+  // single-product rendering off their embedded product.
+  const dealRows = useMemo(
+    () =>
+      (deals ?? []).map((deal) => {
+        const children = deal.deal_products ?? [];
+        const campaignProducts = children
+          .map((child) => child.product)
+          .filter(
+            (product): product is NonNullable<typeof product> => !!product
+          );
+        const isCampaign = deal.product_id == null && children.length > 0;
+        return {
+          deal,
+          isCampaign,
+          fromPrice: isCampaign
+            ? Math.min(...children.map((child) => child.special_price))
+            : deal.special_price,
+          coverImage: isCampaign
+            ? campaignProducts[0]?.product_images?.[0]
+            : deal.product?.product_images?.[0],
+          subtitle: isCampaign
+            ? `${children.length} product${children.length === 1 ? "" : "s"}`
+            : deal.product?.name,
+        };
+      }),
+    [deals]
+  );
+
+  const handleSelectMany = (selected: Product[]) => {
+    setFormData((prev) => {
+      const special_prices: Record<string, string> = {};
+      for (const product of selected) {
+        special_prices[product.id] =
+          prev.special_prices[product.id] ??
+          String(product.discounted_price ?? product.price);
+      }
+      return {
+        ...prev,
+        product_ids: selected.map((p) => p.id),
+        special_prices,
+      };
+    });
+    setPriceError(null);
+  };
 
   const resetForm = () => {
     setFormData({
-      product_id: "",
+      product_ids: [],
+      special_prices: {},
       deal_title: "",
       deal_description: "",
-      special_price: "",
       start_date: "",
       end_date: "",
     });
     setEditingDeal(null);
+    setDateError(null);
+    setPriceError(null);
+  };
+
+  /** Validates the per-product prices; returns them (in product_ids order)
+   * or null with an inline error set. Blocks prices above the product's
+   * own price (a deal can only lower, never raise). */
+  const validatePrices = (): number[] | null => {
+    if (formData.product_ids.length === 0) {
+      showErrorToast("Error", "Please select at least one product");
+      return null;
+    }
+    for (const id of formData.product_ids) {
+      const product = products?.find((p) => p.id === id);
+      const raw = formData.special_prices[id] ?? "";
+      const value = parseFloat(raw);
+      if (!raw || isNaN(value) || value <= 0) {
+        setPriceError(
+          `Please enter a valid special price for ${product?.name ?? "product"}`
+        );
+        return null;
+      }
+      if (product && value > product.price) {
+        setPriceError(
+          `Special price for ${product.name} cannot exceed ₹${product.price}`
+        );
+        return null;
+      }
+    }
+    setPriceError(null);
+    return formData.product_ids.map((id) =>
+      parseFloat(formData.special_prices[id])
+    );
   };
 
   const handleCreateDeal = async () => {
     if (!store) return;
 
-    if (
-      !formData.product_id ||
-      !formData.deal_title ||
-      !formData.special_price
-    ) {
+    if (!formData.deal_title || !formData.start_date || !formData.end_date) {
+      if (!formData.start_date || !formData.end_date) {
+        setDateError("Start and end date/time are required");
+      }
       showErrorToast("Error", "Please fill in all required fields");
       return;
     }
 
-    const specialPrice = parseFloat(formData.special_price);
-    if (isNaN(specialPrice) || specialPrice <= 0) {
-      showErrorToast("Error", "Please enter a valid special price");
+    if (new Date(formData.end_date) <= new Date(formData.start_date)) {
+      setDateError("End date & time must be after start date & time");
       return;
     }
+
+    const specialPrices = validatePrices();
+    if (!specialPrices) return;
 
     try {
       await createDealMutation.mutateAsync({
         storeId: store.id,
-        data: {
-          product_id: formData.product_id,
-          deal_title: formData.deal_title,
-          deal_description: formData.deal_description,
-          special_price: specialPrice,
-          start_date: formData.start_date || new Date().toISOString(),
-          end_date:
-            formData.end_date ||
-            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        },
+        dealTitle: formData.deal_title,
+        dealDescription: formData.deal_description || undefined,
+        // Naive local string → real instant; Postgres reads bare timestamps as UTC
+        startDate: new Date(formData.start_date).toISOString(),
+        endDate: new Date(formData.end_date).toISOString(),
+        productIds: formData.product_ids,
+        specialPrices,
       });
       showSuccessToast("Success", "Deal created successfully");
       setShowCreateModal(false);
@@ -502,15 +323,35 @@ export default function PromotionsScreen() {
   const handleUpdateDeal = async () => {
     if (!editingDeal) return;
 
+    if (!formData.start_date || !formData.end_date) {
+      setDateError("Start and end date/time are required");
+      return;
+    }
+
+    if (new Date(formData.end_date) <= new Date(formData.start_date)) {
+      setDateError("End date & time must be after start date & time");
+      return;
+    }
+
+    const specialPrices = validatePrices();
+    if (!specialPrices) return;
+
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+
     try {
       await updateDealMutation.mutateAsync({
         dealId: editingDeal.id,
         data: {
           deal_title: formData.deal_title,
           deal_description: formData.deal_description,
-          special_price: parseFloat(formData.special_price),
-          start_date: formData.start_date,
-          end_date: formData.end_date,
+          original_price: round2(
+            selectedProducts.reduce((sum, p) => sum + p.price, 0)
+          ),
+          special_price: round2(specialPrices.reduce((sum, p) => sum + p, 0)),
+          start_date: new Date(formData.start_date).toISOString(),
+          end_date: new Date(formData.end_date).toISOString(),
+          product_ids: formData.product_ids,
+          special_prices: specialPrices,
         },
       });
       showSuccessToast("Success", "Deal updated successfully");
@@ -559,19 +400,51 @@ export default function PromotionsScreen() {
 
   const openEditModal = (deal: any) => {
     setEditingDeal(deal);
+    const children: any[] = deal.deal_products ?? [];
+    const ids: string[] = children.length
+      ? children
+          .map((child) => child.product?.id)
+          .filter((id): id is string => !!id)
+      : deal.product_id
+        ? [deal.product_id]
+        : [];
+    const special_prices: Record<string, string> = {};
+    for (const child of children) {
+      if (child.product?.id) {
+        special_prices[child.product.id] = String(child.special_price);
+      }
+    }
+    // Legacy rows without children fall back to the deal's single product
+    if (ids.length > 0 && Object.keys(special_prices).length === 0) {
+      special_prices[deal.product_id] = deal.special_price.toString();
+    }
     setFormData({
-      product_id: deal.product_id,
+      product_ids: ids,
+      special_prices,
       deal_title: deal.deal_title,
       deal_description: deal.deal_description || "",
-      special_price: deal.special_price.toString(),
-      start_date: deal.start_date.split("T")[0],
-      end_date: deal.end_date.split("T")[0],
+      start_date: toLocalInputValue(deal.start_date),
+      end_date: toLocalInputValue(deal.end_date),
     });
+    setPriceError(null);
     setShowCreateModal(true);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
+  /** DB timestamptz (ISO w/ offset) → naive-local "YYYY-MM-DDTHH:mm:ss"
+   * for the form inputs, so editing preserves the picked wall-clock time. */
+  const toLocalInputValue = (isoString: string) => {
+    const d = new Date(isoString);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+  };
+
+  const formatDateTime = (dateString: string) => {
+    return new Date(dateString).toLocaleString(undefined, {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   const formatPrice = (price: number) => {
@@ -747,126 +620,134 @@ export default function PromotionsScreen() {
           />
         ) : deals && deals.length > 0 ? (
           <View className="gap-y-4">
-            {deals.map((deal) => (
-              <View
-                key={deal.id}
-                className="rounded-lg p-4 border border-gray-200 dark:border-gray-700"
-                style={{ backgroundColor: colors.surface }}
-              >
-                <View className="flex-row items-start gap-x-3">
-                  {deal.product.product_images?.[0] ? (
-                    <Image
-                      source={{ uri: deal.product.product_images[0] }}
-                      style={{ width: 64, height: 64, borderRadius: 8 }}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View
-                      className="items-center justify-center rounded-lg"
-                      style={{
-                        width: 64,
-                        height: 64,
-                        backgroundColor: colors.border,
-                      }}
-                    >
-                      <Ionicons
-                        name="image-outline"
-                        size={24}
-                        color={colors.textSecondary}
+            {dealRows.map(
+              ({ deal, isCampaign, fromPrice, coverImage, subtitle }) => (
+                <View
+                  key={deal.id}
+                  className="rounded-lg p-4 border border-gray-200 dark:border-gray-700"
+                  style={{ backgroundColor: colors.surface }}
+                >
+                  <View className="flex-row items-start gap-x-3">
+                    {coverImage ? (
+                      <Image
+                        source={{ uri: coverImage }}
+                        style={{ width: 64, height: 64, borderRadius: 8 }}
+                        resizeMode="cover"
                       />
-                    </View>
-                  )}
-                  <View className="flex-1">
-                    <View className="flex-row justify-between items-start mb-2">
-                      <View className="flex-1">
-                        <ThemedText className="font-semibold text-lg">
-                          {deal.deal_title}
-                        </ThemedText>
-                        <ThemedText className="text-gray-600 dark:text-gray-400 text-sm">
-                          {deal.product.name}
-                        </ThemedText>
-                      </View>
-                      <Switch
-                        value={deal.is_active}
-                        onValueChange={() =>
-                          handleToggleDeal(deal.id, deal.is_active)
-                        }
-                        disabled={toggleDealMutation.isPending}
-                      />
-                    </View>
-
-                    <View className="flex-row items-center gap-x-4 mb-2">
-                      <View className="flex-row items-center">
-                        <ThemedText
-                          className="text-lg font-bold"
-                          style={{ color: colors.success }}
-                        >
-                          {formatPrice(deal.special_price)}
-                        </ThemedText>
-                        <ThemedText className="text-gray-500 line-through ml-2">
-                          {formatPrice(deal.original_price)}
-                        </ThemedText>
-                      </View>
+                    ) : (
                       <View
-                        className="px-2 py-1 rounded"
-                        style={{ backgroundColor: colors.error + "20" }}
-                      >
-                        <ThemedText
-                          className="text-xs font-semibold"
-                          style={{ color: colors.error }}
-                        >
-                          {deal.discount_percentage}% OFF
-                        </ThemedText>
-                      </View>
-                    </View>
-
-                    {deal.deal_description && (
-                      <ThemedText className="text-gray-600 dark:text-gray-400 text-sm mb-2">
-                        {deal.deal_description}
-                      </ThemedText>
-                    )}
-
-                    <ThemedText className="text-xs text-gray-500 mb-3">
-                      Valid: {formatDate(deal.start_date)} -{" "}
-                      {formatDate(deal.end_date)}
-                    </ThemedText>
-
-                    <View className="flex-row gap-x-2">
-                      <Pressable
-                        onPress={() => openEditModal(deal)}
-                        className="px-3 py-1 rounded-lg flex-row items-center"
-                        style={{ backgroundColor: colors.primary + "15" }}
+                        className="items-center justify-center rounded-lg"
+                        style={{
+                          width: 64,
+                          height: 64,
+                          backgroundColor: colors.border,
+                        }}
                       >
                         <Ionicons
-                          name="pencil"
-                          size={14}
-                          color={colors.primary}
+                          name="image-outline"
+                          size={24}
+                          color={colors.textSecondary}
                         />
-                        <ThemedText
-                          className="text-sm ml-1"
-                          style={{ color: colors.primary }}
+                      </View>
+                    )}
+                    <View className="flex-1">
+                      <View className="flex-row justify-between items-start mb-2">
+                        <View className="flex-1">
+                          <ThemedText className="font-semibold text-lg">
+                            {deal.deal_title}
+                          </ThemedText>
+                          <ThemedText className="text-gray-600 dark:text-gray-400 text-sm">
+                            {subtitle}
+                          </ThemedText>
+                        </View>
+                        <Switch
+                          value={deal.is_active}
+                          onValueChange={() =>
+                            handleToggleDeal(deal.id, deal.is_active)
+                          }
+                          disabled={toggleDealMutation.isPending}
+                        />
+                      </View>
+
+                      <View className="flex-row flex-wrap items-center gap-x-4 mb-2">
+                        <View className="flex-row items-center">
+                          <ThemedText
+                            className="text-lg font-bold"
+                            style={{ color: colors.success }}
+                          >
+                            {isCampaign
+                              ? `from ${formatPrice(fromPrice)}`
+                              : formatPrice(deal.special_price)}
+                          </ThemedText>
+                          <ThemedText className="text-gray-500 line-through ml-2">
+                            {formatPrice(deal.original_price)}
+                          </ThemedText>
+                        </View>
+                        <View
+                          className="px-2 py-1 rounded"
+                          style={{ backgroundColor: colors.error + "20" }}
                         >
-                          Edit
+                          <ThemedText
+                            className="text-xs font-semibold"
+                            style={{ color: colors.error }}
+                          >
+                            {deal.discount_percentage}% OFF
+                          </ThemedText>
+                        </View>
+                      </View>
+
+                      {deal.deal_description && (
+                        <ThemedText className="text-gray-600 dark:text-gray-400 text-sm mb-2">
+                          {deal.deal_description}
                         </ThemedText>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => handleDeleteDeal(deal.id)}
-                        className="px-3 py-1 rounded-lg flex-row items-center"
-                        style={{ backgroundColor: colors.error + "15" }}
-                      >
-                        <Ionicons name="trash" size={14} color={colors.error} />
-                        <ThemedText
-                          className="text-sm ml-1"
-                          style={{ color: colors.error }}
+                      )}
+
+                      <ThemedText className="text-xs text-gray-500 mb-3">
+                        Valid: {formatDateTime(deal.start_date)} -{" "}
+                        {formatDateTime(deal.end_date)}
+                      </ThemedText>
+
+                      <View className="flex-row gap-x-2">
+                        <Pressable
+                          onPress={() => openEditModal(deal)}
+                          className="px-3 py-1 rounded-lg flex-row items-center"
+                          style={{ backgroundColor: colors.primary + "15" }}
                         >
-                          Delete
-                        </ThemedText>
-                      </Pressable>
+                          <Ionicons
+                            name="pencil"
+                            size={14}
+                            color={colors.primary}
+                          />
+                          <ThemedText
+                            className="text-sm ml-1"
+                            style={{ color: colors.primary }}
+                          >
+                            Edit
+                          </ThemedText>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleDeleteDeal(deal.id)}
+                          className="px-3 py-1 rounded-lg flex-row items-center"
+                          style={{ backgroundColor: colors.error + "15" }}
+                        >
+                          <Ionicons
+                            name="trash"
+                            size={14}
+                            color={colors.error}
+                          />
+                          <ThemedText
+                            className="text-sm ml-1"
+                            style={{ color: colors.error }}
+                          >
+                            Delete
+                          </ThemedText>
+                        </Pressable>
+                      </View>
                     </View>
                   </View>
                 </View>
-              </View>
-            ))}
+              )
+            )}
           </View>
         ) : (
           <View className="flex-1 justify-center items-center py-12">
@@ -927,53 +808,24 @@ export default function PromotionsScreen() {
                 {/* Product Selection */}
                 <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
-                    Select Product *
+                    Select Products *
                   </ThemedText>
                   <Pressable
                     onPress={() => setShowProductSelector(true)}
                     className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 bg-white dark:bg-gray-800 flex-row items-center"
                   >
-                    {selectedProduct ? (
-                      <>
-                        {selectedProduct.product_images?.[0] ? (
-                          <Image
-                            source={{ uri: selectedProduct.product_images[0] }}
-                            style={{ width: 40, height: 40, borderRadius: 8 }}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View
-                            className="items-center justify-center rounded-lg mr-3"
-                            style={{
-                              width: 40,
-                              height: 40,
-                              backgroundColor: colors.border,
-                            }}
-                          >
-                            <Ionicons
-                              name="image-outline"
-                              size={18}
-                              color={colors.textSecondary}
-                            />
-                          </View>
-                        )}
-                        <View className="flex-1 ml-3">
-                          <ThemedText className="font-medium">
-                            {selectedProduct.name}
-                          </ThemedText>
-                          <ThemedText className="text-sm opacity-60">
-                            ₹{selectedProduct.price}
-                          </ThemedText>
-                        </View>
-                      </>
-                    ) : (
-                      <ThemedText
-                        className="flex-1"
-                        style={{ color: colors.textSecondary }}
-                      >
-                        Tap to select a product
-                      </ThemedText>
-                    )}
+                    <ThemedText
+                      className="flex-1"
+                      style={{
+                        color: formData.product_ids.length
+                          ? colors.text
+                          : colors.textSecondary,
+                      }}
+                    >
+                      {formData.product_ids.length
+                        ? `${formData.product_ids.length} product${formData.product_ids.length === 1 ? "" : "s"} selected`
+                        : "Tap to select products"}
+                    </ThemedText>
                     <Ionicons
                       name="chevron-forward"
                       size={20}
@@ -985,7 +837,7 @@ export default function PromotionsScreen() {
                 {/* Deal Title */}
                 <View className="mb-4">
                   <ThemedText className="text-sm font-medium mb-2">
-                    Deal Title *
+                    Deal Name (e.g., Diwali Special) *
                   </ThemedText>
                   <TextInput
                     value={formData.deal_title}
@@ -1014,46 +866,79 @@ export default function PromotionsScreen() {
                   />
                 </View>
 
-                {/* Special Price */}
-                <View className="mb-4">
-                  <ThemedText className="text-sm font-medium mb-2">
-                    Special Price *
-                  </ThemedText>
-                  <TextInput
-                    value={formData.special_price}
-                    onChangeText={(text) => {
-                      if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) {
-                        const now = Date.now();
-                        if (now - priceToastAtRef.current > 3000) {
-                          priceToastAtRef.current = now;
-                          showErrorToast(
-                            "Price Limit",
-                            "Max price is ₹999,999.99"
-                          );
+                {/* Per-product Special Prices */}
+                {selectedProducts.map((product) => (
+                  <View key={product.id} className="mb-4">
+                    <ThemedText className="text-sm font-medium mb-2">
+                      Special Price for {product.name} *
+                    </ThemedText>
+                    <TextInput
+                      value={formData.special_prices[product.id] ?? ""}
+                      onChangeText={(text) => {
+                        if (!/^\d{0,6}(\.\d{0,2})?$/.test(text)) {
+                          const now = Date.now();
+                          if (now - priceToastAtRef.current > 3000) {
+                            priceToastAtRef.current = now;
+                            showErrorToast(
+                              "Price Limit",
+                              "Max price is ₹999,999.99"
+                            );
+                          }
+                          return;
                         }
-                        return;
-                      }
-                      setFormData({ ...formData, special_price: text });
-                    }}
-                    placeholder="Enter discounted price"
-                    keyboardType="numeric"
-                    className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
-                  />
-                </View>
+                        setFormData({
+                          ...formData,
+                          special_prices: {
+                            ...formData.special_prices,
+                            [product.id]: text,
+                          },
+                        });
+                      }}
+                      placeholder="Enter discounted price"
+                      keyboardType="numeric"
+                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 text-gray-900 dark:text-white"
+                    />
+                  </View>
+                ))}
+                {priceError && (
+                  <ThemedText
+                    className="text-xs mb-4"
+                    style={{ color: colors.error }}
+                  >
+                    {priceError}
+                  </ThemedText>
+                )}
 
                 {/* Date Range */}
                 <View className="flex-row gap-x-3 mb-6">
                   <DatePickerField
-                    label="Start Date"
+                    label="Start Date *"
                     value={formData.start_date}
-                    onOpen={() => setDatePickerField("start_date")}
+                    onOpen={() => handleOpenDatePicker("start_date")}
                   />
                   <DatePickerField
-                    label="End Date"
+                    label="End Date *"
                     value={formData.end_date}
-                    onOpen={() => setDatePickerField("end_date")}
+                    onOpen={() => handleOpenDatePicker("end_date")}
                   />
                 </View>
+                {dateError && (
+                  <ThemedText
+                    className="text-xs mb-4"
+                    style={{ color: colors.error }}
+                  >
+                    {dateError}
+                  </ThemedText>
+                )}
+                {pickerMode && datePickerField && (
+                  <DateTimePicker
+                    value={pickedDate}
+                    mode={pickerMode}
+                    minimumDate={pickerMode === "date" ? new Date() : undefined}
+                    is24Hour={false}
+                    onChange={handlePickerChange}
+                  />
+                )}
               </ScrollView>
 
               {/* Action Buttons */}
@@ -1093,35 +978,12 @@ export default function PromotionsScreen() {
         </SafeAreaView>
       </Modal>
 
-      {datePickerField !== null && (
-        <DatePickerModal
-          key={datePickerField}
-          visible
-          initialDate={
-            datePickerField === "start_date"
-              ? formData.start_date
-              : formData.end_date
-          }
-          onConfirm={(date) => {
-            setFormData({ ...formData, [datePickerField]: date });
-            setDatePickerField(null);
-          }}
-          onClose={() => setDatePickerField(null)}
-          title={
-            datePickerField === "start_date"
-              ? "Select Start Date"
-              : "Select End Date"
-          }
-        />
-      )}
-
       <ProductSelectorModalComponent
         visible={showProductSelector}
         products={products ?? []}
-        selectedId={formData.product_id}
-        onSelect={(product) =>
-          setFormData({ ...formData, product_id: product.id })
-        }
+        multiSelect
+        selectedIds={formData.product_ids}
+        onSelectMany={handleSelectMany}
         onClose={() => setShowProductSelector(false)}
       />
     </ThemedView>
