@@ -13,8 +13,9 @@
 -- 3. RLS hardening      - "Anyone can view active deals" now also honours
 --                          start_date, hiding scheduled deals.
 -- 4. create_deal_with_products RPC - one round trip: validates store
---                          ownership + product/store match, inserts the
---                          deal and its deal_products rows atomically,
+--                          ownership, product/store match and the
+--                          per-product price ceiling, inserts the deal
+--                          and its deal_products rows atomically,
 --                          fans out promotion notifications (type 7).
 --
 -- Notification type 7 = PROMOTION (NotificationType.PROMOTION); the
@@ -123,6 +124,7 @@ declare
   v_deal_id uuid;
   v_original_price numeric(10, 2);
   v_special_price numeric(10, 2);
+  v_overpriced_id uuid;
 begin
   -- Caller must own the store (auth.uid() is null for anon)
   if not exists (
@@ -153,6 +155,24 @@ begin
   ) then
     raise exception using errcode = '42501',
       message = 'All products must belong to the store';
+  end if;
+
+  -- A deal may only lower prices: each deal price must be <= the
+  -- product's current list price (the in-app form validates the same
+  -- rule; this guards direct RPC calls). Runs after the cross-store
+  -- guard, so every product is known to exist here.
+  select u.product_id into v_overpriced_id
+  from unnest(p_product_ids, p_special_prices) as u (product_id, special_price)
+  where u.special_price > (
+    select p.price from public.products p where p.id = u.product_id
+  )
+  limit 1;
+
+  if v_overpriced_id is not null then
+    raise exception using errcode = '42501',
+      message = format(
+        'Deal price for product %s exceeds its list price', v_overpriced_id
+      );
   end if;
 
   if p_start_date is null
