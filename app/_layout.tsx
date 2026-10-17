@@ -23,7 +23,9 @@ import React from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+import { useWindowDimensions } from "react-native";
 import { useNotificationSetup } from "@/hooks/useNotificationSetup";
+import * as ScreenOrientation from "expo-screen-orientation";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -98,6 +100,19 @@ function RootLayoutContent() {
 
   // Initialize notifications for authenticated users
   useNotificationSetup();
+
+  // Portrait lock on phone-sized screens only; tablets/foldables stay free
+  // (manifest has no screenOrientation so Play's large-screen policy stays clean)
+  const { width } = useWindowDimensions();
+  React.useEffect(() => {
+    const lock =
+      width < 600
+        ? ScreenOrientation.OrientationLock.PORTRAIT
+        : ScreenOrientation.OrientationLock.DEFAULT;
+    ScreenOrientation.lockAsync(lock).catch(() => {
+      // unsupported on web
+    });
+  }, [width]);
 
   return (
     <NotificationProvider>
