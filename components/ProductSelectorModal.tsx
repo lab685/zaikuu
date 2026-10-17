@@ -118,6 +118,7 @@ export function ProductSelectorModalComponent({
                       source={{ uri: product.product_images[0] }}
                       style={{ width: 48, height: 48, borderRadius: 8 }}
                       resizeMode="cover"
+                      className="mr-3"
                     />
                   ) : (
                     <View
@@ -131,30 +132,31 @@ export function ProductSelectorModalComponent({
                     <ThemedText className="font-medium">
                       {product.name}
                     </ThemedText>
-                    {/* Striked price (original price) + discount percentage on two lines, then actual price */}
-                    <View className="flex-col text-sm opacity-60">
-                      <ThemedText style={{ color: colors.text }}>
-                        ₹{product.price}
-                      </ThemedText>
+                    <View className="flex-row items-center">
                       {product.discount_percentage &&
-                        product.discount_percentage > 0 && (
-                          <ThemedText
-                            style={{ color: colors.success, marginTop: 1 }}
-                          >
-                            {product.discount_percentage}% off
+                      product.discount_percentage > 0 ? (
+                        <View className="flex-row items-center">
+                          <ThemedText className="text-sm line-through opacity-60 mr-2">
+                            ₹{product.price}
                           </ThemedText>
-                        )}
+                          <ThemedText
+                            type="defaultSemiBold"
+                            style={{ color: colors.primary }}
+                          >
+                            ₹{product.discounted_price}
+                          </ThemedText>
+                          <View className="bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded ml-2">
+                            <ThemedText className="text-green-600 text-xs font-medium">
+                              {product.discount_percentage}% OFF
+                            </ThemedText>
+                          </View>
+                        </View>
+                      ) : (
+                        <ThemedText type="defaultSemiBold">
+                          ₹{product.price}
+                        </ThemedText>
+                      )}
                     </View>
-                    {product.discounted_price &&
-                    product.discounted_price > 0 ? (
-                      <ThemedText style={{ color: colors.text }}>
-                        ₹{product.discounted_price}
-                      </ThemedText>
-                    ) : (
-                      <ThemedText style={{ color: colors.text, marginTop: 1 }}>
-                        ₹{product.price}
-                      </ThemedText>
-                    )}
                     {selectedId === product.id && (
                       <Ionicons
                         name="checkmark-circle"
