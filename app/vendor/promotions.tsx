@@ -127,6 +127,7 @@ export default function PromotionsScreen() {
   >(null);
   const [pickerMode, setPickerMode] = useState<"date" | "time" | null>(null);
   const [pickedDate, setPickedDate] = useState(new Date());
+  const [dateError, setDateError] = useState<string | null>(null);
   const [showProductSelector, setShowProductSelector] = useState(false);
 
   const handleOpenDatePicker = (field: "start_date" | "end_date") => {
@@ -168,16 +169,14 @@ export default function PromotionsScreen() {
     );
     setPickerMode(null);
     if (combined.getTime() < Date.now()) {
-      showErrorToast(
-        "Invalid Date",
-        "Please select a date and time in the future"
-      );
+      setDateError("Date & time must be in the future");
       return;
     }
     const pad = (n: number) => String(n).padStart(2, "0");
     const iso = `${combined.getFullYear()}-${pad(combined.getMonth() + 1)}-${pad(combined.getDate())}T${pad(combined.getHours())}:${pad(combined.getMinutes())}:00`;
     if (datePickerField) {
       setFormData({ ...formData, [datePickerField]: iso });
+      setDateError(null);
     }
     setDatePickerField(null);
   };
@@ -197,6 +196,7 @@ export default function PromotionsScreen() {
       end_date: "",
     });
     setEditingDeal(null);
+    setDateError(null);
   };
 
   const handleCreateDeal = async () => {
@@ -205,9 +205,19 @@ export default function PromotionsScreen() {
     if (
       !formData.product_id ||
       !formData.deal_title ||
-      !formData.special_price
+      !formData.special_price ||
+      !formData.start_date ||
+      !formData.end_date
     ) {
+      if (!formData.start_date || !formData.end_date) {
+        setDateError("Start and end date/time are required");
+      }
       showErrorToast("Error", "Please fill in all required fields");
+      return;
+    }
+
+    if (new Date(formData.end_date) <= new Date(formData.start_date)) {
+      setDateError("End date & time must be after start date & time");
       return;
     }
 
@@ -225,10 +235,8 @@ export default function PromotionsScreen() {
           deal_title: formData.deal_title,
           deal_description: formData.deal_description,
           special_price: specialPrice,
-          start_date: formData.start_date || new Date().toISOString(),
-          end_date:
-            formData.end_date ||
-            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          start_date: formData.start_date,
+          end_date: formData.end_date,
         },
       });
       showSuccessToast("Success", "Deal created successfully");
@@ -241,6 +249,16 @@ export default function PromotionsScreen() {
 
   const handleUpdateDeal = async () => {
     if (!editingDeal) return;
+
+    if (!formData.start_date || !formData.end_date) {
+      setDateError("Start and end date/time are required");
+      return;
+    }
+
+    if (new Date(formData.end_date) <= new Date(formData.start_date)) {
+      setDateError("End date & time must be after start date & time");
+      return;
+    }
 
     try {
       await updateDealMutation.mutateAsync({
@@ -784,16 +802,33 @@ export default function PromotionsScreen() {
                 {/* Date Range */}
                 <View className="flex-row gap-x-3 mb-6">
                   <DatePickerField
-                    label="Start Date"
+                    label="Start Date *"
                     value={formData.start_date}
                     onOpen={() => handleOpenDatePicker("start_date")}
                   />
                   <DatePickerField
-                    label="End Date"
+                    label="End Date *"
                     value={formData.end_date}
                     onOpen={() => handleOpenDatePicker("end_date")}
                   />
                 </View>
+                {dateError && (
+                  <ThemedText
+                    className="text-xs mb-4"
+                    style={{ color: colors.error }}
+                  >
+                    {dateError}
+                  </ThemedText>
+                )}
+                {pickerMode && datePickerField && (
+                  <DateTimePicker
+                    value={pickedDate}
+                    mode={pickerMode}
+                    minimumDate={pickerMode === "date" ? new Date() : undefined}
+                    is24Hour={false}
+                    onChange={handlePickerChange}
+                  />
+                )}
               </ScrollView>
 
               {/* Action Buttons */}
@@ -832,16 +867,6 @@ export default function PromotionsScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
-
-      {pickerMode && datePickerField && (
-        <DateTimePicker
-          value={pickedDate}
-          mode={pickerMode}
-          minimumDate={pickerMode === "date" ? new Date() : undefined}
-          is24Hour={false}
-          onChange={handlePickerChange}
-        />
-      )}
 
       <ProductSelectorModalComponent
         visible={showProductSelector}
